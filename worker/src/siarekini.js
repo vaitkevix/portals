@@ -33,6 +33,18 @@ export async function pricesSave(db, company, b, who) {
   if (who) { const was = await prices(db, company); await audit(db, who, 'Izpildītāju cenas', company, SIA_APPS.filter(a => (was[a] || 0) !== (o[a] || 0)).map(a => [ALL_UNITS[a].name, String(was[a] || ''), String(o[a] || '')])); }
   await db.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind('siaCen:' + company, JSON.stringify(o)).run(); return o;
 }
+/** Izpildītāja rēķinu saņēmējs (kv siaTo:<SIA>): ja iestatīts (piem. Rīgas Slotas → SH CLEANING), visi darbi iet vienā rēķinā
+ * šim uzņēmumam, nevis pa māju pārvaldniekiem. Tukšs = pēc Mājas lietas «Pārvaldnieks». */
+export async function recipient(db, company) { const r = await db.prepare('SELECT v FROM kv WHERE k = ?').bind('siaTo:' + company).first(); return r ? String(r.v || '') : ''; }
+export async function recipientSave(db, company, to, who) {
+  if (!company || !await db.prepare('SELECT 1 FROM companies WHERE name = ?').bind(company).first()) throw new Error('Uzņēmums nav atrasts');
+  to = String(to || '').trim(); if (to && (await parvList(db)).indexOf(to) === -1) throw new Error('Saņēmējam jābūt pārvaldniekam / darba devējam (Uzņēmumi)');
+  const was = await recipient(db, company);
+  if (to) await db.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind('siaTo:' + company, to).run(); else await db.prepare('DELETE FROM kv WHERE k = ?').bind('siaTo:' + company).run();
+  if (who && was !== to) await audit(db, who, 'Izpildītāju rēķini', company, ['Rēķinu saņēmējs', was || 'pēc pārvaldnieka', to || 'pēc pārvaldnieka']);
+  return to;
+}
+const pvFor = async (db, company) => { const to = await recipient(db, company); return { to, pv: to ? () => to : await parvOf(db) }; };
 /** adrese → pārvaldīšanas SIA (Mājas lieta). Apvienotā objekta mājas arī. Neviennozīmīgs → '' */
 export async function parvOf(db) {
   const O = await all(db, "SELECT o.adrese, COALESCE(i.parv, '') parv FROM objects o LEFT JOIN obj_info i ON i.anorm = o.anorm");
@@ -47,12 +59,12 @@ const pct = (s) => { let p = 0; String(s || '').replace(/([+-]?\d+(?:[.,]\d+)?)\
 export async function siaInvMonth(db, company, ym, app) {
   const M = await siaMonth(db, company, ym), apps = M.sum.map(x => x.app); app = apps.indexOf(app) !== -1 ? app : (apps[0] || '');
   const rows = M.rows.filter(r => r.app === app), key = ym + (app ? '#' + app : '');
-  const P = await prices(db, company), { G, nav } = groupRows(rows, P, await parvOf(db));
+  const P = await prices(db, company), R = await pvFor(db, company), { G, nav } = groupRows(rows, P, R.pv);
   const issued = {}; (await all(db, 'SELECT nr, parv, statuss, ar_pvn, datums FROM sia_inv WHERE company = ? AND ym = ?', company, key)).forEach(i => issued[i.parv] = i);
   const ov = await overlaps(db, company, key);
   const groups = Object.keys(G).sort().map(parv => { const rows = G[parv], sm = sumUp(rows), tot = r2(sm.reduce((a, s) => a + s.summa, 0)); return { parv, rows, sum: sm, total: tot, inv: issued[parv] || null, cits: ov.filter(i => i.parv === parv && i.ym !== key).map(i => i.nr) }; });
   Object.keys(issued).filter(p => !G[p]).forEach(p => groups.push({ parv: p, rows: [], sum: [], total: 0, inv: issued[p] }));
-  return { company, ym: key, month: ym, app, apps, okApp: M.okApp, saskanots: (M.okApp || {})[app] || null, cenas: P, groups, nav, bezCenas: SIA_APPS.filter(a => rows.some(r => r.app === a) && !P[a]) };
+  return { company, ym: key, month: ym, app, apps, recv: R.to, okApp: M.okApp, saskanots: (M.okApp || {})[app] || null, cenas: P, groups, nav, bezCenas: SIA_APPS.filter(a => rows.some(r => r.app === a) && !P[a]) };
 }
 function sumUp(rows) {
   const s = {}; rows.forEach(r => { const u = ALL_UNITS[r.app] || { name: r.app, unit: '' }, k = r.app + '|' + r.cena; const x = s[k] = s[k] || { app: r.app, name: u.name, unit: u.unit, reizes: 0, daudz: 0, cena: r.cena, summa: 0 };
@@ -94,10 +106,10 @@ export async function siaInvPeriod(db, company, from, to, app) {
   const apps = [...new Set(all0.map(r => r.app))].sort((a, b) => SIA_APPS.indexOf(a) - SIA_APPS.indexOf(b)); app = apps.indexOf(app) !== -1 ? app : (apps[0] || '');
   const rows = all0.filter(r => r.app === app), nesask = Ms.filter(M => M.rows.some(r => r.app === app && r.datums >= from && r.datums <= to) && !(M.okApp || {})[app]).map(M => M.ym);
   rows.sort((a, b) => a.datums.localeCompare(b.datums) || a.adrese.localeCompare(b.adrese, 'lv'));
-  const P = await prices(db, company), { G, nav } = groupRows(rows, P, await parvOf(db)), key = from + '..' + to + (app ? '#' + app : ''), ov = await overlaps(db, company, key);
+  const P = await prices(db, company), R = await pvFor(db, company), { G, nav } = groupRows(rows, P, R.pv), key = from + '..' + to + (app ? '#' + app : ''), ov = await overlaps(db, company, key);
   const groups = Object.keys(G).sort().map(parv => { const R = G[parv], sm = sumUp(R), mine = ov.filter(i => i.parv === parv);
     return { parv, rows: R, sum: sm, total: r2(sm.reduce((a, s) => a + s.summa, 0)), inv: mine.find(i => i.ym === key) || null, cits: mine.filter(i => i.ym !== key).map(i => i.nr) }; });
-  return { company, ym: key, from, to, app, apps, nesaskanots: nesask, cenas: P, groups, nav, bezCenas: SIA_APPS.filter(a => rows.some(r => r.app === a) && !P[a]) };
+  return { company, ym: key, from, to, app, apps, recv: R.to, nesaskanots: nesask, cenas: P, groups, nav, bezCenas: SIA_APPS.filter(a => rows.some(r => r.app === a) && !P[a]) };
 }
 /** Izraksta rēķinu vienam pārvaldniekam par mēnesi vai brīvu periodu (atkārtoti — atdod esošo) */
 export async function siaInvIssue(db, company, ym, parv, who) {
