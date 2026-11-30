@@ -175,8 +175,29 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
 .adm-top{display:flex;gap:8px;margin:0 0 12px}
 /* Administrēšana: plats logs datorā, augša paliek redzama ritinot */
 .sheet.adm{width:min(980px,100%)}
+/* Administrēšana v2 (2026-11-30): datorā sānjosla ar grupām, sākumā iesūtne; telefonā flīzes un grupas cilnes */
+.adm-wrap{display:block}.anav{display:none}
+.aback{font-weight:800!important}
+.ainb{display:grid;gap:8px;margin:0 0 16px}.ainb .ti{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-md,14px);background:var(--surface-2)}
+.ainb .ti .tx{flex:1;min-width:0}.ainb .ti b{display:block;font-weight:800}.ainb .ti small{display:block;color:var(--ink-3);font-weight:600;font-size:12.5px}
+.ainb .ti .btn{width:auto;height:44px;padding:0 16px;font-size:14px;flex:none}.ainb .ok{color:var(--ink-3);font-weight:700;padding:12px 14px;border-radius:var(--r-md,14px);background:var(--surface-2)}
+.ah2{font-size:13px;font-weight:800;color:var(--ink-3);margin:4px 0 8px}
+.atiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.atile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:var(--r-lg,20px);background:var(--surface-2);border:0;text-align:left;min-height:104px;position:relative}
+.atile svg{width:24px;height:24px;color:var(--ink-2)}.atile b{font-weight:800;font-size:15px}.atile small{color:var(--ink-3);font-weight:600;font-size:12px;line-height:1.3}
+.abd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#c63d3d;color:#fff;font-size:11px;font-weight:800}
+.atile .abd{position:absolute;top:10px;right:10px}
+.asr{display:grid;gap:6px}.asr button{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 14px;border-radius:var(--r-md,14px);background:var(--surface-2);border:0;text-align:left;font-weight:700}.asr small{margin-left:auto;color:var(--ink-3);font-weight:600;font-size:12px}
+@media(min-width:900px){
+  .sheet.adm{width:min(1180px,100%)}
+  .adm-wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+  .anav{display:flex;flex-direction:column;gap:2px;position:sticky;top:0;padding:4px 0}
+  .anav .g{font-size:11px;font-weight:800;color:var(--ink-3);padding:12px 10px 4px}
+  .anav button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:6px 10px;border:0;border-radius:var(--r-sm,10px);background:none;text-align:left;font-weight:700;font-size:14px;color:var(--ink-2)}
+  .anav button:hover{background:var(--surface-2)}.anav button.on{background:var(--brand);color:#fff}
+  .adm-head2 #aTabs{display:none}.atiles{display:none}.ah2.tl{display:none}
+}
 .adm-head{position:sticky;top:-18px;z-index:3;background:var(--surface);margin:-18px -18px 0;padding:18px 18px 4px}
-.adm-head #aTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.adm-head #aTabs::-webkit-scrollbar{display:none}.adm-head #aTabs button{flex:none}
+#aTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#aTabs::-webkit-scrollbar{display:none}#aTabs button{flex:none}
 .afil{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
 .afil select{height:40px;border:0;border-radius:var(--r-pill,999px);background:var(--surface-2);padding:0 12px;font:inherit;font-weight:700;color:var(--ink);max-width:100%}
 .f select.fsel{width:100%;height:46px;border:0;border-radius:var(--r-lg,20px);background:var(--surface-2);padding:0 14px;font:inherit;font-weight:700;color:var(--ink)}
@@ -194,6 +215,7 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
 @media(min-width:900px){.sheet.adm .plist{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .adm-top input{flex:1;height:44px;border-radius:var(--r-md,14px);border:1px solid var(--line-2);background:var(--surface-2);padding:0 14px;outline:none;min-width:0}
 .adm-top .btn{width:auto;height:44px;padding:0 16px;font-size:14.5px}
+@media(max-width:600px){.adm-top{flex-wrap:wrap}.adm-top input{flex:1 1 100%}.adm-top .btn{flex:1 1 auto}}
 .plist{display:grid;gap:8px}
 .prow{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md,14px);background:var(--surface);text-align:left;width:100%}
 .prow.off{opacity:.5}
@@ -1182,10 +1204,29 @@ const KN = { izvedejs: 'Izvedējs', kurjers: 'Kurjers', plausejs: 'Pļāvējs', 
 const CPERM = [['izv', 'izvedejs', 'Izvedējs'], ['kais', 'kurjers', 'Kurjers'], ['pl', 'plausejs', 'Izpildītājs'], ['logi', 'logu_mazg', 'Izpildītājs'], ['sniegs', 'traktorists', 'Traktorists'], ['darz', 'darznieks', 'Izpildītājs'], ['stav', 'stav_mazg', 'Izpildītājs']];
 const objByParv = (n) => A.svc && A.svc.map ? Object.values(A.svc.map).filter(x => x.parv === n).length : 0;
 const isDoer = (c) => CPERM.some(x => c.kinds.includes(x[1]));
-const A = { tab: 'people', q: '', M: null, f: {} };
+const A = { tab: 'home', q: '', M: null, f: {} };
+/* Administrēšanas grupas (sānjosla datorā, flīzes telefonā) */
+const AIC = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const AGR = [
+  ['ppl', 'Cilvēki', AIC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'), ['people', 'companies', 'groups'], 'Pilnvaras, uzņēmumi, grupas'],
+  ['money', 'Nauda', AIC('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>'), ['clients', 'invoices', 'sinv', 'reports', 'close', 'inv'], 'Klienti, rēķini, slēgšana'],
+  ['req', 'Pieteikumi un saziņa', AIC('<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9.5h8M8 12.5h5"/>'), ['kreq', 'mbox', 'mail', 'sms', 'maja'], 'Klienti, e-pasts, SMS'],
+  ['sys', 'Pārskati un sistēma', AIC('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'), ['panel', 'review', 'season', 'lists', 'audit'], 'Panelis, saraksti, žurnāls']];
+const ATN = (k) => k === 'home' ? 'Sākums' : ((TABS.find(t => t[0] === k) || [])[1] || k);
+function admBadge(k) {
+  const T = (S.dash || {}).todo || {};
+  return k === 'sinv' ? (T.sinvKave || 0) : k === 'kreq' ? (T.kreq || 0) : k === 'mbox' ? (T.mbox || 0) : k === 'close' ? (T.closeYm ? 1 : 0) : k === 'review' ? (A.M && A.M.review || []).length : 0;
+}
+const abd = (n) => n ? `<span class="abd">${n}</span>` : '';
+function navHtml() {
+  return `<nav class="anav" id="aNav"><button type="button" data-t="home" class="${A.tab === 'home' ? 'on' : ''}">Sākums</button>`
+    + AGR.map(g => `<div class="g">${g[1]}</div>` + g[3].filter(k => ADM_HIDE.indexOf(k) === -1).map(k => `<button type="button" data-t="${k}" class="${A.tab === k ? 'on' : ''}"><span>${ATN(k)}</span>${abd(admBadge(k))}</button>`).join('')).join('')
+    + `<div class="g">Mājas lieta</div><button type="button" data-go="ml">Objekti ↗</button></nav>`;
+}
 async function openAdmin(tab) {
-  if (ADM_HIDE.indexOf(A.tab) !== -1) A.tab = 'people';
+  if (ADM_HIDE.indexOf(A.tab) !== -1) A.tab = 'home';
   if (tab && ADM_HIDE.indexOf(tab) !== -1) { closeSheet(); return openApp('ml'); }
+  if (!tab && A.tab !== 'home') { A.tab = 'home'; A.q = ''; A.f = {}; }   // bez norādes — sākums ar iesūtni
   if (tab && tab !== A.tab) { A.tab = tab; A.q = ''; A.f = {}; }
   A.KR = null; A.SINV = null; A.MJ = null; A.SZ = null; A.parv = null; A.INV = null; A.INVM = null; A.MB = null; A.rits = null;   // klientu pieteikumi un mājas lapas — svaigi katru reizi
   const s = sheet(`<div class="hd"><h3>Administrēšana</h3>${X}</div><div class="skel"></div>`);
@@ -1193,8 +1234,9 @@ async function openAdmin(tab) {
   catch (e) { s.innerHTML = `<div class="hd"><h3>Administrēšana</h3>${X}</div><p>${esc(netMsg(e))}</p>`; }
 }
 function tabsHtml() {
-  const n = (A.M && A.M.review || []).length;
-  return `<div class="seg" id="aTabs" style="margin:0 0 12px">${TABS.filter(([k]) => ADM_HIDE.indexOf(k) === -1).map(([k, l]) => `<button type="button" data-t="${k}" class="${A.tab === k ? 'on' : ''}">${l}${k === 'review' && n ? ' · ' + n : ''}</button>`).join('')}<button type="button" data-go="ml" title="Objekti tagad ir Mājas lietā">Objekti ↗</button></div>`;
+  if (A.tab === 'home') return '';
+  const g = AGR.find(x => x[3].indexOf(A.tab) !== -1), ks = g ? g[3].filter(k => ADM_HIDE.indexOf(k) === -1) : [A.tab];
+  return `<div class="seg" id="aTabs" style="margin:0 0 12px"><button type="button" data-t="home" class="aback">‹ Sākums</button>${ks.map(k => `<button type="button" data-t="${k}" class="${A.tab === k ? 'on' : ''}">${ATN(k)}${admBadge(k) ? ' · ' + admBadge(k) : ''}</button>`).join('')}</div>`;
 }
 HTMLElement.prototype.onClick = function (f) { (this._clk || (this._clk = [])).push(f); this.addEventListener('click', f); };
 function adminShell(inner, addLabel) {
@@ -1202,10 +1244,11 @@ function adminShell(inner, addLabel) {
   (s._clk || []).forEach(f => s.removeEventListener('click', f)); s._clk = [];   // pārzīmējot — bez dubultiem apstrādātājiem
   if (A.onlyList && $('aBody') && s.dataset.tab === A.tab) { $('aBody').innerHTML = inner; return s; }   // meklējot pārzīmē tikai sarakstu
   s.dataset.tab = A.tab;
-  s.innerHTML = `<div class="adm-head"><div class="hd"><h3>Administrēšana</h3>${X}</div>${tabsHtml()}
-    ${addLabel !== null ? `<div class="adm-top"><input id="pq" type="search" placeholder="Meklēt…" value="${esc(A.q)}" autocomplete="off">${addLabel ? `<button class="btn" id="pAdd">+ ${addLabel}</button>` : ''}</div>` : ''}</div><div id="aBody">${inner}</div>
-    <p class="copy">Izmaiņas uzreiz darbojas visās lietotnēs.</p>`;
-  $('aTabs').onclick = (e) => { if (e.target.closest('[data-go]')) { closeSheet(); return openApp('ml'); } const b = e.target.closest('[data-t]'); if (b) { A.tab = b.dataset.t; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; } };
+  s.innerHTML = `<div class="adm-head"><div class="hd"><h3>Administrēšana${A.tab !== 'home' ? ' <small style="font-weight:700;color:var(--ink-3);font-size:.7em">· ' + esc(ATN(A.tab)) + '</small>' : ''}</h3>${X}</div></div><div class="adm-wrap">${navHtml()}<div class="adm-main"><div class="adm-head2">${tabsHtml()}
+    ${addLabel !== null ? `<div class="adm-top"><input id="pq" type="search" placeholder="${A.tab === 'home' ? 'Meklēt cilvēku, uzņēmumu vai sadaļu…' : 'Meklēt…'}" value="${esc(A.q)}" autocomplete="off">${addLabel ? `<button class="btn" id="pAdd">+ ${addLabel}</button>` : ''}</div>` : ''}</div><div id="aBody">${inner}</div>
+    <p class="copy">Izmaiņas uzreiz darbojas visās lietotnēs.</p></div></div>`;
+  const nav = (e) => { if (e.target.closest('[data-go]')) { closeSheet(); return openApp('ml'); } const b = e.target.closest('[data-t]'); if (b) { A.tab = b.dataset.t; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; } };
+  if ($('aTabs')) $('aTabs').onclick = nav; $('aNav').onclick = nav;
   { const on = document.querySelector('#aTabs .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }   // aktīvā cilne redzama arī telefonā
   let tm = 0; const inp = $('pq'); if (inp) inp.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { A.q = inp.value; A.onlyList = true; drawAdmin(); A.onlyList = false; }, 120); };
   if (A.st) { s.scrollTop = A.st; A.st = 0; }
@@ -1215,7 +1258,48 @@ function adminShell(inner, addLabel) {
 const mgrNames = () => [...new Set(S.people.filter(p => p.active && (p.perms.portal === 'admin' || Object.keys(p.perms).some(k => k !== 'portal' && (p.perms[k] === 'vaditajs' || p.perms[k] === 'admin')))).map(p => p.name))].sort((a, b) => a.localeCompare(b, 'lv'));
 const remember = () => { const s = document.querySelector('#sheetBg .sheet'); if (s) A.st = s.scrollTop; };
 const qm = (t) => !A.q || String(t).toLowerCase().includes(A.q.toLowerCase());
+/* Sākums: «Šodien jāizdara» + meklēšana pa visu + flīzes (telefonā) */
+function drawAdmHome() {
+  const T = (S.dash || {}).todo || {}, q = A.q.trim(), pl = (n, a, b) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : b), I = [];
+  if (!A.D && !A.dLoading) { A.dLoading = 1; api('dashboard').then(r => { A.D = r; A.dLoading = 0; if (A.tab === 'home' && !A.q) drawAdmin(); }).catch(() => { A.dLoading = 0; }); }
+  if (T.sinvKave) I.push(['#c63d3d', pl(T.sinvKave, 'izpildītāja rēķins kavēts', 'izpildītāju rēķini kavēti'), 'Atzīmējiet apmaksātos', 'sinv']);
+  else if (T.sinv) I.push(['#2f8f62', 'Izpildītāju rēķini: ' + T.sinv + ' neapmaksāti', 'Termiņš vēl nav pagājis', 'sinv']);
+  if (T.kreq) I.push(['#d99a2b', 'Klientu pieteikumi: ' + pl(T.kreq, 'jauns', 'jauni'), 'Papilddarbi no klientu skata', 'kreq']);
+  if (T.mbox) I.push(['#d99a2b', 'E-pasta pieteikumi: ' + T.mbox + ' gaida', 'pieteikumi@vaitkevix.cloud', 'mbox']);
+  if (T.claims) I.push(['#c63d3d', pl(T.claims, 'atvērta pretenzija', 'atvērtas pretenzijas'), 'Darbi aktā neiet, kamēr nav labots', 'rits']);
+  if (T.closeYm) { const [y, m] = T.closeYm.split('-'); I.push(['#d99a2b', ['Janvāris', 'Februāris', 'Marts', 'Aprīlis', 'Maijs', 'Jūnijs', 'Jūlijs', 'Augusts', 'Septembris', 'Oktobris', 'Novembris', 'Decembris'][+m - 1] + ' ' + y + ' nav slēgts', 'Pārbaudiet un slēdziet mēnesi', 'close']); }
+  if (T.pers) I.push(['#2f8f62', 'Personāls: ' + pl(T.pers, 'jauns pieteikums', 'jauni pieteikumi'), 'Pieņemšana, atvaļinājumi, grozījumi', 'app:pers']);
+  if (T.dlGaida) I.push(['#d99a2b', pl(T.dlGaida, 'SMS labojums gaida', 'SMS labojumi gaida'), 'Darba laiks', 'app:dl']);
+  const rv = (A.M && A.M.review || []).length; if (rv) I.push(['#8a8f98', 'Pārbaudīt: ' + rv + ' līdzīgas adreses', 'Apvienot vai atzīmēt kā dažādas', 'review']);
+  const B = A.D && A.D.backup, BH = A.D && A.D.backupHealth, bkOld = B && (Date.now() - Date.parse(B.at)) > 36 * 3600e3;
+  if (A.D && (!B || bkOld || (BH && BH.ok === false))) I.push(['#c63d3d', 'Rezerves kopija nav svaiga', B ? 'Pēdējā ' + B.at.slice(0, 10) : 'Kopijas vēl nav', 'panel']);
+  let inner;
+  if (q) {
+    const n = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), nq = n(q), R = [];
+    TABS.filter(([k]) => ADM_HIDE.indexOf(k) === -1).forEach(([k, l]) => { const g = AGR.find(x => x[3].indexOf(k) !== -1); if (n(l).includes(nq) || (g && n(g[1]).includes(nq))) R.push([`data-t="${k}"`, l, g ? g[1] : 'Sadaļa']); });
+    S.people.filter(p => n(p.name + ' ' + (p.phone || '')).includes(nq)).slice(0, 20).forEach(p => R.push([`data-p="${esc(p.name)}"`, p.name + (p.active ? '' : ' · neaktīvs'), 'Cilvēks']));
+    ((A.M && A.M.companies) || []).filter(c => n(c.name).includes(nq)).slice(0, 20).forEach(c => R.push([`data-c="${esc(c.name)}"`, c.name, 'Uzņēmums']));
+    inner = R.length ? `<div class="asr">${R.map(([a, t, k]) => `<button type="button" ${a}><span>${esc(t)}</span><small>${esc(k)}</small></button>`).join('')}</div>` : '<p class="copy" style="text-align:left">Nekas neatrasts.</p>';
+  } else {
+    inner = `<div class="ah2">Šodien jāizdara${I.length ? ' · ' + I.length : ''}</div><div class="ainb">${I.length ? I.slice(0, A.allInb ? 99 : 5).map(([c, t, d, go], i) => `<div class="ti"><span class="dot" style="background:${c}"></span><div class="tx"><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</div><button class="btn${i ? ' ghost' : ''}" type="button" data-i="${i}">Atvērt</button></div>`).join('') : '<div class="ok">Viss kārtībā — nekas negaida ✓</div>'}${I.length > 5 && !A.allInb ? `<button type="button" class="btn ghost" data-more="1" style="height:44px">Rādīt vēl ${I.length - 5}</button>` : ''}</div>
+      <div class="ah2 tl">Sadaļas</div><div class="atiles">${AGR.map(g => { const b = g[3].reduce((s, k) => s + admBadge(k), 0); return `<button type="button" class="atile" data-g="${g[0]}">${abd(b)}${g[2]}<b>${g[1]}</b><small>${g[4]}</small></button>`; }).join('')}
+      <button type="button" class="atile" data-go="ml">${AIC('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>')}<b>Objekti ↗</b><small>Mājas lietā</small></button></div>`;
+  }
+  const s = adminShell(inner, '');
+  $('aBody').onclick = (e) => {
+    const go = (k) => { if (k === 'rits') return (S.dash || {}).rits ? openRits(S.dash.rits) : toast('Pretenzijas — skatiet sākuma ekrānā'); if (k.startsWith('app:')) { closeSheet(); return openApp(k.slice(4)); } A.tab = k; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; };
+    if (e.target.closest('[data-more]')) { A.allInb = 1; return drawAdmin(); }
+    const b = e.target.closest('[data-i],[data-g],[data-t],[data-p],[data-c],[data-go]'); if (!b) return;
+    if (b.dataset.go) { closeSheet(); return openApp('ml'); }
+    if (b.dataset.i != null) return go(I[+b.dataset.i][3]);
+    if (b.dataset.g) return go(AGR.find(g => g[0] === b.dataset.g)[3][0]);
+    if (b.dataset.t) return go(b.dataset.t);
+    if (b.dataset.p) { remember(); return editPerson(S.people.find(p => p.name === b.dataset.p)); }
+    if (b.dataset.c) { A.tab = 'companies'; A.q = b.dataset.c; A.f = {}; drawAdmin(); }
+  };
+}
 function drawAdmin() {
+  if (A.tab === 'home') return drawAdmHome();
   if (A.tab === 'panel') return drawPanel();
   if (A.tab === 'sms') return drawSms();
   if (A.tab === 'mbox') return drawMbox();
@@ -2171,9 +2255,13 @@ function editCompany(i) {
     api('siaWorkers', { company: c.name }).then(r => { $('cW').innerHTML = r.list.length ? r.list.map(w => `<span class="chip">${esc(w.name)}</span>`).join('') : '<span class="chip">Darbinieku nav — SIA pievieno pati («Mani darbinieki»)</span>'; }).catch(() => {}); }
 }
 
-function chipsOf(p) {
-  const c = ORDER.filter(k => p.perms[k]).map(k => `<span class="chip ${p.perms[k] === 'admin' ? 'a' : ''}">${APPS[k].name}${p.perms[k] === 'admin' ? ' · admin' : ''}</span>`);
-  if (p.perms.portal === 'admin') c.unshift('<span class="chip a">Portāla admins</span>');
+function chipsOf(p) {   // īss kopsavilkums: «Admins visur» / līdz 3 lietotnēm pa vienai / citādi pa lomām ar skaitu
+  const ks = ORDER.filter(k => p.perms[k]), pa = p.perms.portal === 'admin';
+  if (pa && ks.length === ORDER.length && ks.every(k => p.perms[k] === 'admin')) return '<span class="chip a">Admins visur</span>';
+  const c = pa ? ['<span class="chip a">Portāla admins</span>'] : [];
+  if (ks.length <= 3) ks.forEach(k => c.push(`<span class="chip ${p.perms[k] === 'admin' ? 'a' : ''}">${APPS[k].name}${p.perms[k] === 'admin' ? ' · admin' : ''}</span>`));
+  else { const by = {}; ks.forEach(k => (by[p.perms[k]] = by[p.perms[k]] || []).push(APPS[k].name));
+    Object.keys(by).sort((a, b) => (b === 'admin') - (a === 'admin')).forEach(r => c.push(`<span class="chip ${r === 'admin' ? 'a' : ''}" title="${esc(by[r].join(', '))}">${esc(r === 'admin' ? 'Admins' : r === 'vaditajs' ? 'Vadītājs' : r === 'skatitajs' ? 'Skatītājs' : r.charAt(0).toUpperCase() + r.slice(1))} · ${by[r].length === 1 ? esc(by[r][0]) : by[r].length + ' lietotnēs'}</span>`)); }
   return c.join('') || '<span class="chip">Nav piekļuves</span>';
 }
 function genPin() { const used = new Set(S.people.map(p => p.pin)); let x; do { x = String(1000 + Math.floor(Math.random() * 9000)); } while (used.has(x)); return x; }
