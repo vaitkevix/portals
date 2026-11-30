@@ -44,13 +44,15 @@ export async function parvOf(db) {
 const pct = (s) => { let p = 0; String(s || '').replace(/([+-]?\d+(?:[.,]\d+)?)\s*%/g, (_, n) => { p += +n.replace(',', '.'); return _; }); return p; };
 
 /** Mēneša pārskats izpildītājam: rindas sagrupētas pa pārvaldniekiem, cenas, jau izrakstītie rēķini */
-export async function siaInvMonth(db, company, ym) {
-  const M = await siaMonth(db, company, ym), P = await prices(db, company), { G, nav } = groupRows(M.rows, P, await parvOf(db));
-  const issued = {}; (await all(db, 'SELECT nr, parv, statuss, ar_pvn, datums FROM sia_inv WHERE company = ? AND ym = ?', company, ym)).forEach(i => issued[i.parv] = i);
-  const ov = await overlaps(db, company, ym);
-  const groups = Object.keys(G).sort().map(parv => { const rows = G[parv], sm = sumUp(rows), tot = r2(sm.reduce((a, s) => a + s.summa, 0)); return { parv, rows, sum: sm, total: tot, inv: issued[parv] || null, cits: ov.filter(i => i.parv === parv && i.ym !== ym).map(i => i.nr) }; });
+export async function siaInvMonth(db, company, ym, app) {
+  const M = await siaMonth(db, company, ym), apps = M.sum.map(x => x.app); app = apps.indexOf(app) !== -1 ? app : (apps[0] || '');
+  const rows = M.rows.filter(r => r.app === app), key = ym + (app ? '#' + app : '');
+  const P = await prices(db, company), { G, nav } = groupRows(rows, P, await parvOf(db));
+  const issued = {}; (await all(db, 'SELECT nr, parv, statuss, ar_pvn, datums FROM sia_inv WHERE company = ? AND ym = ?', company, key)).forEach(i => issued[i.parv] = i);
+  const ov = await overlaps(db, company, key);
+  const groups = Object.keys(G).sort().map(parv => { const rows = G[parv], sm = sumUp(rows), tot = r2(sm.reduce((a, s) => a + s.summa, 0)); return { parv, rows, sum: sm, total: tot, inv: issued[parv] || null, cits: ov.filter(i => i.parv === parv && i.ym !== key).map(i => i.nr) }; });
   Object.keys(issued).filter(p => !G[p]).forEach(p => groups.push({ parv: p, rows: [], sum: [], total: 0, inv: issued[p] }));
-  return { company, ym, saskanots: M.saskanots, cenas: P, groups, nav, bezCenas: SIA_APPS.filter(a => M.rows.some(r => r.app === a) && !P[a]) };
+  return { company, ym: key, month: ym, app, apps, okApp: M.okApp, saskanots: (M.okApp || {})[app] || null, cenas: P, groups, nav, bezCenas: SIA_APPS.filter(a => rows.some(r => r.app === a) && !P[a]) };
 }
 function sumUp(rows) {
   const s = {}; rows.forEach(r => { const u = ALL_UNITS[r.app] || { name: r.app, unit: '' }, k = r.app + '|' + r.cena; const x = s[k] = s[k] || { app: r.app, name: u.name, unit: u.unit, reizes: 0, daudz: 0, cena: r.cena, summa: 0 };
@@ -59,15 +61,16 @@ function sumUp(rows) {
 }
 /* Periods: 'YYYY-MM' = viss mēnesis, 'YYYY-MM-DD..YYYY-MM-DD' = brīvi izvēlēts (izpildītājs pats). Anulētie neskaitās. */
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
+export const appOf = (ym) => { const i = String(ym || '').indexOf('#'); return i < 0 ? '' : String(ym).slice(i + 1).replace(/·.*$/, ''); };
 export function rng(ym) {
-  ym = String(ym || ''); const m = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/.exec(ym); if (m) return [m[1], m[2]];
+  ym = String(ym || '').split('#')[0]; const m = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/.exec(ym); if (m) return [m[1], m[2]];
   if (/^\d{4}-\d{2}$/.test(ym)) { const [y, mm] = ym.split('-').map(Number); return [ym + '-01', ym + '-' + String(new Date(Date.UTC(y, mm, 0)).getUTCDate()).padStart(2, '0')]; }
   return null;
 }
 /** Citi (neanulēti) rēķini tam pašam pārvaldniekam, kas pārklājas ar periodu → dubultu rēķinu nebūs */
-async function overlaps(db, company, ym) {
-  const [a, b] = rng(ym); return (await all(db, "SELECT nr, parv, ym, statuss FROM sia_inv WHERE company = ? AND statuss != 'anulēts'", company))
-    .filter(i => { const r = rng(i.ym); return r && r[0] <= b && r[1] >= a; });
+async function overlaps(db, company, ym) {   // tā pati lietotne (vecie rēķini bez lietotnes — visas)
+  const [a, b] = rng(ym), ap = appOf(ym); return (await all(db, "SELECT nr, parv, ym, statuss FROM sia_inv WHERE company = ? AND statuss != 'anulēts'", company))
+    .filter(i => { const r = rng(i.ym), ia = appOf(i.ym); return r && r[0] <= b && r[1] >= a && (!ia || !ap || ia === ap); });
 }
 function groupRows(rows, P, pv) {
   const G = {}, nav = [];
@@ -80,28 +83,32 @@ function groupRows(rows, P, pv) {
   return { G, nav };
 }
 /** Brīvi izvēlēts periods (izpildītājs pats): rindas no visiem perioda mēnešiem, grupas pa pārvaldniekiem, jau izrakstītie/pārklājošie rēķini */
-export async function siaInvPeriod(db, company, from, to) {
+export async function siaInvPeriod(db, company, from, to, app) {
   if (!ISO.test(from || '') || !ISO.test(to || '') || from > to) throw new Error('Nederīgs periods');
   if (Date.parse(to) - Date.parse(from) > 366 * 864e5) throw new Error('Periods nevar būt garāks par gadu');
   if (to > nowRiga()) to = nowRiga();
   if (from > to) throw new Error('Periods vēl nav sācies');
   const yms = []; for (let d = from.slice(0, 7); d <= to.slice(0, 7); ) { yms.push(d); const [y, m] = d.split('-').map(Number); d = m === 12 ? (y + 1) + '-01' : y + '-' + String(m + 1).padStart(2, '0'); }
-  const rows = [], nesask = [];
-  for (const ym of yms) { const M = await siaMonth(db, company, ym); if (!M.saskanots) nesask.push(ym); M.rows.forEach(r => { if (r.datums >= from && r.datums <= to) rows.push(r); }); }
+  const all0 = [], Ms = [];
+  for (const ym of yms) { const M = await siaMonth(db, company, ym); Ms.push(M); M.rows.forEach(r => { if (r.datums >= from && r.datums <= to) all0.push(r); }); }
+  const apps = [...new Set(all0.map(r => r.app))].sort((a, b) => SIA_APPS.indexOf(a) - SIA_APPS.indexOf(b)); app = apps.indexOf(app) !== -1 ? app : (apps[0] || '');
+  const rows = all0.filter(r => r.app === app), nesask = Ms.filter(M => M.rows.some(r => r.app === app && r.datums >= from && r.datums <= to) && !(M.okApp || {})[app]).map(M => M.ym);
   rows.sort((a, b) => a.datums.localeCompare(b.datums) || a.adrese.localeCompare(b.adrese, 'lv'));
-  const P = await prices(db, company), { G, nav } = groupRows(rows, P, await parvOf(db)), key = from + '..' + to, ov = await overlaps(db, company, key);
+  const P = await prices(db, company), { G, nav } = groupRows(rows, P, await parvOf(db)), key = from + '..' + to + (app ? '#' + app : ''), ov = await overlaps(db, company, key);
   const groups = Object.keys(G).sort().map(parv => { const R = G[parv], sm = sumUp(R), mine = ov.filter(i => i.parv === parv);
     return { parv, rows: R, sum: sm, total: r2(sm.reduce((a, s) => a + s.summa, 0)), inv: mine.find(i => i.ym === key) || null, cits: mine.filter(i => i.ym !== key).map(i => i.nr) }; });
-  return { company, ym: key, from, to, nesaskanots: nesask, cenas: P, groups, nav, bezCenas: SIA_APPS.filter(a => rows.some(r => r.app === a) && !P[a]) };
+  return { company, ym: key, from, to, app, apps, nesaskanots: nesask, cenas: P, groups, nav, bezCenas: SIA_APPS.filter(a => rows.some(r => r.app === a) && !P[a]) };
 }
 /** Izraksta rēķinu vienam pārvaldniekam par mēnesi vai brīvu periodu (atkārtoti — atdod esošo) */
 export async function siaInvIssue(db, company, ym, parv, who) {
   parv = String(parv || '').trim(); if (!parv) throw new Error('Nav norādīts pārvaldnieks');
   const ex = await db.prepare('SELECT * FROM sia_inv WHERE company = ? AND parv = ? AND ym = ?').bind(company, parv, ym).first(); if (ex) return row(ex);
-  const per = /\.\./.test(ym), pr = rng(ym); if (!pr) throw new Error('Nederīgs periods');
-  const M = per ? await siaInvPeriod(db, company, pr[0], pr[1]) : await siaInvMonth(db, company, ym);
+  const per = /\.\./.test(ym), pr = rng(ym), app = appOf(ym); if (!pr) throw new Error('Nederīgs periods');
+  if (!app) throw new Error('Izvēlieties lietotni (izvešana, kaisāmmateriāls…) — katrai savs rēķins');
+  const M = per ? await siaInvPeriod(db, company, pr[0], pr[1], app) : await siaInvMonth(db, company, ym.split('#')[0], app);
+  if (M.app !== app) throw new Error('Šajā periodā šīs lietotnes darbu nav');
   if (per && M.ym !== ym) throw new Error('Periods beidzas nākotnē — izvēlieties beigu datumu līdz šodienai');
-  if (!per && !M.saskanots) throw new Error('Mēnesis vēl nav saskaņots — rēķinu var izrakstīt pēc saskaņošanas');
+  if (!per && !M.saskanots) throw new Error('Šī lietotne mēnesī vēl nav saskaņota — rēķinu var izrakstīt pēc saskaņošanas');
   if (M.bezCenas.length) throw new Error('Nav ievadītas cenas: ' + M.bezCenas.map(a => ALL_UNITS[a].name).join(', '));
   const dup = (await overlaps(db, company, ym)).filter(i => i.parv === parv && i.ym !== ym);
   if (dup.length) throw new Error('Daļa perioda jau ir rēķinā ' + dup.map(i => i.nr).join(', ') + ' — izvēlieties citu periodu');

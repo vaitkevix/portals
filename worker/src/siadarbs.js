@@ -69,12 +69,25 @@ export async function siaMonth(db, company, ym) {
   const sum = {}; rows.forEach(r => { const s = sum[r.app] = sum[r.app] || { app: r.app, reizes: 0, daudz: 0 }; s.reizes++; s.daudz = Math.round((s.daudz + (+r.daudz || 0)) * 100) / 100; });
   const ok = await db.prepare('SELECT v FROM kv WHERE k = ?').bind('siaOk:' + company + ':' + ym).first();
   let ap = null; try { ap = ok ? JSON.parse(ok.v) : null; } catch (e) {}
-  return { company, ym, rows, sum: Object.values(sum), saskanots: ap };
+  // saskaņojums pa lietotnēm (kv siaOkA:<SIA>:<YYYY-MM>:<app>); vecais visa mēneša saskaņojums = visas lietotnes
+  const okApp = {}; for (const r of await all(db, 'SELECT k, v FROM kv WHERE k LIKE ?', 'siaOkA:' + company + ':' + ym + ':%')) { try { okApp[r.k.slice(r.k.lastIndexOf(':') + 1)] = JSON.parse(r.v); } catch (e) {} }
+  if (ap) Object.keys(sum).forEach(a => { if (!okApp[a]) okApp[a] = ap; });
+  return { company, ym, rows, sum: Object.values(sum), saskanots: ap, okApp };
 }
 /** Admins: saskaņot / atcelt saskaņojumu */
-export async function siaApprove(db, company, ym, who, undo) {
+export async function siaApprove(db, company, ym, who, undo, app) {
   if (!/^\d{4}-\d{2}$/.test(ym || '')) throw new Error('Nederīgs mēnesis');
   if (!await db.prepare('SELECT 1 FROM companies WHERE name = ?').bind(company).first()) throw new Error('Uzņēmums nav atrasts');
+  if (app) {   // vienai lietotnei; ja bija vecais visa mēneša saskaņojums — to sadala pa lietotnēm
+    if (!/^[a-z]{2,8}$/.test(app)) throw new Error('Nederīga lietotne');
+    const old = await db.prepare('SELECT v FROM kv WHERE k = ?').bind('siaOk:' + company + ':' + ym).first();
+    if (old) { const M = await siaMonth(db, company, ym); for (const s of M.sum) await db.prepare('INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)').bind('siaOkA:' + company + ':' + ym + ':' + s.app, old.v).run();
+      await db.prepare('DELETE FROM kv WHERE k = ?').bind('siaOk:' + company + ':' + ym).run(); }
+    const ka = 'siaOkA:' + company + ':' + ym + ':' + app;
+    if (undo) await db.prepare('DELETE FROM kv WHERE k = ?').bind(ka).run();
+    else await db.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind(ka, JSON.stringify({ kas: who, laiks: new Date().toISOString() })).run();
+    return;
+  }
   const k = 'siaOk:' + company + ':' + ym;
   if (undo) await db.prepare('DELETE FROM kv WHERE k = ?').bind(k).run();
   else await db.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind(k, JSON.stringify({ kas: who, laiks: new Date().toISOString() })).run();

@@ -1825,44 +1825,49 @@ async function siaMonthSheet(company, ym, back) {
   if (back) $('smB').onclick = back;
   s.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => siaMonthSheet(company, ymShift(ym, +b.dataset.sm), back));
   let R; try { R = await api(adm ? 'siaMonthAdm' : 'siaMonth', { company, ym }); } catch (e) { $('smOut').innerHTML = `<p>${esc(netMsg(e))}</p>`; return; }
-  const ok = R.saskanots, dd = (d) => d.split('-').reverse().slice(0, 2).join('.') + '.';
-  const st = ok ? `<div class="card" style="padding:12px 14px;margin:0 0 12px;background:var(--mint);font-weight:800">✓ Saskaņots ${esc(new Date(ok.laiks).toLocaleDateString('lv-LV'))}${adm ? ' · ' + esc(ok.kas || '') : ' ar SELECTUM HOME'}</div>`
-    : `<div class="card" style="padding:12px 14px;margin:0 0 12px;font-weight:700;color:var(--ink-3)">${adm ? 'Vēl nav saskaņots' : 'SELECTUM HOME vēl nav saskaņojis šo mēnesi'}</div>`;
-  const sum = R.sum.length ? `<div class="kcen" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:0 0 12px">${R.sum.map(x => `<div class="kc" style="flex-direction:column;align-items:flex-start;padding:10px 12px"><span>${gl(x.app, 16)}${esc((SU[x.app] || [x.app])[0])}</span><b style="font-size:22px">${x.reizes}</b><small style="width:auto">reizes · ${String(x.daudz).replace('.', ',')} ${esc((SU[x.app] || ['', ''])[1])}</small></div>`).join('')}</div>` : '';
+  const OK = R.okApp || {}, dd = (d) => d.split('-').reverse().slice(0, 2).join('.') + '.', okd = (o) => new Date(o.laiks).toLocaleDateString('lv-LV');
+  const st = R.sum.length ? `<p class="hint" style="margin:0 0 8px">${adm ? 'Saskaņo katru darbu veidu atsevišķi — tad izpildītājs var izrakstīt rēķinu par to.' : 'SELECTUM HOME saskaņo katru darbu veidu atsevišķi.'}</p>` : '';
+  const sum = R.sum.length ? `<div class="kcen" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin:0 0 12px">${R.sum.map(x => { const o = OK[x.app]; return `<div class="kc" style="flex-direction:column;align-items:flex-start;padding:10px 12px;${o ? 'background:var(--mint)' : ''}"><span>${gl(x.app, 16)}${esc((SU[x.app] || [x.app])[0])}</span><b style="font-size:22px">${x.reizes}</b><small style="width:auto">reizes · ${String(x.daudz).replace('.', ',')} ${esc((SU[x.app] || ['', ''])[1])}</small>
+      <small style="width:auto;font-weight:800;margin-top:4px;color:${o ? 'var(--ink)' : 'var(--ink-3)'}">${o ? '✓ Saskaņots ' + esc(okd(o)) + (adm && o.kas ? ' · ' + esc(o.kas) : '') : 'Nav saskaņots'}</small>
+      ${adm ? `<button class="btn${o ? ' ghost' : ''}" data-sok="${esc(x.app)}" data-un="${o ? 1 : ''}" style="width:auto;height:40px;padding:0 14px;margin-top:6px;font-size:13.5px">${o ? 'Atcelt' : 'Saskaņot'}</button>` : ''}</div>`; }).join('')}</div>` : '';
   const rows = R.rows.slice().sort((a, b) => b.datums.localeCompare(a.datums));
   const list = rows.length ? `<div class="plist">${rows.map(r => `<div class="prow" style="cursor:default"><div class="nm"><b>${esc(r.adrese)}</b><div class="chips"><span class="chip a">${esc(dd(r.datums))}</span><span class="chip">${gl(r.app, 13)} ${esc((SU[r.app] || [r.app])[0])}</span><span class="chip">${String(r.daudz).replace('.', ',')} ${esc((SU[r.app] || ['', ''])[1])}</span>${r.kas !== R.company ? `<span class="chip">${esc(r.kas.replace(R.company + ' · ', ''))}</span>` : ''}</div>
       ${r.piez ? `<div class="hint" style="margin-top:4px">${esc(r.piez)}</div>` : ''}${r.foto.length ? `<div class="ph" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">${r.foto.map(f => `<a href="${IMGU + encodeURIComponent(f)}&sz=w1600" target="_blank" rel="noopener"><img loading="lazy" src="${IMGU + encodeURIComponent(f)}&sz=w300" alt="Bilde" style="width:72px;height:56px;object-fit:cover;border-radius:8px"></a>`).join('')}</div>` : ''}</div></div>`).join('')}</div>`
     : '<div class="card" style="padding:18px;text-align:center;font-weight:700;color:var(--ink-3)">Šajā mēnesī izpildītu darbu nav</div>';
-  $('smOut').innerHTML = st + sum + `<div id="smInv"></div>` + `<div class="row2" style="gap:8px;margin:0 0 12px">${rows.length ? '<button class="btn ghost" id="smCsv" style="height:44px">Lejupielādēt CSV</button>' : ''}${adm ? `<button class="btn${ok ? ' ghost' : ''}" id="smOk" style="height:44px">${ok ? 'Atcelt saskaņojumu' : 'Saskaņot mēnesi'}</button>` : ''}</div>` + list;
+  $('smOut').innerHTML = st + sum + `<div id="smInv"></div>` + `<div class="row2" style="gap:8px;margin:0 0 12px">${rows.length ? '<button class="btn ghost" id="smCsv" style="height:44px">Lejupielādēt CSV</button>' : ''}</div>` + list;
   if ($('smCsv')) $('smCsv').onclick = () => csvDl(R.company.replace(/[^\wĀ-ž-]+/g, '_') + '_' + ym + '.csv', ['Datums', 'Pakalpojums', 'Adrese', 'Daudzums', 'Vienība', 'Izpildītājs', 'Piezīme', 'Bildes'],
     rows.map(r => [r.datums, (SU[r.app] || [r.app])[0], r.adrese, +r.daudz || 0, (SU[r.app] || ['', ''])[1], r.kas, r.piez, r.foto.map(f => IMGU + f).join(' ')]));
   if (adm || (S.me && S.me.siaAdmin)) sinvSection($('smInv'), R.company, ym, adm);
-  if ($('smOk')) $('smOk').onclick = async () => { if (ok && !confirm('Atcelt saskaņojumu ' + ymName(ym) + '?')) return; try { await api('siaApprove', { company, ym, undo: !!ok }); toast(ok ? 'Saskaņojums atcelts' : 'Mēnesis saskaņots'); siaMonthSheet(company, ym, back); } catch (e) { toast(netMsg(e), 'err'); } };
+  $('smOut').querySelectorAll('[data-sok]').forEach(b => b.onclick = async () => { const a = b.dataset.sok, un = !!b.dataset.un, nm = (SU[a] || [a])[0];
+    if (un && !confirm('Atcelt saskaņojumu: ' + nm + ', ' + ymName(ym) + '?')) return; b.disabled = true;
+    try { await api('siaApprove', { company, ym, app: a, undo: un }); toast(nm + (un ? ': saskaņojums atcelts' : ': saskaņots')); siaMonthSheet(company, ym, back); } catch (e) { toast(netMsg(e), 'err'); b.disabled = false; } });
 }
 /* ---------- Izpildītāju rēķini: izpildītāja SIA → katra pārvaldīšanas SIA (Mājas lieta «Pārvaldnieks») ar aktu ---------- */
 const SINV_APPS = [['izv', 'Izvešana', 'm³'], ['kais', 'Kaisāmmateriāls', 'maiss'], ['pl', 'Zāles pļaušana', 'm²'], ['logi', 'Logu mazgāšana', 'logs'], ['darz', 'Dārzniecība', 'cilvēkst.'], ['stav', 'Pazemes stāvvietas', 'm²'], ['sniegs', 'Sniega tīrīšana', 'h']];
 const REQF = [['nosaukums', 'Nosaukums'], ['regnr', 'Reģ. nr.'], ['pvnnr', 'PVN nr.'], ['adrese', 'Juridiskā adrese'], ['banka', 'Banka'], ['iban', 'Konts (IBAN)'], ['swift', 'SWIFT'], ['epasts', 'E-pasts'], ['talrunis', 'Tālrunis'], ['apmaksa_dienas', 'Apmaksas termiņš, dienas'], ['prefikss', 'Rēķina numura prefikss']];
 /** Sadaļa mēneša skatā: rēķini katram pārvaldniekam. adm = portāla admins (company norādīts) */
-async function sinvSection(el, company, ym, adm) {
+const appTabs = (apps, cur, attr) => apps.length > 1 ? `<div class="chips" role="tablist" style="margin:0 0 10px;gap:6px">${apps.map(a => `<button class="chip${a === cur ? ' a' : ''}" role="tab" aria-selected="${a === cur}" ${attr}="${esc(a)}" style="height:40px;padding:0 16px;font-weight:800;cursor:pointer;border:0">${esc((SU[a] || [a])[0])}</button>`).join('')}</div>` : '';
+async function sinvSection(el, company, ym, adm, app) {
   el.innerHTML = '<div class="skel"></div>';
-  let M; try { M = await api(adm ? 'sinvMonth' : 'siaInvMonth', adm ? { company, ym } : { ym }); } catch (e) { el.innerHTML = `<p class="hint">${esc(netMsg(e))}</p>`; return; }
-  const warn = [];
-  if (!M.saskanots) warn.push('Rēķinus var izrakstīt, kad mēnesis ir saskaņots.');
+  let M; try { M = await api(adm ? 'sinvMonth' : 'siaInvMonth', adm ? { company, ym, app } : { ym, app }); } catch (e) { el.innerHTML = `<p class="hint">${esc(netMsg(e))}</p>`; return; }
+  const warn = [], AN = (SU[M.app] || [M.app])[0];
+  if (M.app && !M.saskanots) warn.push(AN + ': mēnesis vēl nav saskaņots — rēķinu var izrakstīt pēc saskaņošanas.');
   if (M.bezCenas.length) warn.push('Nav ievadītas cenas: ' + M.bezCenas.map(a => (SINV_APPS.find(x => x[0] === a) || [a, a])[1]).join(', ') + (adm ? ' — spiediet «Cenas».' : ' — cenas ievada pārvaldnieks (portāla administrators).'));
   if (M.nav.length) warn.push(M.nav.length + (M.nav.length % 10 === 1 && M.nav.length % 100 !== 11 ? ' darbam' : ' darbiem') + ' objektam nav norādīts pārvaldnieks (Mājas lieta → Objekts → Pārvaldnieks): ' + [...new Set(M.nav.map(r => r.adrese))].slice(0, 6).join('; ') + (M.nav.length > 6 ? '…' : ''));
-  el.innerHTML = `<div class="dsec" style="margin:0 0 12px"><h4>Rēķini pārvaldniekiem · ${esc(ymName(ym))}</h4>
-    ${warn.map(w => `<div class="card" style="padding:10px 12px;margin:0 0 8px;background:#fdf0d5;color:#17201c;font-weight:700;font-size:13.5px">${esc(w)}</div>`).join('')}
+  el.innerHTML = `<div class="dsec" style="margin:0 0 12px"><h4>Rēķini pārvaldniekiem · ${esc(ymName(ym))}${M.app ? ' · ' + esc(AN) : ''}</h4>
+    ${appTabs(M.apps || [], M.app, 'data-sapp')}${warn.map(w => `<div class="card" style="padding:10px 12px;margin:0 0 8px;background:#fdf0d5;color:#17201c;font-weight:700;font-size:13.5px">${esc(w)}</div>`).join('')}
     ${M.groups.length ? `<div class="plist">${M.groups.map(g => `<div class="prow" style="cursor:default"><div class="nm"><b>${esc(g.parv)}</b><div class="chips">${g.sum.map(x => `<span class="chip">${esc(x.name)} · ${num(x.daudz)} ${esc(x.unit)}</span>`).join('')}<span class="chip a">${eur(g.total)} bez PVN</span>${g.inv ? `<span class="chip dkx" style="background:#d6e8e1">${esc(g.inv.nr)} · ${esc(g.inv.statuss)}</span>` : ''}${(g.cits || []).length ? `<span class="chip">daļa jau rēķinā ${esc(g.cits.join(', '))}</span>` : ''}</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" data-six="${esc(g.parv)}" style="width:auto;height:40px;padding:0 12px">Excel</button>${g.inv ? `<button class="btn ghost" data-sio="${esc(g.inv.nr)}" style="width:auto;height:40px;padding:0 14px">Atvērt</button>` : `<button class="btn" data-sii="${esc(g.parv)}" style="width:auto;height:40px;padding:0 14px" ${M.saskanots && !M.bezCenas.length && g.total > 0 && !(g.cits || []).length ? '' : 'disabled'}>Izrakstīt</button>`}</div></div>`).join('')}</div>` : '<p class="hint">Šajā mēnesī darbu nav.</p>'}
     <div class="row2" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost" id="siPer" style="height:42px">Rēķins par citu periodu</button>${adm ? '<button class="btn ghost" id="siCen" style="height:42px">Cenas</button>' : ''}<button class="btn ghost" id="siReq" style="height:42px">${adm ? 'Izpildītāja rekvizīti' : 'Mani rekvizīti'}</button></div></div>`;
-  const again = () => sinvSection(el, company, ym, adm);
-  el.querySelectorAll('[data-sii]').forEach(b => b.onclick = async () => { if (!confirm('Izrakstīt rēķinu ' + b.dataset.sii + ' par ' + ymName(ym) + '? Pēc izrakstīšanas to mainīt nevar (var anulēt).')) return; b.disabled = true;
-    const w = window.open('', '_blank'); try { const r = await api(adm ? 'sinvIssue' : 'siaInvIssue', { company, ym, parv: b.dataset.sii }); toast('Izrakstīts ' + r.invoice.nr); printSiaInv(r.invoice, w); again(); } catch (e) { if (w) w.close(); toast(netMsg(e), 'err'); b.disabled = false; } });
+  const again = () => sinvSection(el, company, ym, adm, M.app);
+  el.querySelectorAll('[data-sapp]').forEach(b => b.onclick = () => sinvSection(el, company, ym, adm, b.dataset.sapp));
+  el.querySelectorAll('[data-sii]').forEach(b => b.onclick = async () => { if (!confirm('Izrakstīt rēķinu ' + b.dataset.sii + ' par ' + sinvPer(M.ym) + '? Pēc izrakstīšanas to mainīt nevar (var anulēt).')) return; b.disabled = true;
+    const w = window.open('', '_blank'); try { const r = await api(adm ? 'sinvIssue' : 'siaInvIssue', { company, ym: M.ym, parv: b.dataset.sii }); toast('Izrakstīts ' + r.invoice.nr); printSiaInv(r.invoice, w); again(); } catch (e) { if (w) w.close(); toast(netMsg(e), 'err'); b.disabled = false; } });
   el.querySelectorAll('[data-sio]').forEach(b => b.onclick = async () => { const w = window.open('', '_blank'); try { const r = await api(adm ? 'sinvGet' : 'siaInvGet', { nr: b.dataset.sio }); printSiaInv(r.invoice, w); } catch (e) { if (w) w.close(); toast(netMsg(e), 'err'); } });
   el.querySelectorAll('[data-six]').forEach(b => b.onclick = () => sinvXlsx(M, M.groups.find(g => g.parv === b.dataset.six), adm));
   if ($('siCen')) $('siCen').onclick = () => sinvPrices(company, again);
   $('siReq').onclick = () => reqSheet(company, adm, again);
-  $('siPer').onclick = () => sinvPeriodSheet(company, adm, ym + '-01', ym >= ymNow() ? isoToday() : ym + '-' + String(new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()).padStart(2, '0'), () => siaMonthSheet(adm ? company : '', ym));
+  $('siPer').onclick = () => sinvPeriodSheet(company, adm, M.app, ym + '-01', ym >= ymNow() ? isoToday() : ym + '-' + String(new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()).padStart(2, '0'), () => siaMonthSheet(adm ? company : '', ym));
 }
 const isoToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 /** Excel: rēķina rindas vienam pārvaldniekam (ja rēķins izrakstīts — no saglabātās kopijas) */
@@ -1877,34 +1882,35 @@ async function sinvXlsx(M, g, adm) {
     const R = rows.map((r, i) => [i + 1, new Date(r.datums + 'T12:00:00'), r.adrese, nm(r.app), +r.daudz || 0, un(r.app), r.koef || '', r.cena || null, r.summa || null, r.piez || '']);
     const T = sum.map(x => ['', '', x.name + ' · ' + x.reizes + ' reizes', '', x.daudz, x.unit, '', x.cena, x.summa, '']);
     const per = sinvPer(M.ym), co = M.company || '', safe = (x) => String(x).replace(/[^\wĀ-ž-]+/g, '_');
-    await xlsx((nr || 'rekins') + '_' + safe(co) + '_' + safe(g.parv) + '_' + (isPer(M.ym) ? M.ym.replace('..', '_') : M.ym) + '.xlsx', 'Rēķins', (isPer(M.ym) ? 'Rēķins-pavadzīme' : 'Rēķins') + (nr ? ' Nr. ' + nr : ' (melnraksts)') + ' · ' + g.parv, co + ' → ' + g.parv + ' · ' + per, '#fdf0d5', cols, R,
+    await xlsx((nr || 'rekins') + '_' + safe(co) + '_' + safe(g.parv) + '_' + M.ym.replace('..', '_').replace('#', '_') + '.xlsx', 'Rēķins', (isPer(M.ym) ? 'Rēķins-pavadzīme' : 'Rēķins') + (nr ? ' Nr. ' + nr : ' (melnraksts)') + ' · ' + g.parv, co + ' → ' + g.parv + ' · ' + per, '#fdf0d5', cols, R,
       T.concat([['', '', 'Kopā bez PVN', '', '', '', '', '', total, ''], ['', '', 'PVN ' + likme + '%', '', '', '', '', '', pvn, ''], ['', '', 'Apmaksai', '', '', '', '', '', Math.round((total + pvn) * 100) / 100, '']]));
   } catch (e) { toast(netMsg(e), 'err'); }
 }
 /** Izpildītājs pats: rēķins-pavadzīme un Excel par brīvi izvēlētu periodu (katram pārvaldniekam atsevišķi) */
-async function sinvPeriodSheet(company, adm, from, to, back) {
+async function sinvPeriodSheet(company, adm, app, from, to, back) {
   const s = sheet(`<div class="hd">${back ? '<button class="x bk" id="spB" aria-label="Atpakaļ" style="font-size:18px">‹</button>' : ''}<h3>Rēķins par periodu</h3>${X}</div>
     <p class="copy" style="text-align:left;margin:0 0 10px">Izvēlieties periodu — darbi tiks sagrupēti pa pārvaldniekiem. «Excel» var lejupielādēt jebkurā brīdī; «Izrakstīt» piešķir rēķina numuru (pēc tam mainīt nevar, var anulēt).</p>
     <div class="row2" style="gap:8px;align-items:flex-end;margin:0 0 12px"><div class="f" style="margin:0"><label for="spF">No</label><input type="date" id="spF" value="${esc(from)}" max="${isoToday()}"></div><div class="f" style="margin:0"><label for="spT">Līdz</label><input type="date" id="spT" value="${esc(to)}" max="${isoToday()}"></div><button class="btn" id="spGo" style="width:auto;height:46px;padding:0 16px">Rādīt</button></div>
     <div id="spOut"><div class="skel"></div></div>`);
   if (back) $('spB').onclick = back;
-  const go = () => sinvPeriodSheet(company, adm, $('spF').value, $('spT').value, back);
-  $('spGo').onclick = go;
+  const go = (a) => sinvPeriodSheet(company, adm, typeof a === 'string' ? a : app, $('spF').value, $('spT').value, back);
+  $('spGo').onclick = () => go();
   const el = $('spOut'); let M;
-  try { M = await api(adm ? 'sinvPeriod' : 'siaInvPeriod', { company, from, to }); } catch (e) { el.innerHTML = `<p class="hint">${esc(netMsg(e))}</p>`; return; }
+  try { M = await api(adm ? 'sinvPeriod' : 'siaInvPeriod', { company, from, to, app }); } catch (e) { el.innerHTML = `<p class="hint">${esc(netMsg(e))}</p>`; return; }
   const warn = [];
-  if (M.to !== to) warn.push('Periods saīsināts līdz šodienai (' + sinvPer(M.ym).split('–')[1] + ').');
-  if (M.nesaskanots.length) warn.push('SELECTUM HOME vēl nav saskaņojis: ' + M.nesaskanots.map(ymName).join(', ') + '. Rēķinu var izrakstīt, bet pārvaldnieks var lūgt to labot.');
+  if (M.to !== to) warn.push('Periods saīsināts līdz šodienai (' + sinvPer0(M.from + '..' + M.to).split('–')[1] + ').');
+  if (M.nesaskanots.length) warn.push((SU[M.app] || [M.app])[0] + ': SELECTUM HOME vēl nav saskaņojis ' + M.nesaskanots.map(ymName).join(', ') + '. Rēķinu var izrakstīt, bet pārvaldnieks var lūgt to labot.');
   if (M.bezCenas.length) warn.push('Nav ievadītas cenas: ' + M.bezCenas.map(a => (SINV_APPS.find(x => x[0] === a) || [a, a])[1]).join(', ') + (adm ? ' — Uzņēmumi → izpildītājs → Cenas.' : ' — cenas ievada pārvaldnieks (portāla administrators).'));
   if (M.nav.length) warn.push(M.nav.length + (M.nav.length % 10 === 1 && M.nav.length % 100 !== 11 ? ' darbam' : ' darbiem') + ' objektam nav norādīts pārvaldnieks: ' + [...new Set(M.nav.map(r => r.adrese))].slice(0, 6).join('; ') + (M.nav.length > 6 ? '…' : ''));
   el.innerHTML = `<div class="dsec" style="margin:0"><h4>${esc(sinvPer(M.ym))}</h4>
-    ${warn.map(w => `<div class="card" style="padding:10px 12px;margin:0 0 8px;background:#fdf0d5;color:#17201c;font-weight:700;font-size:13.5px">${esc(w)}</div>`).join('')}
+    ${appTabs(M.apps || [], M.app, 'data-spa')}${warn.map(w => `<div class="card" style="padding:10px 12px;margin:0 0 8px;background:#fdf0d5;color:#17201c;font-weight:700;font-size:13.5px">${esc(w)}</div>`).join('')}
     ${M.groups.length ? `<div class="plist">${M.groups.map(g => `<div class="prow" style="cursor:default;flex-wrap:wrap;gap:8px"><div class="nm" style="flex:1 1 240px"><b>${esc(g.parv)}</b><div class="chips">${g.sum.map(x => `<span class="chip">${esc(x.name)} · ${x.reizes}× · ${num(x.daudz)} ${esc(x.unit)}</span>`).join('')}<span class="chip a">${eur(g.total)} bez PVN</span>${g.inv ? `<span class="chip dkx" style="background:#d6e8e1">${esc(g.inv.nr)} · ${esc(g.inv.statuss)}</span>` : ''}${g.cits.length ? `<span class="chip" style="background:#fde4e1;color:#b42318">daļa jau rēķinā ${esc(g.cits.join(', '))}</span>` : ''}</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto"><button class="btn ghost" data-spx="${esc(g.parv)}" style="width:auto;height:40px;padding:0 12px">Excel</button>${g.inv ? `<button class="btn ghost" data-spo="${esc(g.inv.nr)}" style="width:auto;height:40px;padding:0 14px">Atvērt</button>` : `<button class="btn" data-spi="${esc(g.parv)}" style="width:auto;height:40px;padding:0 14px" ${!M.bezCenas.length && g.total > 0 && !g.cits.length ? '' : 'disabled'}>Izrakstīt</button>`}</div></div>`).join('')}</div>` : '<div class="card" style="padding:18px;text-align:center;font-weight:700;color:var(--ink-3)">Šajā periodā izpildītu darbu nav</div>'}</div>`;
+  el.querySelectorAll('[data-spa]').forEach(b => b.onclick = () => go(b.dataset.spa));
   el.querySelectorAll('[data-spx]').forEach(b => b.onclick = () => sinvXlsx(M, M.groups.find(g => g.parv === b.dataset.spx), adm));
   el.querySelectorAll('[data-spo]').forEach(b => b.onclick = async () => { const w = window.open('', '_blank'); try { const r = await api(adm ? 'sinvGet' : 'siaInvGet', { nr: b.dataset.spo }); printSiaInv(r.invoice, w); } catch (e) { if (w) w.close(); toast(netMsg(e), 'err'); } });
   el.querySelectorAll('[data-spi]').forEach(b => b.onclick = async () => { if (!confirm('Izrakstīt rēķinu-pavadzīmi ' + b.dataset.spi + ' par ' + sinvPer(M.ym) + '? Pēc izrakstīšanas to mainīt nevar (var anulēt).')) return; b.disabled = true;
-    const w = window.open('', '_blank'); try { const r = await api(adm ? 'sinvIssue' : 'siaInvIssue', { company, ym: M.ym, parv: b.dataset.spi }); toast('Izrakstīts ' + r.invoice.nr); printSiaInv(r.invoice, w); sinvPeriodSheet(company, adm, M.from, M.to, back); } catch (e) { if (w) w.close(); toast(netMsg(e), 'err'); b.disabled = false; } });
+    const w = window.open('', '_blank'); try { const r = await api(adm ? 'sinvIssue' : 'siaInvIssue', { company, ym: M.ym, parv: b.dataset.spi }); toast('Izrakstīts ' + r.invoice.nr); printSiaInv(r.invoice, w); sinvPeriodSheet(company, adm, M.app, M.from, M.to, back); } catch (e) { if (w) w.close(); toast(netMsg(e), 'err'); b.disabled = false; } });
 }
 async function sinvPrices(company, done) {
   let P; try { P = (await api('sinvPrices', { company })).cenas || {}; } catch (e) { return toast(netMsg(e), 'err'); }
@@ -1924,7 +1930,8 @@ async function reqSheet(name, adm, done) {
     try { await api(adm ? 'reqSave' : 'siaReqSave', { name, req: o }); toast('Saglabāts'); sheet(''); done && done(); } catch (err) { toast(netMsg(err), 'err'); e.target.disabled = false; } };
 }
 /* Rēķina periods: 'YYYY-MM' = mēnesis, 'YYYY-MM-DD..YYYY-MM-DD' = izpildītāja izvēlēts periods */
-const sinvPer = (ym) => { ym = String(ym || '').split('·')[0]; const m = /^(\d{4})-(\d{2})-(\d{2})\.\.(\d{4})-(\d{2})-(\d{2})$/.exec(ym); return m ? `${m[3]}.${m[2]}.${m[1]}–${m[6]}.${m[5]}.${m[4]}` : /^\d{4}-\d{2}$/.test(ym) ? ymName(ym) : ym; };
+const sinvPer = (ym) => { const ap = String(ym || '').split('·')[0].split('#')[1]; return sinvPer0(String(ym || '').split('·')[0].split('#')[0]) + (ap ? ' · ' + (SU[ap] || [ap])[0] : ''); };
+const sinvPer0 = (ym) => { const m = /^(\d{4})-(\d{2})-(\d{2})\.\.(\d{4})-(\d{2})-(\d{2})$/.exec(ym); return m ? `${m[3]}.${m[2]}.${m[1]}–${m[6]}.${m[5]}.${m[4]}` : /^\d{4}-\d{2}$/.test(ym) ? ymName(ym) : ym; };
 const isPer = (ym) => /\.\./.test(String(ym || ''));
 function printSiaInv(I, w) {
   w = w || window.open('', '_blank'); if (!w) return toast('Atļaujiet uznirstošos logus', 'err');
