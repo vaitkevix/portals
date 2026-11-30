@@ -1078,7 +1078,7 @@ const ACTIONS = {
       if (!job) throw new Error('Darbs nav atrasts');
       if (u.role !== 'admin' && job.vaditajs !== u.name) throw new Error('Šo darbu pieteica cits vadītājs — mainīt var viņš vai admins');
       if (u.role !== 'admin' && job.brigade) throw new Error('Darbu, kas jau piešķirts vienībai, var mainīt tikai admins');
-      if (norm(cleanAddr(j.adrese)) !== norm(job.adrese)) await needKnown(X, [cleanAddr(j.adrese)]);   // vecs darbs ar nezināmu adresi drīkst palikt, bet jaunu nezināmu ielikt nevar
+      if (norm(cleanAddr(j.adrese)) !== norm(job.adrese) && !(j.jaunsObj && u.role === 'admin')) await needKnown(X, [cleanAddr(j.adrese)]);   // admins drīkst vienreizēju objektu (bez vēstures, objektos neieiet)   // vecs darbs ar nezināmu adresi drīkst palikt, bet jaunu nezināmu ielikt nevar
       job.datums = j.datums; job.adrese = cleanAddr(j.adrese); job.tips = j.tips || job.tips; job.apraksts = j.apraksts || '';
       if (j.vaditajs && u.role === 'admin') job.vaditajs = String(j.vaditajs);
       if (j.prombutne !== undefined) job.prombutne = PROMBUTNE.indexOf(j.prombutne) !== -1 ? j.prombutne : '';
@@ -1090,7 +1090,7 @@ const ACTIONS = {
     const job = { id: uid(), datums: j.datums, adrese: cleanAddr(j.adrese), tips: j.tips || 'Sētnieks', apraksts: j.apraksts || '', vaditajs: u.role === 'admin' ? (j.vaditajs || u.name) : u.name,
       brigade: u.role === 'admin' ? (j.brigade || '') : '', izveidots: now() };
     job.statuss = job.brigade ? 'piešķirts' : 'jauns';
-    await needKnown(X, [job.adrese]);
+    if (!(j.jaunsObj && u.role === 'admin')) await needKnown(X, [job.adrese]);
     await insJob(X, job).run();
     if (u.role !== 'admin') X.notify(await X.names('admin'), 'Jauns darbs · ' + lvDate(job.datums), job.adrese + ' — ' + u.name);
     return { job: jobOut(job) };
@@ -1102,7 +1102,7 @@ const ACTIONS = {
     if (!list.length) throw new Error('Pievieno vismaz vienu adresi');
     if (list.some(j => /^grupa:/i.test(String(j.adrese).trim()))) throw new Error('Grupa jāizvērš adresēs — atjaunojiet lapu');
     if (!r.date) throw new Error('Norādi datumu');
-    await needKnown(X, list.map(j => cleanAddr(j.adrese)));
+    await needKnown(X, list.filter(j => !(j.jaunsObj && u.role === 'admin')).map(j => cleanAddr(j.adrese)));   // vienreizējs objekts — tikai admins
     const types = (await X.types()).map(t => t.name);
     for (const j of list) {
       if ((await X.groupOf(j.tips)) === 'Aizvietošana' && PROMBUTNE.indexOf(j.prombutne) === -1) throw new Error('Norādiet aizvietošanas iemeslu adresei ' + j.adrese + ': atvaļinājums, DNL vai vakance');
@@ -1315,6 +1315,7 @@ const ACTIONS = {
   history: async (X, u, r) => {
     const k = norm(r.adrese);
     if (!k) throw new Error('Nav adreses');
+    if (!(await X.objects()).some(o => norm(o.adrese) === k)) return { total: 0, jobs: [], problems: [], vienreizejs: true };   // vienreizējam objektam vēsture netiek rādīta
     let list = (await X.all('SELECT * FROM jobs WHERE anorm = ? ORDER BY datums DESC, izveidots DESC', k)).map(jobOut);
     if (u.role === 'vaditajs') list = list.filter(await mineOf(X, u));
     const probs = (await X.all('SELECT id, laiks, adrese, vaditajs, vieniba, apraksts, foto, statuss, atrisinats FROM problems WHERE anorm = ? ORDER BY seq DESC LIMIT 20', k))
