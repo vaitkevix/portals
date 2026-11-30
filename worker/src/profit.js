@@ -18,8 +18,8 @@ export async function profit(db, ym) {
   const own = Object.fromEntries((await all(db, 'SELECT anorm, client FROM client_obj')).map(r => [r.anorm, r.client]));
   const mins = await objMinutes(db, d0, d1).catch(() => ({}));
   const izv = {};   // izvešanas izmaksas pa objektiem (pēc izpildes datuma)
-  for (const t of await all(db, "SELECT adrese, izmaksas, bez_pvn, izpildits FROM izv_task WHERE statuss = 'Izpildīts'").catch(() => [])) {
-    const d = dmyIso(t.izpildits); if (!d || d < d0 || d > d1) continue;
+  for (const t of await all(db, "SELECT adrese, izmaksas, bez_pvn, izpildits, datums FROM izv_task WHERE statuss = 'Izpildīts'").catch(() => [])) {
+    const d = dmyIso(t.izpildits) || dmyIso(t.datums); if (!d || d < d0 || d > d1) continue;   // importētiem ierakstiem izpildes datuma nav
     const v = eurN(t.izmaksas) != null ? eurN(t.izmaksas) : eurN(t.bez_pvn); if (v == null) continue; const k = anorm(t.adrese); izv[k] = r2((izv[k] || 0) + v);
   }
   const clients = await all(db, 'SELECT id, name FROM clients WHERE aktivs = 1 ORDER BY ord, name'), out = [];
