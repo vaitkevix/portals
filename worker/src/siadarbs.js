@@ -84,6 +84,8 @@ export async function siaApprove(db, company, ym, who, undo, app) {
     if (old) { const M = await siaMonth(db, company, ym); for (const s of M.sum) await db.prepare('INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)').bind('siaOkA:' + company + ':' + ym + ':' + s.app, old.v).run();
       await db.prepare('DELETE FROM kv WHERE k = ?').bind('siaOk:' + company + ':' + ym).run(); }
     const ka = 'siaOkA:' + company + ':' + ym + ':' + app;
+    if (undo && await db.prepare("SELECT 1 FROM sia_inv WHERE company = ? AND (ym = ? OR ym = ?) AND statuss != 'anulēts'").bind(company, ym + '#' + app, ym).first())
+      throw new Error('Par šo mēnesi jau ir izrakstīts rēķins — vispirms to anulējiet');
     if (undo) await db.prepare('DELETE FROM kv WHERE k = ?').bind(ka).run();
     else await db.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind(ka, JSON.stringify({ kas: who, laiks: new Date().toISOString() })).run();
     return;
@@ -96,4 +98,26 @@ export async function siaApprove(db, company, ym, who, undo, app) {
 export async function siaApprovals(db) {
   const m = {}; for (const r of await all(db, "SELECT k, v FROM kv WHERE k LIKE 'siaOk:%'")) { const i = r.k.lastIndexOf(':'); let v = {}; try { v = JSON.parse(r.v); } catch (e) {} (m[r.k.slice(6, i)] = m[r.k.slice(6, i)] || {})[r.k.slice(i + 1)] = v; }
   return m;
+}
+/** Admins: mēneša noslēguma stāvoklis vienā skatā — darbi pa lietotnēm, katra izpildītāja (SIA) saskaņojums pa lietotnēm,
+ * izpildītāju un klientu rēķini, slēgšana. Viens report() izsaukums (nevis katram SIA). */
+export async function monthStatus(db, ym) {
+  if (!/^\d{4}-\d{2}$/.test(ym || '')) throw new Error('Nederīgs mēnesis');
+  const R = await report(db, '', ym), rows = R.rows.filter(r => r.app !== 'ligums');
+  const apps = {}; rows.forEach(r => { const s = apps[r.app] = apps[r.app] || { reizes: 0, daudz: 0 }; s.reizes++; s.daudz = Math.round((s.daudz + (+r.daudz || 0)) * 100) / 100; });
+  const DK = ['izvedejs', 'kurjers', 'plausejs', 'logu_mazg', 'traktorists', 'darznieks', 'stav_mazg'];
+  const C = (await all(db, 'SELECT name, kinds FROM companies WHERE active = 1 ORDER BY ord, name')).filter(c => String(c.kinds || '').split(',').some(k => DK.indexOf(k) !== -1));
+  const kv = {}; (await all(db, "SELECT k, v FROM kv WHERE k LIKE 'siaOk%' OR k LIKE 'siaTo:%'")).forEach(r => { kv[r.k] = r.v; });
+  const sia = [];
+  for (const c of C) {
+    const is = own(c.name), mine = rows.filter(r => r.app !== 'aizv' && is(r.kas)); if (!mine.length) continue;
+    const by = {}; mine.forEach(r => { const s = by[r.app] = by[r.app] || { app: r.app, reizes: 0, daudz: 0 }; s.reizes++; s.daudz = Math.round((s.daudz + (+r.daudz || 0)) * 100) / 100; });
+    const whole = kv['siaOk:' + c.name + ':' + ym];
+    Object.values(by).forEach(x => { const v = kv['siaOkA:' + c.name + ':' + ym + ':' + x.app] || whole; let o = null; try { o = v ? JSON.parse(v) : null; } catch (e) {} x.ok = o; });
+    sia.push({ company: c.name, recv: kv['siaTo:' + c.name] || '', apps: Object.values(by) });
+  }
+  const one = async (q, ...a) => ((await db.prepare(q).bind(...a).first().catch(() => null)) || {}).n || 0;
+  const cl = await db.prepare('SELECT v FROM kv WHERE k = ?').bind('close:' + ym).first(); let closed = null; try { closed = cl ? JSON.parse(cl.v) : null; } catch (e) { closed = cl ? {} : null; }
+  return { ym, apps, sia, sinv: await one("SELECT COUNT(*) n FROM sia_inv WHERE ym LIKE ? AND statuss != 'anulēts'", ym + '%'),
+    inv: await one('SELECT COUNT(*) n FROM invoice WHERE ym = ?', ym), closed };
 }

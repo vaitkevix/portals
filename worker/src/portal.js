@@ -13,7 +13,7 @@ import { notify } from './webpush.js';
 import { audit, diff, auditList } from './audit.js';
 import { dlHoursMonth, persMonth } from './exports.js';
 import { profit, rentCfgSave } from './profit.js';
-import { siaMonth, siaApprove, siaApprovals } from './siadarbs.js';
+import { siaMonth, siaApprove, siaApprovals, monthStatus } from './siadarbs.js';
 import * as sinv from './siarekini.js';
 import { hzIzv, hzCfgSave } from './horizon.js';
 import { clientReqs, clientReqSet, setViewPin } from './view.js';
@@ -293,6 +293,7 @@ export async function portal(request, env, ctx, hooks) {
     if (a === 'siaMonthAdm') return pj(Object.assign({ ok: true }, await siaMonth(env.DB, String(b.company || ''), String(b.ym || ''))));
     if (a === 'siaApprove') { await siaApprove(env.DB, String(b.company || ''), String(b.ym || ''), me.name, !!b.undo, String(b.app || '')); await audit(env.DB, me.name, 'SIA mēnesis', String(b.company || '') + ' · ' + String(b.ym || '') + (b.app ? ' · ' + String(b.app) : ''), ['statuss', b.undo ? 'saskaņots' : '', b.undo ? 'atcelts' : 'saskaņots']);
       return pj(Object.assign({ ok: true }, await siaMonth(env.DB, String(b.company || ''), String(b.ym || '')))); }
+    if (a === 'monthStatus') return pj(Object.assign({ ok: true }, await monthStatus(env.DB, String(b.ym || ''))));
     if (a === 'siaApprovals') return pj({ ok: true, map: await siaApprovals(env.DB) });
     if (a === 'sinvMonth') return pj(Object.assign({ ok: true }, await sinv.siaInvMonth(env.DB, String(b.company || ''), String(b.ym || ''), String(b.app || '')), { req: await sinv.req(env.DB, String(b.company || '')) }));
     if (a === 'sinvTo') return pj({ ok: true, to: await sinv.recipient(env.DB, String(b.company || '')), list: await sinv.parvList(env.DB) });

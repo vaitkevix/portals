@@ -194,10 +194,61 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
   .anav .g{font-size:11px;font-weight:800;color:var(--ink-3);padding:12px 10px 4px}
   .anav button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:6px 10px;border:0;border-radius:var(--r-sm,10px);background:none;text-align:left;font-weight:700;font-size:14px;color:var(--ink-2)}
   .anav button:hover{background:var(--surface-2)}.anav button.on{background:var(--brand);color:#fff}
-  .adm-head2 #aTabs{display:none}.atiles{display:none}.ah2.tl{display:none}
+  .atiles{display:none}.ah2.tl{display:none}
 }
 .adm-head{position:sticky;top:-18px;z-index:3;background:var(--surface);margin:-18px -18px 0;padding:18px 18px 4px}
 #aTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#aTabs::-webkit-scrollbar{display:none}#aTabs button{flex:none}
+/* Administrēšana v2 (2026-12): pilns ekrāns, 6 sadaļas, lielās kartītes, mēneša noslēgums */
+.sheet-bg.adm-bg{align-items:stretch;background:var(--bg);animation:none}
+.sheet-bg.adm-bg .sheet.adm{width:100%;max-width:none;max-height:none;height:100dvh;border-radius:0;background:var(--bg);padding:12px 16px calc(28px + var(--safe-b, env(safe-area-inset-bottom)));animation:none}
+.sheet.adm .adm-head{background:var(--bg);top:-12px;margin:-12px -16px 0;padding:12px 16px 6px}
+.sheet.adm .hd h3{font-size:22px}
+.adm-main{min-width:0;max-width:1240px}
+.aph{margin:4px 0 14px}.aph h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15}.aph p{margin:6px 0 0;color:var(--ink-2);font-weight:600;font-size:15px;max-width:70ch;line-height:1.45}
+.adm .ah2{font-size:15px;font-weight:800;color:var(--ink);margin:22px 0 10px}
+.abigs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.abig{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:156px;padding:16px;border:0;border-radius:24px;background:var(--surface);text-align:left;color:var(--ink-strong);cursor:pointer;transition:transform .12s ease}
+.abig:active{transform:scale(.98)}.abig .bi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.6);margin-bottom:4px}.abig .bi svg{width:20px;height:20px}
+.abig .bn{font-size:38px;font-weight:800;line-height:1;letter-spacing:-.02em}.abig .bt{font-size:14px;font-weight:700;line-height:1.3}
+.abig .bb{margin-top:auto;background:var(--ink-strong);color:var(--bg);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:800}
+.abig.zero{background:var(--surface)}.abig.zero .bi{background:var(--surface-2)}.abig.zero .bn{color:var(--ink-3)}.abig .bk2{margin-top:auto;color:var(--ink-3);font-weight:700;font-size:13px}
+.amore{display:grid;gap:6px;margin-top:10px}.amore button{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border:0;border-radius:16px;background:var(--surface);text-align:left;font-weight:700;color:var(--ink-strong)}.amore button span:nth-child(2){flex:1}
+.aapps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.aap{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border:0;border-radius:18px;background:var(--surface);text-align:left;color:var(--ink-strong);cursor:pointer}
+.aap .ai{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;margin-bottom:4px}.aap b{font-size:24px;font-weight:800;line-height:1.1}.aap small{color:var(--ink-3);font-weight:600;font-size:12.5px;line-height:1.3}
+.agrp{display:grid;grid-template-columns:1fr;gap:8px}
+.agrp button{display:flex;align-items:center;gap:12px;min-height:68px;padding:12px 14px;border:0;border-radius:20px;background:var(--surface);text-align:left;color:var(--ink-strong);cursor:pointer}
+.agrp .ni,.anav .ni{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--surface-2)}.agrp .ni svg,.anav .ni svg{width:20px;height:20px}
+.agrp .tx{flex:1;min-width:0}.agrp .tx b{display:block;font-weight:800;font-size:15.5px}.agrp .tx small{display:block;color:var(--ink-3);font-weight:600;font-size:13px}
+.amon{display:flex;align-items:center;gap:10px;margin:0 0 14px}.amon b{font-size:18px;font-weight:800;min-width:150px;text-align:center}.amon .btn{width:44px;height:44px;padding:0;flex:none}
+.asteps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.asteps li{display:flex;align-items:center;gap:10px;padding:12px;border-radius:18px;background:var(--surface)}
+.asteps i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;font-style:normal;font-weight:800;background:var(--surface-2);color:var(--ink-2)}
+.asteps b{display:block;font-weight:800;font-size:14px}.asteps small{display:block;color:var(--ink-3);font-weight:600;font-size:12.5px}
+.asteps li.dn i{background:var(--mint);color:var(--ink-strong)}.asteps li.on{background:var(--ink-strong);color:var(--bg)}.asteps li.on i{background:rgba(255,255,255,.18);color:inherit}.asteps li.on small{color:inherit;opacity:.8}
+.arows{display:grid;gap:6px}.arow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:18px;background:var(--surface)}
+.arow .tx{flex:1 1 220px;min-width:0}.arow .tx b{display:block;font-weight:800}.arow .tx small{display:block;color:var(--ink-3);font-weight:600;font-size:13px}
+.adm .dot{width:10px;height:10px}
+.btn.sm{width:auto;height:40px;padding:0 16px;font-size:14px;flex:none}
+.ahow{margin-top:18px;padding:14px 16px;border-radius:18px;background:var(--surface)}.ahow summary{font-weight:800;cursor:pointer}.ahow p{margin:8px 0 0;color:var(--ink-2);font-weight:600;line-height:1.5}
+.aempty{display:grid;justify-items:center;gap:6px;padding:32px 20px;border-radius:24px;background:var(--surface);text-align:center;grid-column:1/-1}.aempty b{font-size:16px;font-weight:800}.aempty p{margin:0;color:var(--ink-2);font-weight:600;max-width:46ch}
+.anav .ext{margin-top:12px}
+:root[data-theme=dark] .abig .bi{background:rgba(255,255,255,.12)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .abig .bi{background:rgba(255,255,255,.12)}}
+.sheet.adm p.copy{font-size:14px;color:var(--ink-2);font-weight:600;line-height:1.45}
+.sheet.adm .prow,.sheet.adm .adm-top input,.sheet.adm .afil select,.sheet.adm .afil input,.sheet.adm #aTabs button:not(.on),.sheet.adm .card,.sheet.adm .dsec,.sheet.adm .asr button,.sheet.adm .ainb .ti,.sheet.adm .amon .btn.ghost{background:var(--surface)!important}
+.sheet.adm .arow .btn.ghost,.sheet.adm .prow .btn.ghost,.sheet.adm .dsec .btn.ghost,.sheet.adm .card .btn.ghost{background:var(--bg)!important}
+@media(min-width:700px){.abigs{grid-template-columns:repeat(4,minmax(0,1fr))}.agrp{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}.asteps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:900px){
+  .sheet-bg.adm-bg .sheet.adm{padding:16px 28px 32px}
+  .sheet.adm .adm-head{top:-16px;margin:-16px -28px 0;padding:16px 28px 8px}
+  .sheet.adm .adm-wrap{grid-template-columns:260px minmax(0,1fr);gap:28px}
+  .sheet.adm .anav{top:64px;gap:4px}
+  .sheet.adm .anav button{min-height:52px;padding:6px 12px 6px 6px;border-radius:999px;font-size:15px;gap:10px;justify-content:flex-start;color:var(--ink-strong)}
+  .sheet.adm .anav button>span:nth-child(2){flex:1}
+  .sheet.adm .anav button.on{background:var(--ink-strong);color:var(--bg)}.sheet.adm .anav button.on .ni{background:rgba(255,255,255,.16)!important;color:var(--bg)}
+  .sheet.adm .hd .bk{display:none}
+}
+
 .afil{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
 .afil select{height:40px;border:0;border-radius:var(--r-pill,999px);background:var(--surface-2);padding:0 12px;font:inherit;font-weight:700;color:var(--ink);max-width:100%}
 .f select.fsel{width:100%;height:46px;border:0;border-radius:var(--r-lg,20px);background:var(--surface-2);padding:0 14px;font:inherit;font-weight:700;color:var(--ink)}
@@ -923,7 +974,8 @@ function frameLoading(k, f) {
 /* Lapa: Esc un telefona «Atpakaļ» aizver; fokuss lapā un pēc aizvēršanas atpakaļ uz pogu, kas to atvēra */
 function sheet(html) { const had = $('sheetBg'); if (had) had.remove(); else S.sheetFrom = document.activeElement;
   const b = document.createElement('div'); b.className = 'sheet-bg'; b.id = 'sheetBg'; b.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
-  b.addEventListener('click', e => { if (e.target === b || (e.target.closest('.x') && !e.target.closest('.bk'))) closeSheet(); }); document.body.appendChild(b);
+  b.addEventListener('click', e => { if (e.target === b) return askClose(); if (e.target.closest('.x') && !e.target.closest('.bk')) closeSheet(); }); document.body.appendChild(b);
+  b.addEventListener('input', e => { if (e.target.matches('input:not([type=search]),textarea,select')) b.firstChild.dataset.dirty = '1'; });
   const sh = b.firstChild, h = sh.querySelector('h3'); if (h) { h.id = h.id || 'shT'; sh.setAttribute('aria-labelledby', h.id); }
   if (!(history.state && history.state.sheet)) history.pushState(Object.assign({}, history.state, { sheet: 1 }), '');
   setTimeout(() => { if (sh.isConnected && !sh.contains(document.activeElement)) sh.focus({ preventScroll: true }); }, 30);
@@ -932,7 +984,14 @@ function closeSheet(fromPop) { const b = $('sheetBg'); if (!b) return; b.remove(
   if (!fromPop && history.state && history.state.sheet) history.replaceState(Object.assign({}, history.state, { sheet: 0 }), '');
   const f = S.sheetFrom; S.sheetFrom = null; if (f && f.isConnected && f.focus) f.focus({ preventScroll: true });
   if (S.tourLater && $('vApp').hidden) setTimeout(maybeTour, 600); }
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('sheetBg')) { e.preventDefault(); closeSheet(); } });
+/* Esc / klikšķis blakus: vispirms «atpakaļ» (apakšlapa → sadaļa → sākums), nesaglabātai formai — jautā */
+function askClose() { const sh = $('sheetBg') && $('sheetBg').firstChild; if (!sh) return;
+  if (sh.dataset.dirty && !confirm('Aizvērt bez saglabāšanas?')) return;
+  const bk = sh.querySelector('.hd .bk, .hd [data-back]'); if (bk) return bk.click();
+  if (sh.classList.contains('adm') && typeof A !== 'undefined' && A.tab !== 'home') { A.tab = 'home'; A.q = ''; A.f = {}; return drawAdmin(); }
+  if (sh.classList.contains('adm')) return;   // admina sākumu aizver tikai ar ×
+  closeSheet(); }
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('sheetBg')) { e.preventDefault(); askClose(); } });
 const X = '<button class="x" aria-label="Aizvērt">×</button>';
 
 /* Tēma: kopīga visām lietotnēm (localStorage sh_theme). Atvērtās lietotnes pārslēdzas uzreiz. */
@@ -1122,7 +1181,7 @@ function drawWeek() {
   const R = WK.R, T = R.today, box = $('wkBody'); if (!box) return; WK.from = R.from;
   const chip = (x, d) => `<button type="button" class="wch c-${x.app} st-${x.st}" data-wa="${x.app}" data-wi="${esc(x.id)}" data-wd="${d}" ${x.mv ? 'data-mv="1"' : ''} title="${esc((APPS[x.app] || {}).name || x.app)}${x.t ? ' · ' + esc(x.t) : ''}">${x.st === 'done' ? '✓ ' : x.st === 'cant' ? '✗ ' : ''}${WAPP[x.app] || x.app}</button>`;
   const n = R.objekti.reduce((a, o) => a + Object.values(o.d).reduce((b, L) => b + L.length, 0), 0);
-  box.innerHTML = `<div class="afil" style="gap:8px"><button class="btn ghost" id="wkP" style="width:auto;height:44px;padding:0 14px" aria-label="Iepriekšējā nedēļa">‹</button><b style="font-weight:800;flex:1;text-align:center">${ddm(R.days[0])} – ${ddm(R.days[6])}</b><button class="btn ghost" id="wkN" style="width:auto;height:44px;padding:0 14px" aria-label="Nākamā nedēļa">›</button></div>
+  box.innerHTML = `<div class="afil" style="gap:8px"><button class="btn ghost" id="wkP" style="width:44px;height:44px;padding:0;flex:none" aria-label="Iepriekšējā nedēļa">‹</button><b style="font-weight:800;flex:1;text-align:center">${ddm(R.days[0])} – ${ddm(R.days[6])}</b><button class="btn ghost" id="wkN" style="width:44px;height:44px;padding:0;flex:none" aria-label="Nākamā nedēļa">›</button></div>
     <p class="copy" style="text-align:left;margin:0 0 10px">${R.objekti.length ? R.objekti.length + ' objekti · ' + n + ' darbi. Pieskarieties darbam: pļaušanu, logus, dārzu un stāvvietas var pārcelt uz citu dienu.' : 'Jums nav piešķirtu objektu (Mājas lieta → Objekts → Darbu vadītājs).'}</p>
     ${R.objekti.length ? `<div class="wkx"><table class="wkt"><thead><tr><th class="wo">Objekts</th>${R.days.map(d => { const w = new Date(d + 'T12:00:00Z').getUTCDay(); return `<th class="${d === T ? 'td' : ''}${w === 0 || w === 6 ? ' we' : ''}">${wdN[w]}<small>${ddm(d)}</small></th>`; }).join('')}</tr></thead><tbody>
       ${R.objekti.map(o => `<tr><td class="wo">${esc(o.adrese)}</td>${R.days.map(d => `<td class="${d === T ? 'td' : ''}">${(o.d[d] || []).map(x => chip(x, d)).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
@@ -1175,7 +1234,7 @@ function drawPanel() {
   const bars = D.trend.map(w => { const n = tot(w); return `<div class="dcol" title="Nedēļa no ${dd(w.wk)}: ${n}"><span>${n || ''}</span><div class="dstack" style="height:${Math.round(n / max * 130)}px">${used.filter(k => w.n[k]).map(k => `<i class="c-${k}" style="flex:${w.n[k]}" title="${esc(APPS[k].name)}: ${w.n[k]}"></i>`).join('')}</div><small>${dd(w.wk)}</small></div>`; }).join('');
   const late = D.late.map(x => `<div><span class="ch c-${x.app}">${esc((APPS[x.app] || {}).name || x.app)}</span><span class="a">${esc(x.adrese)}</span><span class="d">kopš ${dd(x.datums)}</span></div>`).join('');
   const B = D.backup, BH = D.backupHealth;
-  const bk = B ? `Pēdējā kopija ${dd(B.at.slice(0, 10))} ${B.at.slice(11, 16)} UTC · ${B.tables} tabulas, ${B.rows} rindas · glabājas ${B.kopijas}` : 'Kopijas vēl nav';
+  const bk = B && B.at ? `Pēdējā kopija ${dd(B.at.slice(0, 10))} ${B.at.slice(11, 16)} UTC · ${B.tables} tabulas, ${B.rows} rindas · glabājas ${B.kopijas}` : 'Kopijas vēl nav';
   adminShell(`<div class="dash-h"><span>Šodien ${dd(D.t)} · Darba laikā atzīmējušies: ${D.dlToday}</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="dQc">Pārbaudīt vakardienu</button><button class="btn ghost" id="dRe">Atjaunot</button></span></div>
     <div class="dgrid" id="dApps">${D.apps.filter(busy).concat(D.apps.filter(a => !busy(a))).map(card).join('')}</div>
     <div class="dsec"><h4>Izpildīts pa nedēļām</h4>${used.length ? `<div class="dbars">${bars}</div><div class="dleg">${used.map(k => `<span><i class="c-${k}"></i>${esc(APPS[k].name)}</span>`).join('')}</div>` : '<p class="copy" style="text-align:left;margin:0">Pēdējās 8 nedēļās nav izpildītu darbu.</p>'}</div>
@@ -1195,7 +1254,15 @@ function drawPanel() {
   $('dBk').onclick = async (e) => { const b = e.target; b.disabled = true; b.textContent = 'Veido…'; try { await api('backupNow'); toast('Rezerves kopija izveidota'); A.D.stale = 1; drawPanel(); } catch (err) { toast(netMsg(err), 'err'); b.disabled = false; b.textContent = 'Izveidot tagad'; } };
 }
 /* ---------- Administrēšana: cilvēki un pilnvaras + pamatdati (viens saraksts visām lietotnēm) ---------- */
-const TABS = [['panel', 'Panelis'], ['people', 'Cilvēki'], ['objects', 'Objekti'], ['groups', 'Grupas'], ['clients', 'Klienti'], ['reports', 'Atskaites'], ['invoices', 'Rēķini'], ['sinv', 'Izpildītāju rēķini'], ['close', 'Slēgšana'], ['companies', 'Uzņēmumi'], ['kreq', 'Klientu pieteikumi'], ['maja', 'Mājas lapas'], ['season', 'Sezona'], ['inv', 'Inventārs'], ['lists', 'Saraksti'], ['mail', 'E-pasts'], ['mbox', 'E-pasta pieteikumi'], ['sms', 'SMS'], ['audit', 'Žurnāls'], ['review', 'Pārbaudīt']];
+const TABS = [['month', 'Saskaņošana'], ['close', 'Slēgt mēnesi'], ['panel', 'Kopskats'], ['people', 'Cilvēki'], ['objects', 'Objekti'], ['groups', 'Objektu grupas'], ['clients', 'Klienti'], ['reports', 'Izpildes akti'], ['invoices', 'Rēķini klientiem'], ['sinv', 'Rēķini no izpildītājiem'], ['companies', 'Uzņēmumi'], ['kreq', 'Papilddarbi no klientiem'], ['maja', 'Iedzīvotāju lapas'], ['season', 'Ziemas krājumi'], ['inv', 'Noliktava un tehnika'], ['lists', 'Izvēļu saraksti'], ['mail', 'E-pasts'], ['mbox', 'Pieteikumi pa e-pastu'], ['sms', 'SMS'], ['audit', 'Izmaiņu vēsture'], ['review', 'Dubultās adreses']];
+/* Viens teikums katrai sadaļai — kas tā ir (rāda lapas augšā) */
+const SEC_DESC = { month: 'Katru mēnesi: pārbaudiet izpildītāju (SIA) darbus un saskaņojiet tos — tad viņi var izrakstīt rēķinu.', close: 'Kad viss saskaņots un rēķini izrakstīti — aizslēdziet mēnesi, lai neviens vairs nemaina darbus.',
+  panel: 'Kopējais skats: cik izdarīts, kas nokavēts, līgumi, apkopes un rezerves kopija.', people: 'Visi, kas var ieiet portālā ar PIN, un ko katrs drīkst katrā lietotnē.', groups: 'Objektu grupas (piem. pēc rajona), lai vienā reizē piešķirtu darbus.',
+  clients: 'Kam mēs izrakstām rēķinus: viņu objekti un cenas par vienību.', reports: 'Ko mēnesī izdarījām katram klientam — izpildes akts, Excel un rēķins.', invoices: 'Visi rēķini, ko izrakstījām klientiem, un vai tie apmaksāti.',
+  sinv: 'Rēķini, ko darbu izpildītāji (SIA) izraksta mums vai pārvaldniekiem. Atzīmējiet apmaksātos.', companies: 'Uzņēmumi, kas dara darbus (izved, kaisa, pļauj) un kas pārvalda mājas.',
+  kreq: 'Papilddarbi, ko klienti piesaka no sava skata.', mbox: 'Vēstules uz pieteikumi@vaitkevix.cloud, ko sistēma pārvērš pieteikumos.', maja: 'Iedzīvotāju lapas ar QR kodu — paziņojumi un pieteikumi mājai.',
+  season: 'Sāls un smilts krājumi ziemai un to atlikums.', inv: 'Materiāli, instrumenti un tehnika: atlikumi un apkopes.', lists: 'Izvēlnes, ko lieto lietotnēs (darbu veidi, bankas, amati u.c.).',
+  mail: 'No kuras adreses un kam sistēma sūta e-pastus.', sms: 'SMS telefons un kādos gadījumos sūtīt SMS.', audit: 'Kas, kad un ko mainīja.', review: 'Līdzīgas adreses, kas varētu būt viens objekts — apvienot vai atstāt.' };
 /* Objekti pārcelti uz Mājas lietu (2026-11-24): cilne paslēpta, kods paliek (atgriezt — izņemt 'objects' no ADM_HIDE) */
 const ADM_HIDE = ['objects'];
 const LK = { types: 'Darbu veidi (Aizvietošana)', materiali: 'Materiāli (Kaisāmmateriāls)', bankas: 'Bankas', atv_veidi: 'Atvaļinājuma veidi', amati: 'Amati', tel_kodi: 'Tālruņa kodi' };
@@ -1208,47 +1275,54 @@ const A = { tab: 'home', q: '', M: null, f: {} };
 /* Administrēšanas grupas (sānjosla datorā, flīzes telefonā) */
 const AIC = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const AGR = [
-  ['ppl', 'Cilvēki', AIC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'), ['people', 'companies', 'groups'], 'Pilnvaras, uzņēmumi, grupas'],
-  ['money', 'Nauda', AIC('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>'), ['clients', 'invoices', 'sinv', 'reports', 'close', 'inv'], 'Klienti, rēķini, slēgšana'],
-  ['req', 'Pieteikumi un saziņa', AIC('<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9.5h8M8 12.5h5"/>'), ['kreq', 'mbox', 'mail', 'sms', 'maja'], 'Klienti, e-pasts, SMS'],
-  ['sys', 'Pārskati un sistēma', AIC('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'), ['panel', 'review', 'season', 'lists', 'audit'], 'Panelis, saraksti, žurnāls']];
+  ['month', 'Mēneša noslēgums', AIC('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 15l2.5 2.5 4.5-5"/>'), ['month', 'close'], 'Saskaņot darbus, slēgt mēnesi', 'rose'],
+  ['money', 'Klienti un rēķini', AIC('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>'), ['clients', 'reports', 'invoices'], 'Cenas, akti, rēķini klientiem', 'mint'],
+  ['sia', 'Izpildītāji', AIC('<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'), ['companies', 'sinv'], 'SIA, viņu cenas un rēķini', 'sand'],
+  ['ppl', 'Cilvēki', AIC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'), ['people', 'groups'], 'Kas var ieiet un ko drīkst', 'sky'],
+  ['req', 'Pieteikumi', AIC('<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9.5h8M8 12.5h5"/>'), ['kreq', 'mbox', 'maja'], 'No klientiem, e-pasta, QR lapām', 'lilac'],
+  ['sys', 'Iestatījumi', AIC('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'), ['panel', 'inv', 'season', 'lists', 'mail', 'sms', 'review', 'audit'], 'Kopskats, saraksti, vēsture', 'peach']];
 const ATN = (k) => k === 'home' ? 'Sākums' : ((TABS.find(t => t[0] === k) || [])[1] || k);
 function admBadge(k) {
   const T = (S.dash || {}).todo || {};
+  if (k === 'month') return A.MS0 ? A.MS0.wait : 0;
   return k === 'sinv' ? (T.sinvKave || 0) : k === 'kreq' ? (T.kreq || 0) : k === 'mbox' ? (T.mbox || 0) : k === 'close' ? (T.closeYm ? 1 : 0) : k === 'review' ? (A.M && A.M.review || []).length : 0;
 }
 const abd = (n) => n ? `<span class="abd">${n}</span>` : '';
+const grpOf = (k) => AGR.find(g => g[3].indexOf(k) !== -1);
+const grpBadge = (g) => g[3].reduce((n, k) => n + admBadge(k), 0);
 function navHtml() {
-  return `<nav class="anav" id="aNav"><button type="button" data-t="home" class="${A.tab === 'home' ? 'on' : ''}">Sākums</button>`
-    + AGR.map(g => `<div class="g">${g[1]}</div>` + g[3].filter(k => ADM_HIDE.indexOf(k) === -1).map(k => `<button type="button" data-t="${k}" class="${A.tab === k ? 'on' : ''}"><span>${ATN(k)}</span>${abd(admBadge(k))}</button>`).join('')).join('')
-    + `<div class="g">Mājas lieta</div><button type="button" data-go="ml">Objekti ↗</button></nav>`;
+  const cur = grpOf(A.tab);
+  return `<nav class="anav" id="aNav" aria-label="Administrēšana"><button type="button" data-t="home" class="${A.tab === 'home' ? 'on' : ''}" ${A.tab === 'home' ? 'aria-current="page"' : ''}><span class="ni">${AIC('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>')}</span><span>Sākums</span></button>`
+    + AGR.map(g => `<button type="button" data-g="${g[0]}" class="${cur === g ? 'on' : ''}" ${cur === g ? 'aria-current="page"' : ''}><span class="ni" style="background:var(--${g[5]})">${g[2]}</span><span>${g[1]}</span>${abd(grpBadge(g))}</button>`).join('')
+    + `<button type="button" data-go="ml" class="ext"><span class="ni">${AIC('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>')}</span><span>Objekti (Mājas lieta) ↗</span></button></nav>`;
 }
 async function openAdmin(tab) {
   if (ADM_HIDE.indexOf(A.tab) !== -1) A.tab = 'home';
   if (tab && ADM_HIDE.indexOf(tab) !== -1) { closeSheet(); return openApp('ml'); }
   if (!tab && A.tab !== 'home') { A.tab = 'home'; A.q = ''; A.f = {}; }   // bez norādes — sākums ar iesūtni
   if (tab && tab !== A.tab) { A.tab = tab; A.q = ''; A.f = {}; }
-  A.KR = null; A.SINV = null; A.MJ = null; A.SZ = null; A.parv = null; A.INV = null; A.INVM = null; A.MB = null; A.rits = null;   // klientu pieteikumi un mājas lapas — svaigi katru reizi
+  A.MS0 = null; A.MS1 = null; A.MSM = null; A.MS0L = A.MS1L = A.MSML = ''; A.D = null; A.K = null; A.KR = null; A.SINV = null; A.MJ = null; A.SZ = null; A.parv = null; A.INV = null; A.INVM = null; A.MB = null; A.rits = null;   // klientu pieteikumi un mājas lapas — svaigi katru reizi
   const s = sheet(`<div class="hd"><h3>Administrēšana</h3>${X}</div><div class="skel"></div>`);
   try { const [r, m] = await Promise.all([api('people'), api('master')]); S.people = r.people; S.roles = r.roles; A.M = m; drawAdmin(); }
   catch (e) { s.innerHTML = `<div class="hd"><h3>Administrēšana</h3>${X}</div><p>${esc(netMsg(e))}</p>`; }
 }
 function tabsHtml() {
   if (A.tab === 'home') return '';
-  const g = AGR.find(x => x[3].indexOf(A.tab) !== -1), ks = g ? g[3].filter(k => ADM_HIDE.indexOf(k) === -1) : [A.tab];
-  return `<div class="seg" id="aTabs" style="margin:0 0 12px"><button type="button" data-t="home" class="aback">‹ Sākums</button>${ks.map(k => `<button type="button" data-t="${k}" class="${A.tab === k ? 'on' : ''}">${ATN(k)}${admBadge(k) ? ' · ' + admBadge(k) : ''}</button>`).join('')}</div>`;
+  const g = grpOf(A.tab), ks = g ? g[3].filter(k => ADM_HIDE.indexOf(k) === -1) : [A.tab];
+  return ks.length > 1 ? `<div class="seg" id="aTabs" role="tablist" style="margin:0 0 12px">${ks.map(k => `<button type="button" role="tab" aria-selected="${A.tab === k}" data-t="${k}" class="${A.tab === k ? 'on' : ''}">${ATN(k)}${admBadge(k) ? ' · ' + admBadge(k) : ''}</button>`).join('')}</div>` : '';
 }
 HTMLElement.prototype.onClick = function (f) { (this._clk || (this._clk = [])).push(f); this.addEventListener('click', f); };
 function adminShell(inner, addLabel) {
-  const bg = $('sheetBg') || (sheet(''), $('sheetBg')); const s = bg.firstChild; s.classList.add('adm');
+  const bg = $('sheetBg') || (sheet(''), $('sheetBg')); const s = bg.firstChild; s.classList.add('adm'); bg.classList.add('adm-bg');
   (s._clk || []).forEach(f => s.removeEventListener('click', f)); s._clk = [];   // pārzīmējot — bez dubultiem apstrādātājiem
   if (A.onlyList && $('aBody') && s.dataset.tab === A.tab) { $('aBody').innerHTML = inner; return s; }   // meklējot pārzīmē tikai sarakstu
-  s.dataset.tab = A.tab;
-  s.innerHTML = `<div class="adm-head"><div class="hd"><h3>Administrēšana${A.tab !== 'home' ? ' <small style="font-weight:700;color:var(--ink-3);font-size:.7em">· ' + esc(ATN(A.tab)) + '</small>' : ''}</h3>${X}</div></div><div class="adm-wrap">${navHtml()}<div class="adm-main"><div class="adm-head2">${tabsHtml()}
-    ${addLabel !== null ? `<div class="adm-top"><input id="pq" type="search" placeholder="${A.tab === 'home' ? 'Meklēt cilvēku, uzņēmumu vai sadaļu…' : 'Meklēt…'}" value="${esc(A.q)}" autocomplete="off">${addLabel ? `<button class="btn" id="pAdd">+ ${addLabel}</button>` : ''}</div>` : ''}</div><div id="aBody">${inner}</div>
-    <p class="copy">Izmaiņas uzreiz darbojas visās lietotnēs.</p></div></div>`;
-  const nav = (e) => { if (e.target.closest('[data-go]')) { closeSheet(); return openApp('ml'); } const b = e.target.closest('[data-t]'); if (b) { A.tab = b.dataset.t; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; } };
-  if ($('aTabs')) $('aTabs').onclick = nav; $('aNav').onclick = nav;
+  s.dataset.tab = A.tab; delete s.dataset.dirty;
+  const g = grpOf(A.tab), home = A.tab === 'home';
+  s.innerHTML = `<div class="adm-head"><div class="hd">${home ? '' : '<button class="x bk" type="button" data-t="home" aria-label="Atpakaļ uz sākumu" style="font-size:18px">‹</button>'}<h3>${home ? 'Administrēšana' : esc(g ? g[1] : ATN(A.tab))}</h3>${X}</div></div><div class="adm-wrap">${navHtml()}<div class="adm-main"><div class="adm-head2">${home ? '' : `<div class="aph"><h2>${esc(ATN(A.tab))}</h2>${SEC_DESC[A.tab] ? `<p>${esc(SEC_DESC[A.tab])}</p>` : ''}</div>`}${tabsHtml()}
+    ${addLabel !== null ? `<div class="adm-top"><input id="pq" type="search" placeholder="${home ? 'Meklēt cilvēku, uzņēmumu vai sadaļu' : 'Meklēt'}" aria-label="Meklēt" value="${esc(A.q)}" autocomplete="off">${addLabel ? `<button class="btn" id="pAdd">+ ${addLabel}</button>` : ''}</div>` : ''}</div><div id="aBody">${inner}</div></div></div>`;
+  const nav = (e) => { if (e.target.closest('[data-go]')) { closeSheet(); return openApp('ml'); } const gb = e.target.closest('[data-g]'); if (gb && gb.closest('#aNav')) { A.tab = AGR.find(x => x[0] === gb.dataset.g)[3][0]; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; return; }
+    const b = e.target.closest('[data-t]'); if (b) { A.tab = b.dataset.t; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; } };
+  if ($('aTabs')) $('aTabs').onclick = nav; $('aNav').onclick = nav; { const hb = s.querySelector('.hd .bk'); if (hb) hb.onclick = nav; }
   { const on = document.querySelector('#aTabs .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }   // aktīvā cilne redzama arī telefonā
   let tm = 0; const inp = $('pq'); if (inp) inp.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { A.q = inp.value; A.onlyList = true; drawAdmin(); A.onlyList = false; }, 120); };
   if (A.st) { s.scrollTop = A.st; A.st = 0; }
@@ -1258,48 +1332,97 @@ function adminShell(inner, addLabel) {
 const mgrNames = () => [...new Set(S.people.filter(p => p.active && (p.perms.portal === 'admin' || Object.keys(p.perms).some(k => k !== 'portal' && (p.perms[k] === 'vaditajs' || p.perms[k] === 'admin')))).map(p => p.name))].sort((a, b) => a.localeCompare(b, 'lv'));
 const remember = () => { const s = document.querySelector('#sheetBg .sheet'); if (s) A.st = s.scrollTop; };
 const qm = (t) => !A.q || String(t).toLowerCase().includes(A.q.toLowerCase());
-/* Sākums: «Šodien jāizdara» + meklēšana pa visu + flīzes (telefonā) */
+/* Mēneša noslēguma soļi: 1 darbi, 2 saskaņots (visi SIA × lietotne), 3 rēķini klientiem, 4 slēgts */
+const pmYm = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const curYm = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const capYm = (ym) => { const t = ymName(ym).replace(/^\d{4}\. g\. /, ''); return t[0].toUpperCase() + t.slice(1); };
+function stepsOf(M) { const waits = M.sia.reduce((n, c) => n + c.apps.filter(a => !a.ok).length, 0);
+  return { waits, st: [Object.keys(M.apps).length > 0, waits === 0, M.inv > 0, !!M.closed] }; }
+function msLoad(ym, key, after) { if (A[key + 'L'] === ym) return; A[key + 'L'] = ym;
+  api('monthStatus', { ym }).then(r => { const x = stepsOf(r); A[key] = Object.assign(r, { wait: x.waits, steps: x.st }); A[key + 'L'] = ''; after(); }).catch(() => { A[key + 'L'] = ''; }); }
+const UNIT = (k) => k === 'aizv' ? 'darbi' : (SU[k] || ['', ''])[1];
+/* Sākums: 4 lielās kartītes (kas gaida jūs) + mēnesī izdarītais + sadaļas */
 function drawAdmHome() {
-  const T = (S.dash || {}).todo || {}, q = A.q.trim(), pl = (n, a, b) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : b), I = [];
-  if (!A.D && !A.dLoading) { A.dLoading = 1; api('dashboard').then(r => { A.D = r; A.dLoading = 0; if (A.tab === 'home' && !A.q) drawAdmin(); }).catch(() => { A.dLoading = 0; }); }
-  if (T.sinvKave) I.push(['#c63d3d', pl(T.sinvKave, 'izpildītāja rēķins kavēts', 'izpildītāju rēķini kavēti'), 'Atzīmējiet apmaksātos', 'sinv']);
-  else if (T.sinv) I.push(['#2f8f62', 'Izpildītāju rēķini: ' + T.sinv + ' neapmaksāti', 'Termiņš vēl nav pagājis', 'sinv']);
-  if (T.kreq) I.push(['#d99a2b', 'Klientu pieteikumi: ' + pl(T.kreq, 'jauns', 'jauni'), 'Papilddarbi no klientu skata', 'kreq']);
-  if (T.mbox) I.push(['#d99a2b', 'E-pasta pieteikumi: ' + T.mbox + ' gaida', 'pieteikumi@vaitkevix.cloud', 'mbox']);
-  if (T.claims) I.push(['#c63d3d', pl(T.claims, 'atvērta pretenzija', 'atvērtas pretenzijas'), 'Darbi aktā neiet, kamēr nav labots', 'rits']);
-  if (T.closeYm) { const [y, m] = T.closeYm.split('-'); I.push(['#d99a2b', ['Janvāris', 'Februāris', 'Marts', 'Aprīlis', 'Maijs', 'Jūnijs', 'Jūlijs', 'Augusts', 'Septembris', 'Oktobris', 'Novembris', 'Decembris'][+m - 1] + ' ' + y + ' nav slēgts', 'Pārbaudiet un slēdziet mēnesi', 'close']); }
-  if (T.pers) I.push(['#2f8f62', 'Personāls: ' + pl(T.pers, 'jauns pieteikums', 'jauni pieteikumi'), 'Pieņemšana, atvaļinājumi, grozījumi', 'app:pers']);
-  if (T.dlGaida) I.push(['#d99a2b', pl(T.dlGaida, 'SMS labojums gaida', 'SMS labojumi gaida'), 'Darba laiks', 'app:dl']);
-  const rv = (A.M && A.M.review || []).length; if (rv) I.push(['#8a8f98', 'Pārbaudīt: ' + rv + ' līdzīgas adreses', 'Apvienot vai atzīmēt kā dažādas', 'review']);
-  const B = A.D && A.D.backup, BH = A.D && A.D.backupHealth, bkOld = B && (Date.now() - Date.parse(B.at)) > 36 * 3600e3;
-  if (A.D && (!B || bkOld || (BH && BH.ok === false))) I.push(['#c63d3d', 'Rezerves kopija nav svaiga', B ? 'Pēdējā ' + B.at.slice(0, 10) : 'Kopijas vēl nav', 'panel']);
+  const T = (S.dash || {}).todo || {}, q = A.q.trim(), pl = (n, a, b) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : b), pm = pmYm(), cm = curYm();
+  const redraw = () => { if (A.tab === 'home' && !A.q) drawAdmin(); };
+  if (!A.D && !A.dLoading) { A.dLoading = 1; api('dashboard').then(r => { A.D = r; A.dLoading = 0; redraw(); }).catch(() => { A.dLoading = 0; }); }
+  if (!A.MS0 || A.MS0.ym !== pm) msLoad(pm, 'MS0', redraw);
+  if (!A.MS1 || A.MS1.ym !== cm) msLoad(cm, 'MS1', redraw);
   let inner;
   if (q) {
     const n = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), nq = n(q), R = [];
-    TABS.filter(([k]) => ADM_HIDE.indexOf(k) === -1).forEach(([k, l]) => { const g = AGR.find(x => x[3].indexOf(k) !== -1); if (n(l).includes(nq) || (g && n(g[1]).includes(nq))) R.push([`data-t="${k}"`, l, g ? g[1] : 'Sadaļa']); });
+    TABS.filter(([k]) => ADM_HIDE.indexOf(k) === -1).forEach(([k, l]) => { const g = grpOf(k); if (n(l + ' ' + (SEC_DESC[k] || '')).includes(nq) || (g && n(g[1]).includes(nq))) R.push([`data-t="${k}"`, l, g ? g[1] : 'Sadaļa']); });
     S.people.filter(p => n(p.name + ' ' + (p.phone || '')).includes(nq)).slice(0, 20).forEach(p => R.push([`data-p="${esc(p.name)}"`, p.name + (p.active ? '' : ' · neaktīvs'), 'Cilvēks']));
     ((A.M && A.M.companies) || []).filter(c => n(c.name).includes(nq)).slice(0, 20).forEach(c => R.push([`data-c="${esc(c.name)}"`, c.name, 'Uzņēmums']));
-    inner = R.length ? `<div class="asr">${R.map(([a, t, k]) => `<button type="button" ${a}><span>${esc(t)}</span><small>${esc(k)}</small></button>`).join('')}</div>` : '<p class="copy" style="text-align:left">Nekas neatrasts.</p>';
+    inner = R.length ? `<div class="asr">${R.map(([a, t, k]) => `<button type="button" ${a}><span>${esc(t)}</span><small>${esc(k)}</small></button>`).join('')}</div>` : `<div class="aempty"><b>Nekas neatrasts</b><p>Meklē sadaļas, cilvēkus un uzņēmumus. Objektus meklējiet Mājas lietā.</p></div>`;
   } else {
-    inner = `<div class="ah2">Šodien jāizdara${I.length ? ' · ' + I.length : ''}</div><div class="ainb">${I.length ? I.slice(0, A.allInb ? 99 : 5).map(([c, t, d, go], i) => `<div class="ti"><span class="dot" style="background:${c}"></span><div class="tx"><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</div><button class="btn${i ? ' ghost' : ''}" type="button" data-i="${i}">Atvērt</button></div>`).join('') : '<div class="ok">Viss kārtībā — nekas negaida ✓</div>'}${I.length > 5 && !A.allInb ? `<button type="button" class="btn ghost" data-more="1" style="height:44px">Rādīt vēl ${I.length - 5}</button>` : ''}</div>
-      <div class="ah2 tl">Sadaļas</div><div class="atiles">${AGR.map(g => { const b = g[3].reduce((s, k) => s + admBadge(k), 0); return `<button type="button" class="atile" data-g="${g[0]}">${abd(b)}${g[2]}<b>${g[1]}</b><small>${g[4]}</small></button>`; }).join('')}
-      <button type="button" class="atile" data-go="ml">${AIC('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>')}<b>Objekti ↗</b><small>Mājas lietā</small></button></div>`;
+    const M0 = A.MS0, M1 = A.MS1, wait = M0 ? M0.wait : null, done = M0 ? M0.steps.filter(Boolean).length : null;
+    const req = (T.kreq || 0) + (T.mbox || 0), inv = T.sinvKave || 0;
+    const tile = (bg, n, txt, btn, go, ic) => `<button type="button" class="abig${n ? '' : ' zero'}" data-go2="${go}" style="${n ? 'background:var(--' + bg + ')' : ''}"><span class="bi">${ic}</span><span class="bn">${n == null ? '…' : n}</span><span class="bt">${esc(txt)}</span>${n ? `<span class="bb">${esc(btn)}</span>` : '<span class="bk2">Viss kārtībā</span>'}</button>`;
+    const tiles = tile('rose', wait, capYm(pm) + ': darbi gaida saskaņošanu', 'Saskaņot', 'month', AIC('<path d="M20 6 9 17l-5-5"/>'))
+      + tile('sand', inv, inv ? (inv % 10 === 1 && inv % 100 !== 11 ? 'izpildītāja rēķins kavēts' : 'izpildītāju rēķini kavēti') : 'Kavētu rēķinu nav', 'Atvērt', 'sinv', AIC('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'))
+      + tile('lilac', req, 'jauni pieteikumi', 'Izskatīt', T.kreq ? 'kreq' : 'mbox', AIC('<path d="M4 5h16v11H8l-4 4z"/>'))
+      + tile('mint', done == null ? null : (done < 4 ? 4 - done : 0), done == null ? 'Mēneša noslēgums' : done < 4 ? capYm(pm) + ': soļi līdz slēgšanai' : capYm(pm) + ' slēgts', 'Atvērt', done != null && done < 4 && wait === 0 ? 'close' : 'month', AIC('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'));
+    const more = [];
+    if (T.claims) more.push(['#c63d3d', pl(T.claims, 'atvērta pretenzija', 'atvērtas pretenzijas'), 'rits']);
+    if (T.pers) more.push(['#2f8f62', 'Personāls: ' + pl(T.pers, 'jauns pieteikums', 'jauni pieteikumi'), 'app:pers']);
+    if (T.dlGaida) more.push(['#d99a2b', pl(T.dlGaida, 'SMS labojums gaida', 'SMS labojumi gaida') + ' (Darba laiks)', 'app:dl']);
+    const rv = (A.M && A.M.review || []).length; if (rv) more.push(['#8a8f98', rv + ' līdzīgas adreses jāpārbauda', 'review']);
+    const B = A.D && A.D.backup, BH = A.D && A.D.backupHealth, bkOld = B && B.at && (Date.now() - Date.parse(B.at)) > 36 * 3600e3;
+    if (A.D && (!B || bkOld || (BH && BH.ok === false))) more.push(['#c63d3d', 'Rezerves kopija nav svaiga', 'panel']);
+    const apps = M1 ? Object.keys(M1.apps).filter(k => APPS[k]).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)) : [];
+    const done1 = M1 ? (apps.length ? `<div class="aapps">${apps.map(k => { const x = M1.apps[k]; return `<button type="button" class="aap" data-app="${k}"><span class="ai c-${k}">${gl(k, 16)}</span><b>${x.reizes}</b><small>${esc(APPS[k].name)}${k !== 'aizv' && x.daudz ? ' · ' + num(x.daudz) + ' ' + esc(UNIT(k)) : ''}</small></button>`; }).join('')}</div>` : '<p class="hint">Šajā mēnesī vēl nav izpildītu darbu.</p>') : '<div class="skel" style="height:72px"></div>';
+    inner = `<div class="abigs">${tiles}</div>
+      ${more.length ? `<div class="amore">${more.map(([c, t, go], i) => `<button type="button" data-m="${i}"><span class="dot" style="background:${c}"></span><span>${esc(t)}</span>${CHEV}</button>`).join('')}</div>` : ''}
+      <div class="ah2">${esc(capYm(cm))}: izdarīts</div>${done1}
+      <div class="ah2">Sadaļas</div><div class="agrp">${AGR.map(g => `<button type="button" data-g="${g[0]}"><span class="ni" style="background:var(--${g[5]})">${g[2]}</span><span class="tx"><b>${g[1]}</b><small>${g[4]}</small></span>${abd(grpBadge(g))}</button>`).join('')}
+      <button type="button" data-go="ml"><span class="ni">${AIC('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>')}</span><span class="tx"><b>Objekti ↗</b><small>Mājas lietā</small></span></button></div>`;
+    A._more = more;
   }
   const s = adminShell(inner, '');
   $('aBody').onclick = (e) => {
-    const go = (k) => { if (k === 'rits') return (S.dash || {}).rits ? openRits(S.dash.rits) : toast('Pretenzijas — skatiet sākuma ekrānā'); if (k.startsWith('app:')) { closeSheet(); return openApp(k.slice(4)); } A.tab = k; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; };
-    if (e.target.closest('[data-more]')) { A.allInb = 1; return drawAdmin(); }
-    const b = e.target.closest('[data-i],[data-g],[data-t],[data-p],[data-c],[data-go]'); if (!b) return;
+    const go = (k) => { if (k === 'rits') return (S.dash || {}).rits ? openRits(S.dash.rits) : toast('Pretenzijas — skatiet sākuma ekrānā'); if (k.startsWith('app:')) { closeSheet(); return openApp(k.slice(4)); } if (k === 'month') A.mym = pmYm(); if (k === 'close') A.cym = pmYm(); A.tab = k; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; };
+    const b = e.target.closest('[data-go2],[data-m],[data-g],[data-t],[data-p],[data-c],[data-go],[data-app]'); if (!b) return;
     if (b.dataset.go) { closeSheet(); return openApp('ml'); }
-    if (b.dataset.i != null) return go(I[+b.dataset.i][3]);
+    if (b.dataset.app) { closeSheet(); return openApp(b.dataset.app); }
+    if (b.dataset.go2) return go(b.dataset.go2);
+    if (b.dataset.m != null) return go(A._more[+b.dataset.m][2]);
     if (b.dataset.g) return go(AGR.find(g => g[0] === b.dataset.g)[3][0]);
     if (b.dataset.t) return go(b.dataset.t);
     if (b.dataset.p) { remember(); return editPerson(S.people.find(p => p.name === b.dataset.p)); }
     if (b.dataset.c) { A.tab = 'companies'; A.q = b.dataset.c; A.f = {}; drawAdmin(); }
   };
 }
+/* Mēneša noslēgums: 4 soļi un izpildītāju (SIA) saskaņošana katrai lietotnei — viss vienā lapā */
+function drawMonth() {
+  const ym = A.mym || (A.mym = pmYm());
+  if (!A.MSM || A.MSM.ym !== ym) { if (A.MSML !== ym) adminShell('<div class="skel"></div>', null); msLoad(ym, 'MSM', () => { if (A.tab === 'month') drawMonth(); }); if (!A.MSM || A.MSM.ym !== ym) return; }
+  const M = A.MSM, st = M.steps, cur = st.indexOf(false), SN = ['Darbi izdarīti', 'Saskaņot izpildītājus', 'Rēķini klientiem', 'Slēgt mēnesi'];
+  const SD = [Object.values(M.apps).reduce((n, x) => n + x.reizes, 0) + ' atzīmes', M.wait ? M.wait + ' gaida' : 'viss saskaņots', M.inv ? M.inv + ' izrakstīti' : 'vēl nav', M.closed ? 'slēgts' : 'atvērts'];
+  const rows = [].concat(...M.sia.map(c => c.apps.map(a => ({ c, a })))).sort((x, y) => (!!x.a.ok - !!y.a.ok));
+  const s = adminShell(`<div class="amon"><button class="btn ghost" data-mm="-1" aria-label="Iepriekšējais mēnesis">‹</button><b>${esc(capYm(ym))} ${ym.slice(0, 4)}</b><button class="btn ghost" data-mm="1" aria-label="Nākamais mēnesis" ${ym >= curYm() ? 'disabled' : ''}>›</button></div>
+    <ol class="asteps">${SN.map((n, i) => `<li class="${st[i] ? 'dn' : ''}${i === cur ? ' on' : ''}"><i>${st[i] ? '✓' : i + 1}</i><span><b>${n}</b><small>${esc(SD[i])}</small></span></li>`).join('')}</ol>
+    <div class="ah2">Izpildītāju darbi · ${esc(capYm(ym))}</div>
+    ${rows.length ? `<div class="arows">${rows.map(({ c, a }, i) => `<div class="arow"><span class="dot" style="background:${a.ok ? '#2f8f62' : '#d99a2b'}"></span><div class="tx"><b>${esc(c.company)} · ${esc((SU[a.app] || [a.app])[0])}</b><small>${a.reizes} reizes · ${num(a.daudz)} ${esc(UNIT(a.app))}${c.recv ? ' · rēķini → ' + esc(c.recv) : ''}${a.ok ? ' · saskaņots ' + esc(new Date(a.ok.laiks).toLocaleDateString('lv-LV')) : ''}</small></div>
+      <button class="btn ghost sm" data-ms="${i}">Skatīt</button><button class="btn sm${a.ok ? ' ghost' : ''}" data-mo="${i}">${a.ok ? 'Atcelt' : 'Saskaņot'}</button></div>`).join('')}</div>`
+      : '<div class="aempty"><b>Izpildītāju darbu šajā mēnesī nav</b><p>Te parādās izvešana, kaisāmmateriāls, pļaušana u.c., ko dara SIA.</p></div>'}
+    <div class="ah2">Tālāk</div><div class="agrp">
+      <button type="button" data-t="reports"><span class="ni" style="background:var(--mint)">${AIC('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>')}</span><span class="tx"><b>Izpildes akti</b><small>Ko izdarījām katram klientam</small></span></button>
+      <button type="button" data-t="invoices"><span class="ni" style="background:var(--mint)">${AIC('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/>')}</span><span class="tx"><b>Rēķini klientiem</b><small>${M.inv ? M.inv + ' izrakstīti' : 'Vēl nav izrakstīti'}</small></span></button>
+      <button type="button" data-t="sinv"><span class="ni" style="background:var(--sand)">${AIC('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/>')}</span><span class="tx"><b>Rēķini no izpildītājiem</b><small>${M.sinv ? M.sinv + ' šim mēnesim' : 'Vēl nav'}</small></span></button>
+      <button type="button" data-t="close"><span class="ni" style="background:var(--rose)">${AIC('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>')}</span><span class="tx"><b>Slēgt mēnesi</b><small>${M.closed ? 'Slēgts' : 'Pēc rēķiniem'}</small></span></button></div>
+    <details class="ahow"><summary>Kā tas strādā</summary><p>1. Izpildītāji (SIA) lietotnēs atzīmē katru darbu ar bildi. 2. Jūs šeit pārbaudāt un saskaņojat katru darba veidu — «Skatīt» parāda visus darbus ar bildēm. 3. Pēc saskaņošanas izpildītājs var izrakstīt rēķinu, un jūs izrakstāt rēķinus klientiem. 4. Kad viss gatavs — slēdzat mēnesi, lai neviens vairs nemaina darbus.</p></details>`, null);
+  const B = $('aBody');
+  B.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { A.mym = ymShift(ym, +b.dataset.mm); drawMonth(); });
+  B.querySelectorAll('[data-ms]').forEach(b => b.onclick = () => { const r = rows[+b.dataset.ms]; siaMonthSheet(r.c.company, ym, () => { A.MSM = null; drawAdminSheet(); }); });
+  B.querySelectorAll('[data-mo]').forEach(b => b.onclick = async () => { const r = rows[+b.dataset.mo], un = !!r.a.ok, nm = r.c.company + ' · ' + (SU[r.a.app] || [r.a.app])[0];
+    if (un && !confirm('Atcelt saskaņojumu: ' + nm + '?')) return; b.disabled = true;
+    try { await api('siaApprove', { company: r.c.company, ym, app: r.a.app, undo: un }); toast(un ? 'Saskaņojums atcelts' : 'Saskaņots: ' + nm); A.MSM = null; A.MS0 = null; drawMonth(); } catch (e) { toast(netMsg(e), 'err'); b.disabled = false; } });
+  B.querySelectorAll('.agrp [data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'close') A.cym = ym; A.tab = b.dataset.t; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; });
+}
 function drawAdmin() {
   if (A.tab === 'home') return drawAdmHome();
+  if (A.tab === 'month') return drawMonth();
   if (A.tab === 'panel') return drawPanel();
   if (A.tab === 'sms') return drawSms();
   if (A.tab === 'mbox') return drawMbox();
@@ -1480,8 +1603,8 @@ function drawAdmin() {
       const s = adminShell(`<p class="copy" style="text-align:left;margin:0 0 10px">Klientam piesaistiet objektus un cenas par vienību — tad «Atskaites» saskaita mēneša izpildi un sagatavo izpildes aktu un CSV rēķinam.</p><div class="plist">${L.map(c => `<button class="prow ${c.aktivs ? '' : 'off'}" data-k="${c.i}"><div class="nm"><b>${esc(c.name)}</b>
         <div class="chips"><span class="chip a">${c.objekti.length} objekti</span>${Object.keys(c.cenas).map(k => `<span class="chip">${esc(A.K.units[k].name)} ${String(c.cenas[k]).replace('.', ',')} €/${esc(A.K.units[k].unit)}</span>`).join('')}${c.regnr ? `<span class="chip">${esc(c.regnr)}</span>` : ''}</div></div>${CHEV}</button>`).join('') || empty()}</div>`, 'Klients');
       $('pAdd').onclick = () => editClient(-1);
-      s.querySelector('.adm-top').insertAdjacentHTML('beforeend', '<button class="btn ghost" id="pFirma" style="width:auto;padding:0 14px">Mūsu rekvizīti</button>'); $('pFirma').onclick = () => editFirma();
-      s.querySelector('.adm-top').insertAdjacentHTML('beforeend', '<button class="btn ghost" id="pIdx" style="width:auto;padding:0 14px">Indeksācija</button>'); $('pIdx').onclick = () => priceIndexSheet();
+      if (!$('pFirma')) { s.querySelector('.adm-top').insertAdjacentHTML('beforeend', '<button class="btn ghost" id="pFirma" style="width:auto;padding:0 14px">Mūsu rekvizīti</button><button class="btn ghost" id="pIdx" style="width:auto;padding:0 14px">Indeksācija</button>');
+        $('pFirma').onclick = () => editFirma(); $('pIdx').onclick = () => priceIndexSheet(); }
       s.querySelector('.plist').onclick = (e) => { const r = e.target.closest('[data-k]'); if (r) { remember(); editClient(+r.dataset.k); } };
       return;
     }
@@ -1489,15 +1612,15 @@ function drawAdmin() {
     const mon = new Date(y, m - 1, 1).toLocaleDateString('lv-LV', { month: 'long', year: 'numeric' });
     const rvSeg = `<div class="seg" id="rV" style="margin:0 0 10px"><button type="button" data-v="" class="${A.rv ? '' : 'on'}">Izpilde</button><button type="button" data-v="rent" class="${A.rv === 'rent' ? 'on' : ''}">Rentabilitāte</button></div>`;
     if (A.rv === 'rent') {
-      const s = adminShell(rvSeg + `<div class="afil"><button class="btn ghost" data-m="-1" style="width:auto;height:40px;padding:0 14px" aria-label="Iepriekšējais mēnesis">‹</button><b style="font-weight:800">${esc(mon)}</b><button class="btn ghost" data-m="1" style="width:auto;height:40px;padding:0 14px" aria-label="Nākamais mēnesis">›</button></div><div id="rOut"><div class="skel"></div></div>`, null);
+      const s = adminShell(rvSeg + `<div class="afil"><button class="btn ghost" data-m="-1" style="width:44px;height:44px;padding:0;flex:none" aria-label="Iepriekšējais mēnesis">‹</button><b style="font-weight:800">${esc(mon)}</b><button class="btn ghost" data-m="1" style="width:44px;height:44px;padding:0;flex:none" aria-label="Nākamais mēnesis">›</button></div><div id="rOut"><div class="skel"></div></div>`, null);
       s.querySelector('#rV').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { A.rv = b.dataset.v; drawAdmin(); } };
       s.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { A.ym = new Date(Date.UTC(y, m - 1 + +b.dataset.m, 1)).toISOString().slice(0, 7); drawAdmin(); });
       const show = (P) => { $('rOut').innerHTML = profitHtml(P); $('rtSave').onclick = async () => { try { show(await api('rentLikme', { ym, likme: $('rtL').value })); toast('Likme saglabāta'); } catch (e) { toast(netMsg(e), 'err'); } }; };
       api('profit', { ym }).then(show).catch(e => { $('rOut').innerHTML = `<p>${esc(netMsg(e))}</p>`; }); return;
     }
     const s = adminShell(rvSeg + `<div class="afil" id="rF"><select id="rC" aria-label="Klients"><option value="">Visi objekti (bez klienta filtra)</option>${A.K.clients.filter(c => c.aktivs).map(c => `<option value="${c.id}" ${A.rc === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
-      <button class="btn ghost" data-m="-1" style="width:auto;height:40px;padding:0 14px">‹</button><b style="font-weight:800">${esc(mon)}</b><button class="btn ghost" data-m="1" style="width:auto;height:40px;padding:0 14px">›</button></div><div id="rOut"><div class="skel"></div></div>`, null);
-    const go = async () => { const out = $('rOut'); try { const R = A.R = await api('clientReport', { client: A.rc || '', ym }); out.innerHTML = reportHtml(R); out.querySelector('#rCsv').onclick = (e) => { const b = e.target; b.disabled = true; reportXlsx(R).catch(err => toast(err.message, 'err')).finally(() => { b.disabled = false; }); }; out.querySelector('#rAkts').onclick = () => reportAkts(R); out.querySelector('#rInv').onclick = () => reportInvoice(R); } catch (e) { out.innerHTML = `<p>${esc(netMsg(e))}</p>`; } };
+      <button class="btn ghost" data-m="-1" style="width:44px;height:44px;padding:0;flex:none">‹</button><b style="font-weight:800">${esc(mon)}</b><button class="btn ghost" data-m="1" style="width:44px;height:44px;padding:0;flex:none">›</button></div><div id="rOut"><div class="skel"></div></div>`, null);
+    const go = async () => { const out = $('rOut'); try { const R = A.R = await api('clientReport', { client: A.rc || '', ym }); out.innerHTML = reportHtml(R); (out.querySelector('#rCsv') || {}).onclick = (e) => { const b = e.target; b.disabled = true; reportXlsx(R).catch(err => toast(err.message, 'err')).finally(() => { b.disabled = false; }); }; (out.querySelector('#rAkts') || {}).onclick = () => reportAkts(R); (out.querySelector('#rInv') || {}).onclick = () => reportInvoice(R); } catch (e) { out.innerHTML = `<p>${esc(netMsg(e))}</p>`; } };
     s.querySelector('#rV').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { A.rv = b.dataset.v; drawAdmin(); } };
     s.querySelector('#rC').onchange = (e) => { A.rc = e.target.value; go(); };
     s.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { A.ym = new Date(Date.UTC(y, m - 1 + +b.dataset.m, 1)).toISOString().slice(0, 7); drawAdmin(); });
@@ -1525,7 +1648,7 @@ function drawAdmin() {
 
 }
 const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ink-3);flex:none"><path d="M9 6l6 6-6 6"/></svg>';
-const empty = () => '<div class="card" style="padding:18px;text-align:center;font-weight:700;color:var(--ink-3)">Nekas nav atrasts</div>';
+const empty = () => A.q ? `<div class="aempty"><b>Nekas neatrasts</b><p>Pēc «${esc(A.q)}» nekā nav. Pamēģiniet īsāku vārdu.</p></div>` : '<div class="aempty"><b>Šeit vēl nekā nav</b></div>';
 async function saveM(action, data, after) {
   try { A.M = Object.assign(A.M, await api(action, data)); toast('Saglabāts — atjaunojas visās lietotnēs'); if (after) after(); drawAdmin(); }
   catch (e) { toast(netMsg(e), 'err'); }
@@ -1819,12 +1942,14 @@ const IMGU = 'https://vaitkevix.cloud/sh/api/img?id=';
 const ymNow = () => new Date().toISOString().slice(0, 7), ymShift = (ym, d) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + d, 1)).toISOString().slice(0, 7); };
 const ymName = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('lv-LV', { month: 'long', year: 'numeric' }); };
 async function siaMonthSheet(company, ym, back) {
-  ym = ym || ymNow(); const adm = !!company;
+  ym = ym || ymNow(); const adm = !!company; S.smBack = back; S.smGen = (S.smGen || 0) + 1; const gen = S.smGen;
   const s = sheet(`<div class="hd">${back ? '<button class="x bk" id="smB" aria-label="Atpakaļ" style="font-size:18px">‹</button>' : ''}<h3>${adm ? esc(company) : 'Mans mēnesis'}</h3>${X}</div>
-    <div class="afil"><button class="btn ghost" data-sm="-1" style="width:auto;height:40px;padding:0 14px" aria-label="Iepriekšējais mēnesis">‹</button><b style="font-weight:800">${esc(ymName(ym))}</b><button class="btn ghost" data-sm="1" style="width:auto;height:40px;padding:0 14px" aria-label="Nākamais mēnesis" ${ym >= ymNow() ? 'disabled' : ''}>›</button></div><div id="smOut"><div class="skel"></div></div>`);
+    <div class="afil"><button class="btn ghost" data-sm="-1" style="width:44px;height:44px;padding:0;flex:none" aria-label="Iepriekšējais mēnesis">‹</button><b style="font-weight:800">${esc(ymName(ym))}</b><button class="btn ghost" data-sm="1" style="width:44px;height:44px;padding:0;flex:none" aria-label="Nākamais mēnesis" ${ym >= ymNow() ? 'disabled' : ''}>›</button></div><div id="smOut"><div class="skel"></div></div>`);
   if (back) $('smB').onclick = back;
   s.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => siaMonthSheet(company, ymShift(ym, +b.dataset.sm), back));
-  let R; try { R = await api(adm ? 'siaMonthAdm' : 'siaMonth', { company, ym }); } catch (e) { $('smOut').innerHTML = `<p>${esc(netMsg(e))}</p>`; return; }
+  let R; try { R = await api(adm ? 'siaMonthAdm' : 'siaMonth', { company, ym }); } catch (e) { if (gen === S.smGen && $('smOut')) $('smOut').innerHTML = `<p>${esc(netMsg(e))}</p>`; return; }
+  if (gen !== S.smGen || !s.isConnected) return;   // pa to laiku pārslēgts cits mēnesis
+  R.sum = R.sum || []; R.rows = R.rows || [];
   const OK = R.okApp || {}, dd = (d) => d.split('-').reverse().slice(0, 2).join('.') + '.', okd = (o) => new Date(o.laiks).toLocaleDateString('lv-LV');
   const st = R.sum.length ? `<p class="hint" style="margin:0 0 8px">${adm ? 'Saskaņo katru darbu veidu atsevišķi — tad izpildītājs var izrakstīt rēķinu par to.' : 'SELECTUM HOME saskaņo katru darbu veidu atsevišķi.'}</p>` : '';
   const sum = R.sum.length ? `<div class="kcen" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin:0 0 12px">${R.sum.map(x => { const o = OK[x.app]; return `<div class="kc" style="flex-direction:column;align-items:flex-start;padding:10px 12px;${o ? 'background:var(--mint)' : ''}"><span>${gl(x.app, 16)}${esc((SU[x.app] || [x.app])[0])}</span><b style="font-size:22px">${x.reizes}</b><small style="width:auto">reizes · ${String(x.daudz).replace('.', ',')} ${esc((SU[x.app] || ['', ''])[1])}</small>
@@ -1850,6 +1975,7 @@ const appTabs = (apps, cur, attr) => apps.length > 1 ? `<div class="chips" role=
 async function sinvSection(el, company, ym, adm, app) {
   el.innerHTML = '<div class="skel"></div>';
   let M; try { M = await api(adm ? 'sinvMonth' : 'siaInvMonth', adm ? { company, ym, app } : { ym, app }); } catch (e) { el.innerHTML = `<p class="hint">${esc(netMsg(e))}</p>`; return; }
+  M.groups = M.groups || []; M.bezCenas = M.bezCenas || []; M.nav = M.nav || [];
   const warn = [], AN = (SU[M.app] || [M.app])[0];
   if (M.app && !M.saskanots) warn.push(AN + ': mēnesis vēl nav saskaņots — rēķinu var izrakstīt pēc saskaņošanas.');
   if (M.bezCenas.length) warn.push('Nav ievadītas cenas: ' + M.bezCenas.map(a => (SINV_APPS.find(x => x[0] === a) || [a, a])[1]).join(', ') + (adm ? ' — spiediet «Cenas».' : ' — cenas ievada pārvaldnieks (portāla administrators).'));
@@ -1865,10 +1991,11 @@ async function sinvSection(el, company, ym, adm, app) {
     const w = window.open('', '_blank'); try { const r = await api(adm ? 'sinvIssue' : 'siaInvIssue', { company, ym: M.ym, parv: b.dataset.sii }); toast('Izrakstīts ' + r.invoice.nr); printSiaInv(r.invoice, w); again(); } catch (e) { if (w) w.close(); toast(netMsg(e), 'err'); b.disabled = false; } });
   el.querySelectorAll('[data-sio]').forEach(b => b.onclick = async () => { const w = window.open('', '_blank'); try { const r = await api(adm ? 'sinvGet' : 'siaInvGet', { nr: b.dataset.sio }); printSiaInv(r.invoice, w); } catch (e) { if (w) w.close(); toast(netMsg(e), 'err'); } });
   el.querySelectorAll('[data-six]').forEach(b => b.onclick = () => sinvXlsx(M, M.groups.find(g => g.parv === b.dataset.six), adm));
-  if ($('siCen')) $('siCen').onclick = () => sinvPrices(company, again);
-  if ($('siTo')) $('siTo').onclick = () => sinvToSheet(company, () => siaMonthSheet(company, ym));
-  $('siReq').onclick = () => reqSheet(company, adm, again);
-  $('siPer').onclick = () => sinvPeriodSheet(company, adm, M.app, ym + '-01', ym >= ymNow() ? isoToday() : ym + '-' + String(new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()).padStart(2, '0'), () => siaMonthSheet(adm ? company : '', ym));
+  const reopen = () => siaMonthSheet(adm ? company : '', ym, S.smBack);
+  if ($('siCen')) $('siCen').onclick = () => sinvPrices(company, reopen);
+  if ($('siTo')) $('siTo').onclick = () => sinvToSheet(company, reopen);
+  $('siReq').onclick = () => reqSheet(company, adm, reopen);
+  $('siPer').onclick = () => sinvPeriodSheet(company, adm, M.app, ym + '-01', ym >= ymNow() ? isoToday() : ym + '-' + String(new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()).padStart(2, '0'), reopen);
 }
 const isoToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 /** Excel: rēķina rindas vienam pārvaldniekam (ja rēķins izrakstīts — no saglabātās kopijas) */
@@ -1927,7 +2054,7 @@ async function sinvPrices(company, done) {
     <div class="exc">${SINV_APPS.map(([k, n, u]) => `<div class="row2" style="gap:8px;align-items:center;margin:0 0 6px"><span style="font-weight:700">${esc(n)}<small style="color:var(--ink-3)"> · €/${esc(u)}</small></span><div class="f" style="margin:0"><input type="text" inputmode="decimal" data-cn="${k}" value="${P[k] != null ? String(P[k]).replace('.', ',') : ''}" placeholder="0,00" aria-label="${esc(n)} cena"></div></div>`).join('')}</div>
     <div class="acts"><button class="btn" id="cnS" type="button">Saglabāt</button></div>`);
   $('cnS').onclick = async (e) => { const o = {}; s.querySelectorAll('[data-cn]').forEach(i => o[i.dataset.cn] = i.value.trim()); e.target.disabled = true;
-    try { await api('sinvPricesSave', { company, cenas: o }); toast('Cenas saglabātas'); sheet(''); done && done(); } catch (err) { toast(netMsg(err), 'err'); e.target.disabled = false; } };
+    try { await api('sinvPricesSave', { company, cenas: o }); toast('Cenas saglabātas'); done ? done() : sheet(''); } catch (err) { toast(netMsg(err), 'err'); e.target.disabled = false; } };
 }
 async function reqSheet(name, adm, done) {
   let R; try { R = (await api(adm ? 'reqGet' : 'siaReq', { name })).req || {}; } catch (e) { return toast(netMsg(e), 'err'); }
@@ -1936,7 +2063,7 @@ async function reqSheet(name, adm, done) {
     <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:8px 0"><input type="checkbox" id="rq_bezpvn" ${R.bezpvn ? 'checked' : ''}> Nav PVN maksātājs (rēķins bez PVN)</label></div>
     <div class="acts"><button class="btn" id="rqS" type="button">Saglabāt</button></div>`);
   $('rqS').onclick = async (e) => { const o = {}; REQF.forEach(([k]) => o[k] = $('rq_' + k).value.trim()); o.bezpvn = $('rq_bezpvn').checked; e.target.disabled = true;
-    try { await api(adm ? 'reqSave' : 'siaReqSave', { name, req: o }); toast('Saglabāts'); sheet(''); done && done(); } catch (err) { toast(netMsg(err), 'err'); e.target.disabled = false; } };
+    try { await api(adm ? 'reqSave' : 'siaReqSave', { name, req: o }); toast('Saglabāts'); done ? done() : sheet(''); } catch (err) { toast(netMsg(err), 'err'); e.target.disabled = false; } };
 }
 /* Rēķina periods: 'YYYY-MM' = mēnesis, 'YYYY-MM-DD..YYYY-MM-DD' = izpildītāja izvēlēts periods */
 const sinvPer = (ym) => { const ap = String(ym || '').split('·')[0].split('#')[1]; return sinvPer0(String(ym || '').split('·')[0].split('#')[0]) + (ap ? ' · ' + (SU[ap] || [ap])[0] : ''); };
@@ -1965,10 +2092,10 @@ function drawSinv() {
     api('sinvList', A.sinvF || {}).then(r => { A.SINV = Object.assign(r, { f: JSON.stringify(A.sinvF || {}) }); if (A.tab === 'sinv') drawSinv(); }).catch(e => toast(netMsg(e), 'err')); if (!A.SINV) return; }
   const R = A.SINV, F = A.sinvF || {}, stc = { 'izrakstīts': '#fdf0d5', 'apmaksāts': '#d6e8e1', 'anulēts': '#f1f4f2' }, lv = (d) => d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '';
   const open = R.list.filter(o => o.statuss === 'izrakstīts'), sum = open.reduce((a, o) => a + o.ar_pvn, 0), kave = open.filter(o => o.kave > 0);
-  const s = adminShell(`<p class="copy" style="text-align:left;margin:0 0 10px">Rēķini, ko darbu izpildītāji (SIA) izraksta pārvaldīšanas uzņēmumiem par mēnesi — katram pārvaldniekam atsevišķi, ar aktu. Izraksta izpildītājs savā «Mans mēnesis» pēc saskaņošanas (vai administrators: Uzņēmumi → izpildītājs → mēnesis).</p>
-    <div class="stats3" style="margin:0 0 12px"><div class="sx dkx" style="background:#fdf0d5"><b style="font-size:26px">${eur(sum)}</b><small>neapmaksāts · ${open.length}</small></div><div class="sx dkx" style="background:#fde4e1"><b style="font-size:26px">${kave.length}</b><small>kavēti</small></div></div>
+  const s = adminShell(`<p class="copy" style="text-align:left;margin:0 0 10px">Rēķinus izraksta izpildītājs pats, kad jūs esat saskaņojis viņa mēnesi (Mēneša noslēgums → Saskaņošana).</p>
+    <div class="stats3" style="margin:0 0 12px"><div class="sx dkx" style="background:${open.length ? '#fdf0d5' : 'var(--surface)'}"><b style="font-size:26px">${eur(sum)}</b><small>neapmaksāts · ${open.length}</small></div><div class="sx dkx" style="background:${kave.length ? '#fde4e1' : 'var(--surface)'}"><b style="font-size:26px">${kave.length}</b><small>kavēti</small></div></div>
     <div class="afil" id="siF"><select id="siP" aria-label="Pārvaldnieks"><option value="">Visi pārvaldnieki</option>${(R.parv || []).map(p => `<option ${F.parv === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
-      <button class="btn ghost" id="siRq" style="width:auto;height:44px;padding:0 14px;font-size:13.5px">Pārvaldnieka rekvizīti</button><button class="btn" id="siHz" style="width:auto;height:44px;padding:0 14px;font-size:13.5px">Horizon · izvešanas rēķini</button><span class="n">${R.list.length} rēķini</span></div>
+      <button class="btn ghost" id="siRq" style="width:auto;height:44px;padding:0 14px;font-size:13.5px">Pārvaldnieka rekvizīti</button><button class="btn ghost" id="siHz" style="width:auto;height:44px;padding:0 14px;font-size:13.5px">Eksports uz Horizon (izvešana)</button><span class="n">${R.list.length} rēķini</span></div>
     <div class="plist">${R.list.map(o => `<button class="prow" data-snr="${esc(o.nr)}"><div class="nm"><b>${esc(o.nr)} · ${esc(o.company)} → ${esc(o.parv)}</b><div class="chips"><span class="chip dkx" style="background:${stc[o.statuss] || '#f1f4f2'}">${esc(o.statuss)}</span>${o.kave ? `<span class="chip" style="background:#fde4e1;color:#b42318">kavē ${o.kave} d.</span>` : ''}<span class="chip">${eur(o.ar_pvn)}</span><span class="chip">par ${esc(sinvPer(o.ym))}</span><span class="chip">līdz ${esc(lv(o.termins))}</span></div></div>${CHEV}</button>`).join('') || empty()}</div>`, null);
   $('siP').onchange = (e) => { A.sinvF = Object.assign({}, F, { parv: e.target.value }); drawSinv(); };
   $('siHz').onclick = () => hzSheet();
@@ -2074,10 +2201,10 @@ function drawKreq() {
   const R = A.KR, F = A.f.kr || '', L = R.list.filter(r => (!F || r.statuss === F) && qm(r.klients + ' ' + r.adrese + ' ' + r.apraksts));
   const APP = { logi: 'logi', darz: 'darz', stav: 'stav', pl: 'pl', sniegs: 'sniegs', izv: 'izv', kais: 'kais' };
   const s = adminShell(`<p class="copy" style="text-align:left;margin:0 0 10px">Klienti piesaka papilddarbus no sava skata. Logi, dārzs un stāvvietas (ja objektam pakalpojums ir) uzreiz nonāk lietotnē kā pieteikums — tur piešķiriet brigādi.</p>
-    <div class="afil"><select id="krF" aria-label="Statuss"><option value="">Visi statusi</option>${R.st.map(x => `<option ${F === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><span class="n">${L.length}${R.jauni ? ' · jauni ' + R.jauni : ''}</span></div>
+    <div class="afil"><select id="krF" aria-label="Statuss"><option value="">Visi statusi</option>${(R.st || []).map(x => `<option ${F === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><span class="n">${L.length}${R.jauni ? ' · jauni ' + R.jauni : ''}</span></div>
     <div class="plist">${L.map(r => `<div class="prow" style="cursor:default;align-items:flex-start"><div class="nm"><b>${esc(r.adrese)}</b><div class="chips"><span class="chip a">${esc(R.apps[r.app] || r.app)}</span><span class="chip">${esc(r.klients)}</span><span class="chip">${esc(r.izveidots.slice(0, 16))}</span>${r.datums ? `<span class="chip">vēlas ${esc(lvD(r.datums))}</span>` : ''}</div>
       <div style="font-size:14px;font-weight:600;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.apraksts)}</div>${r.foto ? `<a href="${IMGU + encodeURIComponent(r.foto)}&sz=w1600" target="_blank" rel="noopener"><img loading="lazy" src="${IMGU + encodeURIComponent(r.foto)}&sz=w300" alt="Klienta bilde" style="width:96px;height:72px;object-fit:cover;border-radius:8px;margin-top:6px"></a>` : ''}
-      <div class="row2" style="gap:8px;margin-top:8px;flex-wrap:wrap"><select data-krs="${esc(r.id)}" aria-label="Statuss" style="flex:1 1 140px;height:44px;border:0;border-radius:var(--r-md,14px);background:var(--surface-2);padding:0 12px;font:inherit;font-weight:700;color:var(--ink)">${R.st.map(x => `<option ${r.statuss === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><input type="text" class="minp" data-krp="${esc(r.id)}" value="${esc(r.piezime)}" placeholder="Piezīme (iekšēja)" maxlength="300" aria-label="Piezīme" style="flex:2 1 180px;min-width:0;margin:0;color:var(--ink)">
+      <div class="row2" style="gap:8px;margin-top:8px;flex-wrap:wrap"><select data-krs="${esc(r.id)}" aria-label="Statuss" style="flex:1 1 140px;height:44px;border:0;border-radius:var(--r-md,14px);background:var(--surface-2);padding:0 12px;font:inherit;font-weight:700;color:var(--ink)">${(R.st || []).map(x => `<option ${r.statuss === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><input type="text" class="minp" data-krp="${esc(r.id)}" value="${esc(r.piezime)}" placeholder="Piezīme (iekšēja)" maxlength="300" aria-label="Piezīme" style="flex:2 1 180px;min-width:0;margin:0;color:var(--ink)">
       ${r.visit && APP[r.app] ? `<button type="button" class="btn ghost" data-kra="${APP[r.app]}" style="width:auto;height:40px;padding:0 12px">Atvērt lietotni ↗</button>` : ''}</div>${r.apstr ? `<div class="hint" style="margin-top:4px">${esc(r.apstr)}</div>` : ''}</div></div>`).join('') || empty()}</div>`, null);
   s.querySelector('#krF').onchange = (e) => { A.f.kr = e.target.value; drawKreq(); };
   const save = (id) => api('clientReqSet', { id, statuss: s.querySelector(`[data-krs="${CSS.escape(id)}"]`).value, piezime: s.querySelector(`[data-krp="${CSS.escape(id)}"]`).value }).then(r => { A.KR = r; toast('Saglabāts'); remember(); drawKreq(); }).catch(e => toast(netMsg(e), 'err'));
@@ -2284,7 +2411,7 @@ function drawClose() {
   const mon = new Date(y, m - 1, 1).toLocaleDateString('lv-LV', { month: 'long', year: 'numeric' });
   if (!A.CL || A.CL.ym !== ym) { adminShell('<div class="skel"></div>', null); api('closeCheck', { ym }).then(r => { A.CL = r; if (A.tab === 'close') drawClose(); }).catch(e => toast(netMsg(e), 'err')); return; }
   const C = A.CL, bad = C.checks.filter(x => x.v).length;
-  const s = adminShell(`<div class="afil"><button class="btn ghost" data-m="-1" style="width:auto;height:44px;padding:0 14px" aria-label="Iepriekšējais mēnesis">‹</button><b style="font-weight:800">${esc(mon)}</b><button class="btn ghost" data-m="1" style="width:auto;height:44px;padding:0 14px" aria-label="Nākamais mēnesis">›</button>
+  const s = adminShell(`<div class="afil"><button class="btn ghost" data-m="-1" style="width:44px;height:44px;padding:0;flex:none" aria-label="Iepriekšējais mēnesis">‹</button><b style="font-weight:800">${esc(mon)}</b><button class="btn ghost" data-m="1" style="width:44px;height:44px;padding:0;flex:none" aria-label="Nākamais mēnesis">›</button>
       ${C.closed ? '<span class="chip" style="background:#d6e8e1">🔒 slēgts' + (C.closed.kas ? ' · ' + esc(C.closed.kas) : '') + '</span>' : '<span class="chip" style="background:#fdf0d5">atvērts</span>'}</div>
     <div class="dsec" style="margin-top:0"><h4>Pārbaudes pirms slēgšanas</h4><div class="dlate">${C.checks.map(x => `<div><span class="ch" style="background:${x.v ? '#fde4e1' : '#d6e8e1'}">${x.v ? x.v : '✓'}</span><span class="a">${esc(x.n)}${x.d ? ' — ' + esc(x.d) : ''}</span></div>`).join('')}</div>
       <p class="copy" style="text-align:left">Secība: tabele (Darba laiks) → algas (Personāls) → rēķini (Atskaites) → akti → slēgt. Slēgtā mēnesī darbu, atzīmju un labojumu izmaiņas Worker atraida.</p>

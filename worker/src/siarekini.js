@@ -150,6 +150,7 @@ export async function siaInvList(db, f) {
 /** Pārvaldnieka puse (admins): apmaksāts / anulēts (anulēts → izpildītājs var izrakstīt no jauna) */
 export async function siaInvSet(db, b, who) {
   const r = await db.prepare('SELECT * FROM sia_inv WHERE nr = ?').bind(String(b.nr || '')).first(); if (!r) throw new Error('Rēķins nav atrasts');
+  if (r.statuss === 'anulēts' && b.statuss && b.statuss !== 'anulēts') throw new Error('Anulētu rēķinu atjaunot nevar — izpildītājs var izrakstīt jaunu');
   const st = INV_ST.indexOf(b.statuss) !== -1 ? b.statuss : r.statuss, d = st === 'apmaksāts' ? (/^\d{4}-\d{2}-\d{2}$/.test(b.apmaksats || '') ? b.apmaksats : (r.apmaksats || nowRiga())) : '';
   if (st === 'anulēts') {   // atbrīvo vietu jaunam (unikāls company+parv+ym): anulēto pārdēvē ar sufiksu
     await db.prepare("UPDATE sia_inv SET statuss = 'anulēts', ym = ym || '·anul·' || ?, piezime = ? WHERE nr = ?").bind(String(Date.now()), String(b.piezime || r.piezime || '').slice(0, 300), r.nr).run();
