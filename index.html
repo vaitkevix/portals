@@ -246,7 +246,7 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
   .sheet.adm .anav button{min-height:52px;padding:6px 12px 6px 6px;border-radius:999px;font-size:15px;gap:10px;justify-content:flex-start;color:var(--ink-strong)}
   .sheet.adm .anav button>span:nth-child(2){flex:1}
   .sheet.adm .anav button.on{background:var(--ink-strong);color:var(--bg)}.sheet.adm .anav button.on .agi{background:rgba(255,255,255,.16)!important;color:var(--bg)}
-  .sheet.adm .hd .bk{display:none}
+  .sheet.adm .hd .bk{display:none}.sheet.adm[data-tab=reports] .hd .bk{display:grid}
 }
 
 .afil{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
@@ -1254,9 +1254,9 @@ function drawPanel() {
   $('dBk').onclick = async (e) => { const b = e.target; b.disabled = true; b.textContent = 'Veido…'; try { await api('backupNow'); toast('Rezerves kopija izveidota'); A.D.stale = 1; drawPanel(); } catch (err) { toast(netMsg(err), 'err'); b.disabled = false; b.textContent = 'Izveidot tagad'; } };
 }
 /* ---------- Administrēšana: cilvēki un pilnvaras + pamatdati (viens saraksts visām lietotnēm) ---------- */
-const TABS = [['month', 'Saskaņošana'], ['close', 'Slēgt mēnesi'], ['panel', 'Kopskats'], ['people', 'Cilvēki'], ['objects', 'Objekti'], ['groups', 'Objektu grupas'], ['clients', 'Klienti'], ['reports', 'Izpildes akti'], ['invoices', 'Rēķini klientiem'], ['sinv', 'Rēķini no izpildītājiem'], ['companies', 'Darbu izpildītāji'], ['parv', 'Pārvaldnieki'], ['kreq', 'Papilddarbi no klientiem'], ['maja', 'Iedzīvotāju lapas'], ['season', 'Ziemas krājumi'], ['inv', 'Noliktava un tehnika'], ['lists', 'Izvēļu saraksti'], ['mail', 'E-pasts'], ['mbox', 'Pieteikumi pa e-pastu'], ['sms', 'SMS'], ['audit', 'Izmaiņu vēsture'], ['review', 'Dubultās adreses']];
+const TABS = [['export', 'Eksports'], ['month', 'Saskaņošana'], ['close', 'Slēgt mēnesi'], ['panel', 'Kopskats'], ['people', 'Cilvēki'], ['objects', 'Objekti'], ['groups', 'Objektu grupas'], ['clients', 'Klienti'], ['reports', 'Izpildes akti'], ['invoices', 'Rēķini klientiem'], ['sinv', 'Rēķini no izpildītājiem'], ['companies', 'Darbu izpildītāji'], ['parv', 'Pārvaldnieki'], ['kreq', 'Papilddarbi no klientiem'], ['maja', 'Iedzīvotāju lapas'], ['season', 'Ziemas krājumi'], ['inv', 'Noliktava un tehnika'], ['lists', 'Izvēļu saraksti'], ['mail', 'E-pasts'], ['mbox', 'Pieteikumi pa e-pastu'], ['sms', 'SMS'], ['audit', 'Izmaiņu vēsture'], ['review', 'Dubultās adreses']];
 /* Viens teikums katrai sadaļai — kas tā ir (rāda lapas augšā) */
-const SEC_DESC = { month: 'Katru mēnesi: pārbaudiet izpildītāju (SIA) darbus un saskaņojiet tos.', close: 'Kad viss saskaņots — aizslēdziet mēnesi, lai neviens vairs nemaina darbus.',
+const SEC_DESC = { export: 'Lejupielādējiet datus Excel failā — pārskatam vai ielādei Horizon.', month: 'Katru mēnesi: pārbaudiet izpildītāju (SIA) darbus un saskaņojiet tos.', close: 'Kad viss saskaņots — aizslēdziet mēnesi, lai neviens vairs nemaina darbus.',
   panel: 'Kopējais skats: cik izdarīts, kas nokavēts, līgumi, apkopes un rezerves kopija.', people: 'Visi, kas var ieiet portālā ar PIN, un ko katrs drīkst katrā lietotnē.', groups: 'Objektu grupas (piem. pēc rajona), lai vienā reizē piešķirtu darbus.',
   clients: 'Kam mēs izrakstām rēķinus: viņu objekti un cenas par vienību.', reports: 'Ko mēnesī izdarījām katram klientam — izpildes akts, Excel un rēķins.', invoices: 'Visi rēķini, ko izrakstījām klientiem, un vai tie apmaksāti.',
   sinv: 'Rēķini, ko darbu izpildītāji (SIA) izraksta mums vai pārvaldniekiem. Atzīmējiet apmaksātos.', companies: 'Uzņēmumi (SIA), kas dara darbus: izved, kaisa, pļauj u.c. Ienāk portālā ar SIA paroli un redz tikai savus darbus.', parv: 'Uzņēmumi, kas pārvalda mājas (SELECTUM HOME, UPA u.c.), un biedrības. Mājas lietā katram objektam norāda pārvaldnieku.',
@@ -1283,6 +1283,7 @@ const AGR = [
   ['pv', 'Pārvaldnieki', AIC('<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 10h.01M15 10h.01"/>'), ['parv'], 'Kas pārvalda mājas', 'mint'],
   ['ppl', 'Cilvēki', AIC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'), ['people', 'groups'], 'Kas var ieiet un ko drīkst', 'sky'],
   ['req', 'Pieteikumi', AIC('<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9.5h8M8 12.5h5"/>'), ['kreq', 'mbox', 'maja'], 'No klientiem, e-pasta, QR lapām', 'lilac'],
+  ['exp', 'Eksports', AIC('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2.5h16V17"/>'), ['export'], 'Excel un Horizon', 'sky'],
   ['sys', 'Iestatījumi', AIC('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'), ['panel', 'inv', 'season', 'lists', 'mail', 'sms', 'review', 'audit'], 'Kopskats, saraksti, vēsture', 'peach']];
 if (INV_OFF) AGR.splice(AGR.findIndex(g => g[0] === 'money'), 1);
 if (MONTH_OFF) AGR.splice(AGR.findIndex(g => g[0] === 'month'), 1);
@@ -1323,7 +1324,7 @@ function adminShell(inner, addLabel) {
   if (A.onlyList && $('aBody') && s.dataset.tab === A.tab) { $('aBody').innerHTML = inner; return s; }   // meklējot pārzīmē tikai sarakstu
   s.dataset.tab = A.tab; delete s.dataset.dirty;
   const g = grpOf(A.tab), home = A.tab === 'home';
-  s.innerHTML = `<div class="adm-head"><div class="hd">${home ? '' : '<button class="x bk" type="button" data-t="home" aria-label="Atpakaļ uz sākumu" style="font-size:18px">‹</button>'}<h3>${home ? 'Administrēšana' : esc(g ? g[1] : ATN(A.tab))}</h3>${X}</div></div><div class="adm-wrap">${navHtml()}<div class="adm-main"><div class="adm-head2">${home ? '' : `<div class="aph"><h2>${esc(ATN(A.tab))}</h2>${SEC_DESC[A.tab] ? `<p>${esc(SEC_DESC[A.tab])}</p>` : ''}</div>`}${tabsHtml()}
+  s.innerHTML = `<div class="adm-head"><div class="hd">${home ? '' : `<button class="x bk" type="button" data-t="${A.tab === 'reports' && INV_OFF ? 'export' : 'home'}" aria-label="Atpakaļ" style="font-size:18px">‹</button>`}<h3>${home ? 'Administrēšana' : esc(g ? g[1] : ATN(A.tab))}</h3>${X}</div></div><div class="adm-wrap">${navHtml()}<div class="adm-main"><div class="adm-head2">${home ? '' : `<div class="aph"><h2>${esc(ATN(A.tab))}</h2>${SEC_DESC[A.tab] ? `<p>${esc(SEC_DESC[A.tab])}</p>` : ''}</div>`}${tabsHtml()}
     ${addLabel !== null ? `<div class="adm-top"><input id="pq" type="search" placeholder="${home ? 'Meklēt cilvēku, uzņēmumu vai sadaļu' : 'Meklēt'}" aria-label="Meklēt" value="${esc(A.q)}" autocomplete="off">${addLabel ? `<button class="btn" id="pAdd">+ ${addLabel}</button>` : ''}</div>` : ''}</div><div id="aBody">${inner}</div></div></div>`;
   const nav = (e) => { if (e.target.closest('[data-go]')) { closeSheet(); return openApp('ml'); } const gb = e.target.closest('[data-g]'); if (gb && gb.closest('#aNav')) { A.tab = AGR.find(x => x[0] === gb.dataset.g)[3][0]; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; return; }
     const b = e.target.closest('[data-t]'); if (b) { A.tab = b.dataset.t; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; } };
@@ -1431,8 +1432,23 @@ function drawMonth() {
     try { await api('siaApprove', { company: r.c.company, ym, app: r.a.app, undo: un }); toast(un ? 'Saskaņojums atcelts' : 'Saskaņots: ' + nm); A.MSM = null; A.MS0 = null; drawMonth(); } catch (e) { toast(netMsg(e), 'err'); b.disabled = false; } });
   B.querySelectorAll('.agrp [data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'close') A.cym = ym; A.tab = b.dataset.t; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; });
 }
+/* Eksports: dati Excel failos — arī tad, ja rēķinu izrakstīšana portālā izslēgta (INV_OFF) */
+function drawExport() {
+  const card = (go, bg, ic, t, d) => `<button type="button" data-x="${go}"><span class="agi" style="background:var(--${bg})">${AIC(ic)}</span><span class="tx"><b>${t}</b><small>${d}</small></span>${CHEV}</button>`;
+  const doers = ((A.M && A.M.companies) || []).filter(c => c.active && isDoer(c));
+  const s = adminShell(`<div class="agrp">
+    ${card('hz', 'sand', '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>', 'Izvešana → Horizon', 'Viens rēķins katrai adresei, rinda katrai izvešanai — tie paši lauki kā Horizon «Izejošais rēķins»')}
+    ${card('rep', 'mint', '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>', 'Mēneša darbi visās lietotnēs', 'Datums, adrese, darbs, daudzums, izpildītājs — par mēnesi, visiem vai vienam klientam')}</div>
+    ${doers.length ? `<div class="ah2">Izpildītāja mēneša darbi (CSV)</div><div class="agrp">${doers.map((c, i) => card('sia:' + i, 'surface-2', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2.5h16V17"/>', esc(c.name), 'Visi darbi ar bildēm par izvēlēto mēnesi')).join('')}</div>` : ''}
+    <details class="ahow"><summary>Kā ielādēt Horizon</summary><p>Atveriet «Izvešana → Horizon», izvēlieties mēnesi un spiediet «Lejupielādēt Excel». Horizon: Ārējo datu ielāde → izvēlieties failu → pirmo reizi piesaistiet kolonnas (tālāk tās atcerēsies). Klientu kodus un cenas maina «Kodi un iestatījumi».</p></details>`, null);
+  $('aBody').onclick = (e) => { const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
+    if (x === 'hz') return hzSheet();
+    if (x === 'rep') { A.tab = 'reports'; A.rv = ''; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; return; }
+    if (x.startsWith('sia:')) { const c = doers[+x.slice(4)]; return siaMonthSheet(c.name, '', () => drawAdminSheet()); } };
+}
 function drawAdmin() {
   if (A.tab === 'home') return drawAdmHome();
+  if (A.tab === 'export') return drawExport();
   if (A.tab === 'month') return drawMonth();
   if (A.tab === 'panel') return drawPanel();
   if (A.tab === 'sms') return drawSms();
