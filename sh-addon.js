@@ -55,13 +55,13 @@
   .tour-tip h4{margin:0 0 6px;font-size:17px;font-weight:800;letter-spacing:-.01em}
   .tour-tip p{margin:0 0 14px;font-size:14.5px;line-height:1.45;opacity:.85}
   .tour-tip .tbtns{display:flex;align-items:center;gap:8px}
-  .tour-tip .tbtns .skip{margin-right:auto;border:0;background:none;color:inherit;opacity:.6;font-weight:800;font-size:14px;cursor:pointer;padding:8px 4px}
+  .tour-tip .tbtns .skip{margin-right:auto;border:0;background:none;color:inherit;opacity:.6;font-weight:800;font-size:14px;cursor:pointer;padding:8px 6px;min-height:44px}
   .tour-tip .tbtns button.b{min-height:42px;padding:9px 16px;border-radius:10px;border:1px solid rgba(0,0,0,.12);background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}
   .tour-tip .tbtns button.p{background:var(--brand,#0f6b5c);border-color:transparent;color:#fff}
   .tour-dots{display:flex;gap:4px;margin:0 0 12px}
   .tour-dots i{width:6px;height:6px;border-radius:3px;background:rgba(127,127,127,.35);transition:width .2s}
   .tour-dots i.on{width:18px;background:var(--brand,#0f6b5c)}
-  .tour-tip .copy{margin:10px 0 0;font-size:10.5px;font-weight:700;opacity:.6}`;
+  .tour-tip .copy{margin:10px 0 0;font-size:11px;font-weight:700;opacity:.6}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   const IC = {
@@ -139,7 +139,7 @@
     container.prepend(box);
     box.addEventListener('click', (e) => {
       const x = e.target.closest('[data-x]'); if (!x) return;
-      if (C.closeMenu) C.closeMenu();
+      if (C.closeMenu) C.closeMenu(); else if (box.closest('#shxSheet')) closeSheet();   // SHXR.openSheet izvēlne arī aizveras
       if (x.dataset.x === 'tour') setTimeout(startTour, 250);
       if (x.dataset.x === 'a2hs') C.a2hs();
       if (x.dataset.x === 'theme' && C.theme) C.theme();
@@ -223,7 +223,7 @@
     if (s.sel && !el) return go(i + dir, dir);
     T.i = i;
     const hole = $('tourHole'), tip = $('tourTip'); if (!hole) return;
-    if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); await new Promise(r => setTimeout(r, 380)); }
+    if (el) { el.scrollIntoView({ block: 'center', behavior: 'auto' }); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }   // bez gludās ritināšanas — pozīcija jānolasa pēc ritināšanas
     const n = T.steps.length, last = i === n - 1;
     tip.innerHTML = `<div class="tour-dots">${T.steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
       <h4>${esc(s.title)}</h4><p>${esc(s.text)}</p>
@@ -240,6 +240,7 @@
     let ty = top + h + 12;
     if (ty + th > H - 12) ty = top - th - 12;
     if (ty < 12) ty = Math.max(12, H - th - 12);
+    ty = Math.max(12, Math.min(ty, H - th - 12));   // logs vienmēr ekrānā (pogas sasniedzamas)
     tip.style.top = ty + 'px';
     tip.style.left = Math.min(Math.max(12, r.left + r.width / 2 - tw / 2), W - tw - 12) + 'px';
   }
