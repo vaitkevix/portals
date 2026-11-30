@@ -113,6 +113,7 @@ export default {
     J('parvMail', () => parvmail.cron(env));   // C8: rītdienas darbi pārvaldniekiem
     J('rits', () => rits.cron(env));   // I1: rīta ziņa vadītājiem 07:15
     J('noshow', () => noshow.noShowCron(env));   // I2: neieradās → aizvietošanas melnraksts
+    J('orphans', () => objinfo.orphanSweep(env.DB));   // izņemtie Mājas lietas objekti → neaktīvi visās lietotnēs
     J('mlreqClean', () => mlreq.cleanup(env.DB));   // I3: vecie limitu skaitītāji
     J('inv', () => inv.cron(env));   // I8: automātiskās kustības + zem minimuma (ik 30 min)
     J('izv', () => izvN.maybeSwitch(env));

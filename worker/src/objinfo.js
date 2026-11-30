@@ -26,6 +26,20 @@ async function setSvc(db, k, key, on) {
       .catch(() => db.prepare('DELETE FROM ' + vis + " WHERE anorm = ? AND statuss = 'plan'").bind(k).run().catch(() => 0));
   }
 }
+/* Sinhronizācija ar Mājas lietu: objekts, kura vairs nav `objects` (izņemts), visās lietotnēs kļūst neaktīvs un
+   tā ieplānotie automātiskie darbi pazūd. Vēsture (izpildītie darbi, atzīmes) paliek. Sargs: ja objektu saraksts
+   ir aizdomīgi mazs (tukšs/salūzis), neko nedara. */
+export async function orphanSweep(db) {
+  const n = (await first(db, 'SELECT COUNT(*) n FROM objects').catch(() => null) || {}).n || 0; if (n < 20) return { skip: n };
+  const NOT = ' AND anorm NOT IN (SELECT anorm FROM objects)', st = [db.prepare('UPDATE dl_obj SET aktivs = 0 WHERE aktivs = 1' + NOT)];
+  for (const [tbl] of Object.values(SVC)) st.push(db.prepare('UPDATE ' + tbl + ' SET aktivs = 0 WHERE aktivs = 1' + NOT));
+  let r = 0; for (const s of st) r += ((await s.run().catch(() => null)) || { meta: {} }).meta.changes || 0;
+  for (const [, vis] of Object.values(SVC)) {
+    const q = 'DELETE FROM ' + vis + " WHERE statuss = 'plan'" + NOT;
+    r += ((await db.prepare(q + " AND avots != 'pieteikums'").run().catch(() => db.prepare(q).run().catch(() => null))) || { meta: {} }).meta.changes || 0;
+  }
+  return { changes: r };
+}
 const pj = (s, d) => { try { return JSON.parse(s || '') || d; } catch (e) { return d; } };
 
 /** Visas objektu algas: { anorm: [{ amats, alga, slodze }] } */

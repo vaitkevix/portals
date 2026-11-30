@@ -437,7 +437,8 @@ export async function api(request, env, X) {
       need('admin');
       const list = await objList(), i = list.findIndex(x => anorm(x.adrese) === k); if (i < 0) throw new Error('Objekts nav atrasts');
       const [g] = list.splice(i, 1); await log(db, me.name + ' · objekts izņemts no saraksta · ' + g.adrese);
-      return await saveList(list);
+      const res = await saveList(list); await objinfo.orphanSweep(db).catch(() => 0);   // uzreiz pazūd no visām lietotnēm
+      return res;
     }
     if (a === 'objMgrBulk') {   // darbu vadītājs vairākiem objektiem
       need('admin');
