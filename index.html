@@ -233,6 +233,7 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
 .ahow{margin-top:18px;padding:14px 16px;border-radius:18px;background:var(--surface)}.ahow summary{font-weight:800;cursor:pointer}.ahow p{margin:8px 0 0;color:var(--ink-2);font-weight:600;line-height:1.5}
 .aempty{display:grid;justify-items:center;gap:6px;padding:32px 20px;border-radius:24px;background:var(--surface);text-align:center;grid-column:1/-1}.aempty b{font-size:16px;font-weight:800}.aempty p{margin:0;color:var(--ink-2);font-weight:600;max-width:46ch}
 .anav .ext{margin-top:12px}
+.hzw{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:0 0 8px;border-radius:16px;background:var(--sand);color:#17201c;font-weight:700;font-size:14px;line-height:1.4}.hzw span{flex:1 1 220px}
 :root[data-theme=dark] .abig .bi{background:rgba(255,255,255,.12)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .abig .bi{background:rgba(255,255,255,.12)}}
 .sheet.adm p.copy{font-size:14px;color:var(--ink-2);font-weight:600;line-height:1.45}
 .sheet.adm .prow,.sheet.adm .adm-top input,.sheet.adm .afil select,.sheet.adm .afil input,.sheet.adm #aTabs button:not(.on),.sheet.adm .card,.sheet.adm .dsec,.sheet.adm .asr button,.sheet.adm .ainb .ti,.sheet.adm .amon .btn.ghost{background:var(--surface)!important}
@@ -2174,13 +2175,16 @@ async function hzSheet() {
   let R; try { R = await api('hzIzv', { ym: H.ym, company: H.company }); } catch (e) { return toast(netMsg(e), 'err'); }
   const L = hzLines(R), sumB = hzR2(L.reduce((a, x) => a + x.summa, 0)), m3 = hzR2(L.reduce((a, x) => a + x.daudz, 0));
   const noCode = [...new Set(R.docs.map(D => D.parv).filter(p => p && !R.cfg.kodi[p]))], noPrice = [...new Set(R.docs.filter(D => D.rows.some(r => !r.cena)).map(D => D.sia))], noParv = R.docs.filter(D => !D.parv).length;
-  const warn = [noParv ? noParv + ' adresēm nav pārvaldnieka (Mājas lieta → Objekts → Pārvaldnieks) — klients būs tukšs' : '', noCode.length ? 'Nav Horizon koda: ' + noCode.join(', ') + ' — ierakstiet iestatījumos' : '', noPrice.length ? 'Kādam veidam nav cenas — ierakstiet «Kodi un iestatījumi»' : ''].filter(Boolean);
+  const npA = R.docs.filter(D => !D.parv).map(D => D.adrese);
+  const warn = [npA.length ? [(npA.length === 1 ? 'Adresei nav norādīts pārvaldnieks: ' : npA.length + ' adresēm nav norādīts pārvaldnieks: ') + npA.slice(0, 5).join('; ') + (npA.length > 5 ? '…' : '') + '. Rēķinā klients būs tukšs.', 'Atvērt Mājas lietu', 'ml'] : null,
+    noCode.length ? ['Nav Horizon klienta koda: ' + noCode.join(', ') + '. Bez koda Horizon nezinās, kuram klientam rēķins.', 'Ievadīt kodus', 'cfg'] : null,
+    noPrice.length ? ['Kādam izvešanas veidam nav cenas.', 'Ievadīt cenas', 'cfg'] : null].filter(Boolean);
   s.innerHTML = `<div class="hd"><button class="x bk" id="hzBack" aria-label="Atpakaļ" style="font-size:18px">‹</button><h3>Horizon · izvešanas rēķini</h3>${X}</div>
     <p class="copy" style="text-align:left;margin:0 0 10px">Viens rēķins katrai adresei, katra izvešana — sava rinda (m³), tāpat kā Horizon «Izejošais rēķins». Numuru piešķir Horizon. Failā ir visi lauki: klienta kods, darījums, termiņš, pamatojums, kods, nosaukums, daudzums, cena, PVN, periods, piezīmes.</p>
     <div class="afil"><input type="month" id="hzYm" value="${esc(H.ym)}" style="height:44px;border:0;border-radius:999px;background:var(--surface-2);padding:0 14px;font:inherit;font-weight:700">
       <select id="hzSia" aria-label="Izpildītājs" style="height:44px"><option value="">Visi izpildītāji</option>${R.sias.map(n => `<option ${H.company === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
-    <div class="stats3" style="margin:0 0 12px"><div class="sx dkx" style="background:#d6e8e1"><b style="font-size:26px">${R.docs.length}</b><small>rēķini · ${L.length} rindas</small></div><div class="sx dkx" style="background:#fdf0d5"><b style="font-size:26px">${m3}</b><small>m³</small></div><div class="sx dkx" style="background:#e7eefa"><b style="font-size:26px">${eur(sumB)}</b><small>bez PVN</small></div></div>
-    ${warn.map(w => `<p class="hint" style="color:#b42318;font-weight:700;margin:0 0 6px">${esc(w)}</p>`).join('')}
+    <div class="stats3" style="margin:0 0 12px"><div class="sx dkx" style="background:#d6e8e1"><b style="font-size:22px;white-space:nowrap">${R.docs.length}</b><small>rēķini · ${L.length} rindas</small></div><div class="sx dkx" style="background:#fdf0d5"><b style="font-size:22px;white-space:nowrap">${num(m3)}</b><small>m³</small></div><div class="sx dkx" style="background:#e7eefa"><b style="font-size:22px;white-space:nowrap">${eur(sumB)}</b><small>bez PVN</small></div></div>
+    ${warn.map(([w, b, go]) => `<div class="hzw"><span>${esc(w)}</span><button class="btn sm" type="button" data-hw="${go}">${esc(b)}</button></div>`).join('')}
     <div class="acts" style="grid-template-columns:1fr 1fr;margin:8px 0 14px"><button class="btn ghost" id="hzCfgB" type="button">Kodi un iestatījumi</button><button class="btn" id="hzDl" type="button">Lejupielādēt Excel</button></div>
     <div class="plist">${R.docs.map(D => { const ds = hzR2(D.rows.reduce((a, r) => a + hzR2(r.m3 * hzR2(r.cena * (1 + (r.koef || 0) / 100))), 0)); return `<div class="prow" style="cursor:default"><div class="nm"><b>${esc(D.adrese)}</b><div class="chips"><span class="chip">${esc(D.parv || 'nav pārvaldnieka')}${R.cfg.kodi[D.parv] ? ' · ' + esc(R.cfg.kodi[D.parv]) : ''}</span><span class="chip">${D.rows.length} reizes · ${hzR2(D.rows.reduce((a, x) => a + x.m3, 0))} m³</span><span class="chip">${eur(ds)}</span>${R.sias.length > 1 && !H.company ? `<span class="chip">${esc(D.sia)}</span>` : ''}</div></div></div>`; }).join('') || '<p class="copy">Šajā mēnesī izpildītu izvešanu nav.</p>'}</div>`;
   $('hzBack').onclick = () => { sheet(''); drawAdmin(); };
@@ -2188,6 +2192,7 @@ async function hzSheet() {
   $('hzSia').onchange = (e) => { H.company = e.target.value; hzSheet(); };
   $('hzDl').onclick = () => hzExcel(R).catch(e => toast(netMsg(e), 'err'));
   $('hzCfgB').onclick = () => hzCfgSheet(R);
+  s.querySelectorAll('[data-hw]').forEach(b => b.onclick = () => { if (b.dataset.hw === 'cfg') return hzCfgSheet(R); closeSheet(); openApp('ml'); });
 }
 function hzCfgSheet(R) {
   const C = R.cfg, P = [...new Set(R.parvs.concat(Object.keys(C.kodi)).concat(R.docs.map(D => D.parv)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'lv'));
