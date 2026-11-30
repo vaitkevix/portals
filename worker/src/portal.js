@@ -263,6 +263,7 @@ export async function portal(request, env, ctx, hooks) {
       if (me.worker) throw new Error('Rēķinus izraksta uzņēmuma administrators (ienācis ar SIA paroli)');
       const ym = String(b.ym || '');
       if (a === 'siaInvMonth') return pj(Object.assign({ ok: true }, await sinv.siaInvMonth(env.DB, me.name, ym), { req: await sinv.req(env.DB, me.name) }));
+      if (a === 'siaInvPeriod') return pj(Object.assign({ ok: true }, await sinv.siaInvPeriod(env.DB, me.name, String(b.from || ''), String(b.to || '')), { req: await sinv.req(env.DB, me.name) }));
       if (a === 'siaInvIssue') return pj({ ok: true, invoice: await sinv.siaInvIssue(env.DB, me.name, ym, b.parv, me.who || me.name) });
       if (a === 'siaInvGet') return pj({ ok: true, invoice: await sinv.siaInvGet(env.DB, b.nr, me.name) });
       if (a === 'siaInvList') return pj(Object.assign({ ok: true }, await sinv.siaInvList(env.DB, { company: me.name })));
@@ -293,7 +294,8 @@ export async function portal(request, env, ctx, hooks) {
     if (a === 'siaApprove') { await siaApprove(env.DB, String(b.company || ''), String(b.ym || ''), me.name, !!b.undo); await audit(env.DB, me.name, 'SIA mēnesis', String(b.company || '') + ' · ' + String(b.ym || ''), ['statuss', b.undo ? 'saskaņots' : '', b.undo ? 'atcelts' : 'saskaņots']);
       return pj(Object.assign({ ok: true }, await siaMonth(env.DB, String(b.company || ''), String(b.ym || '')))); }
     if (a === 'siaApprovals') return pj({ ok: true, map: await siaApprovals(env.DB) });
-    if (a === 'sinvMonth') return pj(Object.assign({ ok: true }, await sinv.siaInvMonth(env.DB, String(b.company || ''), String(b.ym || ''))));
+    if (a === 'sinvMonth') return pj(Object.assign({ ok: true }, await sinv.siaInvMonth(env.DB, String(b.company || ''), String(b.ym || '')), { req: await sinv.req(env.DB, String(b.company || '')) }));
+    if (a === 'sinvPeriod') return pj(Object.assign({ ok: true }, await sinv.siaInvPeriod(env.DB, String(b.company || ''), String(b.from || ''), String(b.to || '')), { req: await sinv.req(env.DB, String(b.company || '')) }));
     if (a === 'sinvIssue') return pj({ ok: true, invoice: await sinv.siaInvIssue(env.DB, String(b.company || ''), String(b.ym || ''), b.parv, me.name) });
     if (a === 'sinvList') return pj(Object.assign({ ok: true }, await sinv.siaInvList(env.DB, { company: String(b.company || ''), parv: String(b.parv || '') }), { parv: await sinv.parvList(env.DB) }));
     if (a === 'sinvGet') return pj({ ok: true, invoice: await sinv.siaInvGet(env.DB, b.nr) });
