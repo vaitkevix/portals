@@ -94,7 +94,8 @@ export function parseCmd(t) {
 /* ---------- dati ---------- */
 async function cfgOf(db) { return Object.assign({}, DEF_CFG, (await kv(db, 'dl:cfg')) || {}); }
 async function objs(db) {
-  return all(db, `SELECT d.anorm, d.kods, d.vajag_uzk, d.vajag_set, d.aktivs, COALESCE(o.adrese, d.anorm) adrese, COALESCE(o.vaditajs, '') vaditajs
+  // Objekts izņemts no Mājas lietas (nav `objects`) → neaktīvs; rinda paliek vēsturei/adresei
+  return all(db, `SELECT d.anorm, d.kods, d.vajag_uzk, d.vajag_set, CASE WHEN o.anorm IS NULL THEN 0 ELSE d.aktivs END aktivs, COALESCE(o.adrese, d.anorm) adrese, COALESCE(o.vaditajs, '') vaditajs
     FROM dl_obj d LEFT JOIN objects o ON o.anorm = d.anorm ORDER BY COALESCE(o.adrese, d.anorm)`);
 }
 async function marksOn(db, d1, d2) { return all(db, "SELECT id, datums, vards, veids, laiks, avots, kas, anorm, amats, phone FROM dl_mark WHERE datums >= ? AND datums <= ? AND anorm != '' AND veids IN ('sak', 'beidz') ORDER BY datums, laiks, izveidots", d1, d2 || d1); }
