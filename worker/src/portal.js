@@ -15,6 +15,7 @@ import { dlHoursMonth, persMonth } from './exports.js';
 import { profit, rentCfgSave } from './profit.js';
 import { siaMonth, siaApprove, siaApprovals } from './siadarbs.js';
 import * as sinv from './siarekini.js';
+import { hzIzv, hzCfgSave } from './horizon.js';
 import { clientReqs, clientReqSet, setViewPin } from './view.js';
 import { majaAdmin } from './maja.js';
 import { week, move as weekMove } from './week.js';
@@ -298,6 +299,8 @@ export async function portal(request, env, ctx, hooks) {
     if (a === 'sinvGet') return pj({ ok: true, invoice: await sinv.siaInvGet(env.DB, b.nr) });
     if (a === 'sinvSet') return pj({ ok: true, invoice: await sinv.siaInvSet(env.DB, b, me.name) });
     if (a === 'sinvPrices') return pj({ ok: true, cenas: await sinv.prices(env.DB, String(b.company || '')) });
+    if (a === 'hzIzv') return pj(Object.assign({ ok: true }, await hzIzv(env.DB, String(b.ym || ''), String(b.company || ''))));   // Horizon: izvešanas rēķini
+    if (a === 'hzIzvCfg') return pj({ ok: true, cfg: await hzCfgSave(env.DB, b.cfg, me.name) });
     if (a === 'sinvPricesSave') return pj({ ok: true, cenas: await sinv.pricesSave(env.DB, String(b.company || ''), b.cenas, me.name) });
     if (a === 'reqGet') return pj({ ok: true, req: await sinv.req(env.DB, String(b.name || '')) });
     if (a === 'reqSave') return pj({ ok: true, req: await sinv.reqSave(env.DB, String(b.name || ''), b.req, me.name) });

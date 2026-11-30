@@ -1905,11 +1905,83 @@ function drawSinv() {
   const s = adminShell(`<p class="copy" style="text-align:left;margin:0 0 10px">Rēķini, ko darbu izpildītāji (SIA) izraksta pārvaldīšanas uzņēmumiem par mēnesi — katram pārvaldniekam atsevišķi, ar aktu. Izraksta izpildītājs savā «Mans mēnesis» pēc saskaņošanas (vai administrators: Uzņēmumi → izpildītājs → mēnesis).</p>
     <div class="stats3" style="margin:0 0 12px"><div class="sx dkx" style="background:#fdf0d5"><b style="font-size:26px">${eur(sum)}</b><small>neapmaksāts · ${open.length}</small></div><div class="sx dkx" style="background:#fde4e1"><b style="font-size:26px">${kave.length}</b><small>kavēti</small></div></div>
     <div class="afil" id="siF"><select id="siP" aria-label="Pārvaldnieks"><option value="">Visi pārvaldnieki</option>${(R.parv || []).map(p => `<option ${F.parv === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
-      <button class="btn ghost" id="siRq" style="width:auto;height:40px;padding:0 14px;font-size:13.5px">Pārvaldnieka rekvizīti</button><span class="n">${R.list.length} rēķini</span></div>
+      <button class="btn ghost" id="siRq" style="width:auto;height:44px;padding:0 14px;font-size:13.5px">Pārvaldnieka rekvizīti</button><button class="btn" id="siHz" style="width:auto;height:44px;padding:0 14px;font-size:13.5px">Horizon · izvešanas rēķini</button><span class="n">${R.list.length} rēķini</span></div>
     <div class="plist">${R.list.map(o => `<button class="prow" data-snr="${esc(o.nr)}"><div class="nm"><b>${esc(o.nr)} · ${esc(o.company)} → ${esc(o.parv)}</b><div class="chips"><span class="chip dkx" style="background:${stc[o.statuss] || '#f1f4f2'}">${esc(o.statuss)}</span>${o.kave ? `<span class="chip" style="background:#fde4e1;color:#b42318">kavē ${o.kave} d.</span>` : ''}<span class="chip">${eur(o.ar_pvn)}</span><span class="chip">par ${esc(o.ym.slice(0, 7))}</span><span class="chip">līdz ${esc(lv(o.termins))}</span></div></div>${CHEV}</button>`).join('') || empty()}</div>`, null);
   $('siP').onchange = (e) => { A.sinvF = Object.assign({}, F, { parv: e.target.value }); drawSinv(); };
+  $('siHz').onclick = () => hzSheet();
   $('siRq').onclick = () => { const p = $('siP').value; if (!p) return toast('Vispirms izvēlieties pārvaldnieku', 'err'); reqSheet(p, true, () => drawAdmin()); };
   s.querySelector('.plist').onclick = (e) => { const r = e.target.closest('[data-snr]'); if (!r) return; const o = R.list.find(x => x.nr === r.dataset.snr); if (o) editSinv(o); };
+}
+/* ---------- Horizon: izvešanas rēķini — Excel ar tiem pašiem laukiem kā Horizon «Izejošais rēķins» ---------- */
+const HZK = { bags: 'Lapas', branches: 'Zari', bio: 'Bio', bulky: 'Lielgabarīts' };
+const hzPrevYm = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const hzDmy = (iso) => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '';
+const hzR2 = (x) => Math.round((+x || 0) * 100) / 100;
+function hzLines(R) {   // dokumenti → Horizon rindas (viena rinda = viena izvešanas reize)
+  const C = R.cfg, [y, m] = R.ym.split('-').map(Number), d0 = R.ym + '-01', d1 = R.ym + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0');
+  const today = new Date(), td = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  const tm = new Date(today.getTime() + (+C.dienas || 0) * 864e5), term = tm.getFullYear() + '-' + String(tm.getMonth() + 1).padStart(2, '0') + '-' + String(tm.getDate()).padStart(2, '0');
+  const per = String(m).padStart(2, '0') + '.' + y, out = [];
+  R.docs.forEach((D, di) => D.rows.forEach((r, i) => {
+    const a = C.art[r.kind] || C.art.bags, gala = hzR2(r.cena * (1 + (r.koef || 0) / 100)), sum = hzR2(r.m3 * gala);
+    out.push({ doc: di + 1, datums: td, veidlapa: C.veidlapa, valuta: C.valuta, kods: C.kodi[D.parv] || '', klients: D.parv, darijums: C.darijums, termins: term,
+      pamat: D.adrese + ' - ' + C.pamat + ' par ' + per, iestade: C.iestade, projekts: C.projekts, izpild: D.sia, npk: i + 1, akods: a[0], anos: a[1], mervien: C.mervien,
+      daudz: r.m3, cena: r.cena, atlaide: r.koef ? -r.koef : 0, gala, pvn: +C.pvn, summa: sum, rDat: d1, lidz: d1, no: d0, ptips: C.periodTips, piez: D.adrese + ' (' + hzDmy(r.datums) + ')' + (r.koefT ? ' ' + r.koefT : '') }); }));
+  return out;
+}
+async function hzExcel(R) {
+  const L = hzLines(R); if (!L.length) return toast('Šajā mēnesī izvešanu nav', 'err');
+  await exceljs(); const wb = new ExcelJS.Workbook(); wb.creator = 'SH portāls';
+  const ws = wb.addWorksheet('Rēķinu rindas', { views: [{ state: 'frozen', ySplit: 1 }] });
+  const COL = [['Rēķins Nr. failā', 'doc', 8], ['Datums', 'datums', 11, 'd'], ['Numurs', '', 10], ['Veidlapa', 'veidlapa', 13], ['Valūta', 'valuta', 7], ['Klienta kods', 'kods', 10], ['Klients', 'klients', 24],
+    ['Darījums', 'darijums', 9], ['Apmaksas termiņš', 'termins', 12, 'd'], ['Pamatojums', 'pamat', 60], ['Iestāde', 'iestade', 9], ['Projekts', 'projekts', 9], ['NPK', 'npk', 5], ['Kods', 'akods', 8], ['Nosaukums', 'anos', 26],
+    ['Mērvienība', 'mervien', 8], ['Daudzums', 'daudz', 9, '0.00'], ['Cena', 'cena', 9, '0.00'], ['Atlaide %', 'atlaide', 9, '0.00'], ['Gala cena', 'gala', 9, '0.00'], ['PVN%', 'pvn', 6], ['Summa', 'summa', 10, '0.00'],
+    ['Rindas datums', 'rDat', 11, 'd'], ['Datums līdz', 'lidz', 11, 'd'], ['Datums no', 'no', 11, 'd'], ['Periodu tips', 'ptips', 13], ['Piezīmes', 'piez', 40], ['Izpildītājs', 'izpild', 18]];
+  ws.columns = COL.map(c => ({ header: c[0], key: c[0], width: c[2] }));
+  ws.getRow(1).font = { bold: true }; ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7EFEA' } };
+  L.forEach(x => ws.addRow(COL.map(c => c[1] ? (c[3] === 'd' ? hzDmy(x[c[1]]) : x[c[1]]) : '')));
+  COL.forEach((c, i) => { if (c[3] && c[3] !== 'd') ws.getColumn(i + 1).numFmt = c[3]; });
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COL.length } };
+  const w2 = wb.addWorksheet('Rēķini'); w2.columns = [['Nr. failā', 8], ['Klienta kods', 10], ['Klients', 24], ['Adrese', 34], ['Izpildītājs', 18], ['Reizes', 7], ['m³', 8], ['Bez PVN', 10], ['PVN', 9], ['Kopā', 10]].map(([h, w]) => ({ header: h, key: h, width: w }));
+  w2.getRow(1).font = { bold: true };
+  R.docs.forEach((D, di) => { const r = L.filter(x => x.doc === di + 1), b = hzR2(r.reduce((a, x) => a + x.summa, 0)), v = hzR2(b * (+R.cfg.pvn || 0) / 100);
+    w2.addRow([di + 1, R.cfg.kodi[D.parv] || '', D.parv, D.adrese, D.sia, r.length, hzR2(r.reduce((a, x) => a + x.daudz, 0)), b, v, hzR2(b + v)]); });
+  [7, 8, 9, 10].forEach(i => w2.getColumn(i).numFmt = '0.00');
+  const buf = await wb.xlsx.writeBuffer(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = 'Horizon izvesana ' + R.ym + (R.company ? ' ' + R.company : '') + '.xlsx'; document.body.appendChild(a); a.click(); a.remove(); toast('Fails lejupielādēts · ' + R.docs.length + ' rēķini', 'ok');
+}
+async function hzSheet() {
+  const H = A.HZ || (A.HZ = { ym: hzPrevYm(), company: '' });
+  const s = sheet(`<div class="hd"><button class="x bk" id="hzBack" aria-label="Atpakaļ" style="font-size:18px">‹</button><h3>Horizon · izvešanas rēķini</h3>${X}</div><div class="skel"></div>`);
+  $('hzBack').onclick = () => { sheet(''); drawAdmin(); };
+  let R; try { R = await api('hzIzv', { ym: H.ym, company: H.company }); } catch (e) { return toast(netMsg(e), 'err'); }
+  const L = hzLines(R), sumB = hzR2(L.reduce((a, x) => a + x.summa, 0)), m3 = hzR2(L.reduce((a, x) => a + x.daudz, 0));
+  const noCode = [...new Set(R.docs.map(D => D.parv).filter(p => p && !R.cfg.kodi[p]))], noPrice = [...new Set(R.docs.filter(D => D.rows.some(r => !r.cena)).map(D => D.sia))], noParv = R.docs.filter(D => !D.parv).length;
+  const warn = [noParv ? noParv + ' adresēm nav pārvaldnieka (Mājas lieta → Objekts → Pārvaldnieks) — klients būs tukšs' : '', noCode.length ? 'Nav Horizon koda: ' + noCode.join(', ') + ' — ierakstiet iestatījumos' : '', noPrice.length ? 'Kādam veidam nav cenas — ierakstiet «Kodi un iestatījumi»' : ''].filter(Boolean);
+  s.innerHTML = `<div class="hd"><button class="x bk" id="hzBack" aria-label="Atpakaļ" style="font-size:18px">‹</button><h3>Horizon · izvešanas rēķini</h3>${X}</div>
+    <p class="copy" style="text-align:left;margin:0 0 10px">Viens rēķins katrai adresei, katra izvešana — sava rinda (m³), tāpat kā Horizon «Izejošais rēķins». Numuru piešķir Horizon. Failā ir visi lauki: klienta kods, darījums, termiņš, pamatojums, kods, nosaukums, daudzums, cena, PVN, periods, piezīmes.</p>
+    <div class="afil"><input type="month" id="hzYm" value="${esc(H.ym)}" style="height:44px;border:0;border-radius:999px;background:var(--surface-2);padding:0 14px;font:inherit;font-weight:700">
+      <select id="hzSia" aria-label="Izpildītājs" style="height:44px"><option value="">Visi izpildītāji</option>${R.sias.map(n => `<option ${H.company === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+    <div class="stats3" style="margin:0 0 12px"><div class="sx dkx" style="background:#d6e8e1"><b style="font-size:26px">${R.docs.length}</b><small>rēķini · ${L.length} rindas</small></div><div class="sx dkx" style="background:#fdf0d5"><b style="font-size:26px">${m3}</b><small>m³</small></div><div class="sx dkx" style="background:#e7eefa"><b style="font-size:26px">${eur(sumB)}</b><small>bez PVN</small></div></div>
+    ${warn.map(w => `<p class="hint" style="color:#b42318;font-weight:700;margin:0 0 6px">${esc(w)}</p>`).join('')}
+    <div class="acts" style="grid-template-columns:1fr 1fr;margin:8px 0 14px"><button class="btn ghost" id="hzCfgB" type="button">Kodi un iestatījumi</button><button class="btn" id="hzDl" type="button">Lejupielādēt Excel</button></div>
+    <div class="plist">${R.docs.map(D => { const ds = hzR2(D.rows.reduce((a, r) => a + hzR2(r.m3 * hzR2(r.cena * (1 + (r.koef || 0) / 100))), 0)); return `<div class="prow" style="cursor:default"><div class="nm"><b>${esc(D.adrese)}</b><div class="chips"><span class="chip">${esc(D.parv || 'nav pārvaldnieka')}${R.cfg.kodi[D.parv] ? ' · ' + esc(R.cfg.kodi[D.parv]) : ''}</span><span class="chip">${D.rows.length} reizes · ${hzR2(D.rows.reduce((a, x) => a + x.m3, 0))} m³</span><span class="chip">${eur(ds)}</span>${R.sias.length > 1 && !H.company ? `<span class="chip">${esc(D.sia)}</span>` : ''}</div></div></div>`; }).join('') || '<p class="copy">Šajā mēnesī izpildītu izvešanu nav.</p>'}</div>`;
+  $('hzBack').onclick = () => { sheet(''); drawAdmin(); };
+  $('hzYm').onchange = (e) => { if (e.target.value) { H.ym = e.target.value; hzSheet(); } };
+  $('hzSia').onchange = (e) => { H.company = e.target.value; hzSheet(); };
+  $('hzDl').onclick = () => hzExcel(R).catch(e => toast(netMsg(e), 'err'));
+  $('hzCfgB').onclick = () => hzCfgSheet(R);
+}
+function hzCfgSheet(R) {
+  const C = R.cfg, P = [...new Set(R.parvs.concat(Object.keys(C.kodi)).concat(R.docs.map(D => D.parv)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'lv'));
+  const s = subSheet('Horizon iestatījumi', `<div class="dsec"><h4>Klientu kodi Horizon (pārvaldīšanas SIA)</h4>${P.map((p, i) => fld('hzK' + i, esc(p), C.kodi[p] || '', 'piem. D16')).join('') || '<p class="hint">Nav pārvaldnieku — pievienojiet Uzņēmumos ar veidu «Darba devējs».</p>'}</div>
+    <div class="dsec"><h4>Pakalpojumi: kods, nosaukums, cena bez PVN</h4>${Object.keys(HZK).map(k => `<div class="klr" style="grid-template-columns:.6fr 1.4fr .6fr"><label><small>${HZK[k]} — kods</small><input id="hzA${k}0" value="${esc(C.art[k][0])}"></label><label><small>Nosaukums</small><input id="hzA${k}1" value="${esc(C.art[k][1])}"></label><label><small>Cena €/m³</small><input id="hzC${k}" inputmode="decimal" value="${esc(String(C.cenas[k] ?? ''))}"></label></div>`).join('')}</div>
+    <div class="dsec"><h4>Rēķina lauki</h4>${fld('hzDar', 'Darījums', C.darijums)}${fld('hzIes', 'Iestāde', C.iestade)}${fld('hzPrj', 'Projekts', C.projekts)}${fld('hzPer', 'Periodu tips', C.periodTips)}${fld('hzVl', 'Veidlapa', C.veidlapa)}${fld('hzMv', 'Mērvienība', C.mervien)}${fld('hzPvn', 'PVN %', String(C.pvn), '', 'number')}${fld('hzDn', 'Apmaksas termiņš (dienas)', String(C.dienas), '', 'number')}${fld('hzPm', 'Pamatojums (pēc adreses)', C.pamat)}<p class="hint">Pamatojums būs: «adrese - ${esc(C.pamat)} par MM.GGGG». Datums — izpildes datums (veciem ierakstiem pieteikuma datums).</p></div>`,
+    () => { const kodi = {}; P.forEach((p, i) => { const v = $('hzK' + i).value.trim(); if (v) kodi[p] = v; }); const art = {}, cenas = {}; Object.keys(HZK).forEach(k => { art[k] = [$('hzA' + k + '0').value.trim(), $('hzA' + k + '1').value.trim()]; cenas[k] = $('hzC' + k).value; });
+      api('hzIzvCfg', { cfg: { kodi, art, cenas, darijums: $('hzDar').value, iestade: $('hzIes').value, projekts: $('hzPrj').value, periodTips: $('hzPer').value, veidlapa: $('hzVl').value, valuta: C.valuta, mervien: $('hzMv').value, pvn: $('hzPvn').value, dienas: $('hzDn').value, pamat: $('hzPm').value } })
+        .then(() => { toast('Saglabāts', 'ok'); hzSheet(); }).catch(e => toast(netMsg(e), 'err')); }, null);
+  $('sBack').onclick = () => hzSheet();
+  return s;
 }
 function editSinv(o) {
   subSheet('Rēķins ' + o.nr, `<p class="copy" style="text-align:left;margin:0 0 10px">${esc(o.company)} → ${esc(o.parv)} · par ${esc(o.ym.slice(0, 7))} · ${eur(o.ar_pvn)} ar PVN</p>

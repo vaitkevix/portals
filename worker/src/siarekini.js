@@ -34,7 +34,7 @@ export async function pricesSave(db, company, b, who) {
   await db.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind('siaCen:' + company, JSON.stringify(o)).run(); return o;
 }
 /** adrese → pārvaldīšanas SIA (Mājas lieta). Apvienotā objekta mājas arī. Neviennozīmīgs → '' */
-async function parvOf(db) {
+export async function parvOf(db) {
   const O = await all(db, "SELECT o.adrese, COALESCE(i.parv, '') parv FROM objects o LEFT JOIN obj_info i ON i.anorm = o.anorm");
   const m = {}, put = (k, p) => { if (!k) return; if (!(k in m)) m[k] = p; else if (m[k] !== p) m[k] = ''; };
   O.forEach(o => { put(akey(o.adrese), o.parv); });
