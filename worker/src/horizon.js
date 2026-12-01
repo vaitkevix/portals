@@ -41,11 +41,12 @@ export async function hzIzv(db, ym, company) {
     const d = dmyIso(t.izpildits) || dmyIso(t.datums); if (!d || d.slice(0, 7) !== ym) continue;   // veciem ierakstiem izpildes datuma nav
     const sia = String(t.sia || '').split(' · ')[0].trim(); if (company && sia !== company) continue;
     const adr = String(t.adrese || '').trim(), parv = pv(adr); if (!parv) nav.add(adr);
-    const k = sia + '|' + parv + '|' + adr, D = docs[k] || (docs[k] = { sia, parv, adrese: adr, rows: [] });
-    const kind = kindOf(t.maisi); D.rows.push({ datums: d, kind, m3: Math.round(num(t.m3) * 100) / 100, koef: pct(t.koef), koefT: T(t.koef, 60), cena: +C.cenas[kind] || 0 });   // SH Cleaning cena pārvaldniekam (Horizon iestatījumi), ne izvedēja cena
+    const k = parv + '|' + adr, D = docs[k] || (docs[k] = { sia, parv, adrese: adr, rows: [] });   // viens rēķins objektam (arī ja izveda vairāki izpildītāji)
+    if (D.sia.split(', ').indexOf(sia) === -1) D.sia += ', ' + sia;
+    const kind = kindOf(t.maisi); D.rows.push({ datums: d, kind, sia, m3: Math.round(num(t.m3) * 100) / 100, koef: pct(t.koef), koefT: T(t.koef, 60), cena: +C.cenas[kind] || 0 });   // SH Cleaning cena pārvaldniekam (Horizon iestatījumi), ne izvedēja cena
   }
-  const list = Object.values(docs).sort((a, b) => (a.sia + a.parv + a.adrese).localeCompare(b.sia + b.parv + b.adrese, 'lv'));
-  list.forEach(D => D.rows.sort((a, b) => a.datums.localeCompare(b.datums)));
+  const list = Object.values(docs).sort((a, b) => (a.parv + a.adrese).localeCompare(b.parv + b.adrese, 'lv')), KO = { bags: 0, branches: 1, bio: 2, bulky: 3 };
+  list.forEach(D => D.rows.sort((a, b) => (KO[a.kind] - KO[b.kind]) || a.datums.localeCompare(b.datums)));   // apakšgrupas pēc pakalpojuma, tajās pēc datuma
   const sias = (await all(db, "SELECT name, kinds FROM companies WHERE active = 1").catch(() => [])).filter(c => String(c.kinds).split(',').indexOf('izvedejs') !== -1).map(c => c.name);
   const parvs = (await all(db, "SELECT name, kinds FROM companies").catch(() => [])).filter(c => String(c.kinds).split(',').indexOf('darba_devejs') !== -1).map(c => c.name);
   return { ym, company: company || '', docs: list, nav: [...nav], sias, parvs, cfg: C };
