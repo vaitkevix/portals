@@ -37,18 +37,36 @@ const num = (v) => { const n = +String(v == null ? '' : v).replace(/\s/g, '').re
 const SYS = 'Tu nolasi ūdens, siltuma un elektrības skaitītājus no telefona bildēm. Atbildi TIKAI ar JSON, bez paskaidrojumiem. ' +
   'Nekad neizdomā ciparus: ja cipars nav skaidri salasāms, liec "?" tā vietā un samazini confidence.';
 const PROMPT = 'Bildē (iespējams) ir skaitītājs. Nolasi:\n' +
-  '1) Sērijas numuru — parasti uz korpusa vai ciparnīcas pie «Nr.», «No», «S/N», zem svītrkoda vai uz plombas. Ja ir vairāki numuri, ņem garāko ražotāja sērijas nr. (nevis DN, Q3, gadu vai standartu). Saglabā defises un atstarpes kā redzams.\n' +
-  '2) Rādījumu. Ūdens skaitītājam: melnie/baltie cipari ritenīšos = veseli m³, sarkanie ritenīši vai sarkanās rādītāju ciparnīcas = decimāldaļa (×0,1; ×0,01; ×0,001). Ja ritenītis ir starp diviem cipariem, ņem mazāko. Siltummēram (LCD): galvenais enerģijas rādījums (MWh, kWh vai GJ) ar redzamo komatu. Elektrībai: kWh (ja vairāki tarifi — T1+T2 kopā vai galvenais «1.8.0»).\n' +
-  '3) Veidu: "cold" (aukstais ūdens, bieži zils), "hot" (karstais ūdens, bieži sarkans), "heat" (siltummērs), "el" (elektrība), "unknown".\n\n' +
-  'Atgriez JSON: {"meter":true|false,"kind":"cold|hot|heat|el|unknown","serial":"... vai null","reading":"cipari ar punktu kā decimālatdalītāju, piem. 00123.456, vai null","unit":"m3|kWh|MWh|GJ|null","confidence":0-100,"note":"īsi latviski, ja kaut kas traucē (atspīdums, nefokusā, nav redzams), citādi tukšs"}';
+  '1) Sērijas numuru (serial). Ūdens skaitītājiem tas parasti ir 7–10 ciparu numurs tieši pie svītrkoda (virs vai zem tā) vai pie «Nr.», «No», «S/N». ' +
+  'NAV sērijas numurs: tipa apstiprinājuma kods (piem. «SK 09-MI001-SMU007», «MI001», «PL…», «DE-…»), «M16»/«M21» (metroloģijas gads), CE zīme un tai blakus 4 cipari (paziņotā iestāde, piem. 1781), Q3/Q1/DN/R/H/V/ΔP/T vērtības, ražošanas gads, modeļa nosaukums (piem. JS2,5-03). ' +
+  'Ja pie svītrkoda ir cipari — tie ir sērijas nr. Atgriez tikai to, kas redzams, bez atstarpēm ap defisēm.\n' +
+  '2) Rādījumu (reading). Ūdens skaitītājam: melnie/baltie cipari ritenīšos = veseli m³, sarkanie ritenīši = decimāldaļa (parasti 3 sarkanie = 0,001 m³). ' +
+  'Nolasi VISUS ritenīšus pēc kārtas no kreisās (arī sākuma nulles). Ja ritenītis ir starp diviem cipariem, ņem mazāko (izņemot pāreju 9→0 — tad 9). Sarkano rādītāju ciparnīcas (×0,0001) neņem. ' +
+  'Piemērs: ritenīši 0 0 5 7 3 | sarkanie 6 9 5/6 → "00573.695". Siltummēram (LCD): galvenais enerģijas rādījums (MWh, kWh vai GJ) ar redzamo komatu. Elektrībai: kWh (ja vairāki tarifi — galvenais «1.8.0» vai kopējais).\n' +
+  '3) Veidu: "cold" (aukstais ūdens, bieži zils korpuss/zila iezīme), "hot" (karstais ūdens, sarkans), "heat" (siltummērs), "el" (elektrība), "unknown". Ja ūdens, bet krāsa nav skaidra — "cold".\n\n' +
+  'Atgriez JSON: {"meter":true|false,"kind":"cold|hot|heat|el|unknown","serial":"... vai null","reading":"cipari ar punktu kā decimālatdalītāju, piem. 00573.695, vai null","unit":"m3|kWh|MWh|GJ|null","confidence":0-100,"note":"īsi latviski, ja kaut kas traucē (atspīdums, nefokusā, nav redzams), citādi tukšs"}';
 
-async function aiRead(env, b) {
+/* žurnāls diagnostikai: kv skait:ailog (pēdējie 40) + bilde R2 skaitai/<laiks>.jpg */
+async function aiLog(env, me, img, res, err, ms) {
+  try {
+    const t = nowStr(), key = 'skaitai/' + Date.now() + '.jpg', m = /^data:image\/\w+;base64,(.+)$/s.exec(img);
+    if (m && env.FOTO) await env.FOTO.put(key, Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)), { httpMetadata: { contentType: 'image/jpeg' } });
+    const r = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind('skait:ailog').first();
+    let L = []; try { L = JSON.parse((r && r.v) || '[]'); } catch (e) {}
+    L.unshift({ t, kas: me && me.name, kb: Math.round(img.length * 0.75 / 1024), ms, key, err: err || undefined, res: res || undefined });
+    await env.DB.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind('skait:ailog', JSON.stringify(L.slice(0, 40))).run();
+  } catch (e) {}
+}
+
+async function aiRead(env, b, me) {
   const img = String(b.img || '');
   if (img.length > 5e6) throw new Error('Bilde par lielu');
   await aiLimit(env.DB, 'skait', DAILY);
-  const t0 = Date.now();
-  const raw = await aiContent(env, [imgPart(img), { type: 'text', text: PROMPT }], 600, SYS, env.SKAIT_MODEL || 'claude-sonnet-5-5');
+  const t0 = Date.now(); let raw;
+  try { raw = await aiContent(env, [imgPart(img), { type: 'text', text: PROMPT }], 800, SYS, env.SKAIT_MODEL || 'claude-sonnet-5-5'); }
+  catch (e) { await aiLog(env, me, img, null, String(e.message || e), Date.now() - t0); throw e; }
   const j = aiJson(raw) || {};
+  await aiLog(env, me, img, String(raw).slice(0, 400), null, Date.now() - t0);
   return {
     meter: !!j.meter, kind: ['cold', 'hot', 'heat', 'el'].indexOf(j.kind) !== -1 ? j.kind : '',
     serial: j.serial ? String(j.serial).replace(/[^\w\s\-\/?]/g, '').trim().slice(0, 40) : '',
@@ -147,7 +165,7 @@ export async function skaitApi(request, env, url) {
     if (!me || me.company || !(p.skait || adm)) return out({ ok: false, code: 'login', error: 'Ienāciet portālā vaitkevix.cloud/sh (skaitītājus pagaidām var tikai admins)' });
     let b = {}; try { b = JSON.parse(await request.text() || '{}'); } catch (e) {}
     const db = env.DB, a = b.action;
-    if (a === 'read') return out(Object.assign({ ok: true }, await aiRead(env, b)));
+    if (a === 'read') return out(Object.assign({ ok: true }, await aiRead(env, b, me)));
     if (a === 'boot') return out(Object.assign({ ok: true, me: { name: me.name, admin: adm } }, await boot(db)));
     if (a === 'obj') return out(Object.assign({ ok: true }, await objData(db, str(b.anorm, 200))));
     if (a === 'save') return out(await save(env, me, b));
