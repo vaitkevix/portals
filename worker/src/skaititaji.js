@@ -66,7 +66,7 @@ async function aiRead(env, b, me) {
   const kvm = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind('skait:model').first();
   const model = (kvm && /^claude-[\w-]+$/.test(kvm.v) && kvm.v) || env.SKAIT_MODEL || 'claude-sonnet-5-5';
   const t0 = Date.now(); let raw;
-  try { raw = await aiContent(env, [imgPart(img), { type: 'text', text: PROMPT }], 800, SYS, model); }
+  try { raw = await Promise.race([aiContent(env, [imgPart(img), { type: 'text', text: PROMPT }], 800, SYS, model), new Promise((_, no) => setTimeout(() => no(new Error('AI neatbildēja 30 s laikā (' + model + ')')), 30000))]); }
   catch (e) { await aiLog(env, me, img, null, String(e.message || e), Date.now() - t0, model); throw e; }
   const j = aiJson(raw) || {};
   await aiLog(env, me, img, String(raw).slice(0, 400), null, Date.now() - t0, model);
