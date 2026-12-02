@@ -42,10 +42,12 @@ const PROMPT = 'Bildē (iespējams) ir skaitītājs. Nolasi:\n' +
   'Ja pie svītrkoda ir cipari — tie ir sērijas nr. Atgriez tikai to, kas redzams, bez atstarpēm ap defisēm.\n' +
   '2) Rādījumu (reading). Ūdens skaitītājam: melnie/baltie cipari ritenīšos = veseli m³, sarkanie ritenīši = decimāldaļa (parasti 3 sarkanie = 0,001 m³). ' +
   'Nolasi VISUS ritenīšus pēc kārtas no kreisās (arī sākuma nulles). Ja ritenītis ir starp diviem cipariem, ņem mazāko (izņemot pāreju 9→0 — tad 9). Sarkano rādītāju ciparnīcas (×0,0001) neņem. ' +
-  'Piemērs: ritenīši 0 0 5 7 3 | sarkanie 6 9 5/6 → "00573.695". Siltummēram (LCD): galvenais enerģijas rādījums (MWh, kWh vai GJ) ar redzamo komatu. Elektrībai: kWh (ja vairāki tarifi — galvenais «1.8.0» vai kopējais).\n' +
+  'Piemērs (izdomāts): melnie 0 0 1 2 8 | sarkanie 3 0 4/5 → "00128.304". Katru ritenīti lasi atsevišķi — neizdomā ciparus pēc citiem skaitītājiem. Ritenītis ar slīpu svītru «/» parasti ir 7 vai 1 pārejā. ' +
+  'Uzlīme virs ciparnīcas kā «A-SK/07», «S-SK/05» NAV sērijas nr. (A = aukstais, S = siltais/karstais ūdens). Vāciņa krāsa: zils = cold, sarkans = hot. ' +
+  'Siltummēram (LCD): galvenais enerģijas rādījums (MWh, kWh vai GJ) ar redzamo komatu. Elektrībai: kWh (ja vairāki tarifi — galvenais «1.8.0» vai kopējais).\n' +
   '3) Veidu: "cold" (aukstais ūdens, bieži zils korpuss/zila iezīme), "hot" (karstais ūdens, sarkans), "heat" (siltummērs), "el" (elektrība), "unknown". Ja ūdens, bet krāsa nav skaidra — "cold".\n' +
   '4) Ražotāju (brand), kas uzrakstīts uz skaitītāja (piem. Qundis, Sensus, Zenner, Apator, Diehl, Itron, Kamstrup), vai null.\n\n' +
-  'Atgriez JSON: {"meter":true|false,"kind":"cold|hot|heat|el|unknown","brand":"… vai null","serial":"... vai null","reading":"cipari ar punktu kā decimālatdalītāju, piem. 00573.695, vai null","unit":"m3|kWh|MWh|GJ|null","confidence":0-100,"note":"īsi latviski, ja kaut kas traucē (atspīdums, nefokusā, nav redzams), citādi tukšs"}';
+  'Atgriez JSON: {"meter":true|false,"kind":"cold|hot|heat|el|unknown","brand":"… vai null","serial":"... vai null","reading":"cipari ar punktu kā decimālatdalītāju, piem. 00128.304, vai null","unit":"m3|kWh|MWh|GJ|null","confidence":0-100,"note":"īsi latviski, ja kaut kas traucē (atspīdums, nefokusā, nav redzams), citādi tukšs"}';
 
 /* ---------- paraugi (mācīšanās): apstiprināti nolasījumi, ko rāda AI kā piemēru ----------
    kv skait:refs = [{id, img (R2 id), brand, kind, serial, reading, sbox, rbox, fix, t, kas}] — viens katram ražotājam+veidam, ne vairāk par REF_MAX */
@@ -60,8 +62,8 @@ async function refAdd(env, me, b) {
   if (!/^data:image\/jpeg;base64,/.test(img) || img.length > 6e5) throw new Error('Nav parauga bildes');
   if (nrk(serial).length < 5 || !/^\d+(\.\d+)?$/.test(reading) || !kind) return { ok: true, skip: 'nepilns' };
   const L = await refsGet(env.DB), key = bkey(brand) + '|' + kind, i = L.findIndex(x => bkey(x.brand) + '|' + x.kind === key);
-  // tā paša tipa paraugs jau ir svaigs (< 3 d.) — aizstāj tikai ar cilvēka labotu
-  if (i !== -1 && !fix && Date.now() - (L[i].ts || 0) < 3 * 864e5) return { ok: true, skip: 'ir' };
+  // tā paša tipa paraugs jau ir svaigs (< 3 d.) vai cilvēka apstiprināts — aizstāj tikai ar cilvēka labotu
+  if (i !== -1 && !fix && (L[i].fix || Date.now() - (L[i].ts || 0) < 3 * 864e5)) return { ok: true, skip: 'ir' };   // cilvēka apstiprinātu neaizstāj ar automātisku
   const id = await foto.put(env, img, { adrese: 'Skaitītāju AI paraugs', datums: today() });
   if (!id) throw new Error('Bildi nevar saglabāt');
   const r = { id: uid(), img: id, brand, kind, serial, reading, sbox: boxOk(b.sbox), rbox: boxOk(b.rbox), fix, t: nowStr(), ts: Date.now(), kas: me.name };
@@ -168,11 +170,12 @@ async function aiRead(env, b, me) {
 /* ---------- tiešā skenēšana: lēti Haiku kadri ik ~1,5 s, ar vietu, kur bildē ir nr. un rādījums ---------- */
 const LIVE_DAILY = 6000;   // kadri dienā visiem kopā (~0,02 c katrs)
 const LIVE_PROMPT = 'Telefona kameras kadrs. Ja tajā ir ūdens/siltuma/elektrības skaitītājs, nolasi:\n' +
-  '- serial: sērijas nr. (parasti 7–10 cipari pie svītrkoda vai «Nr.»; NAV tipa kods kā «SK 09-MI001-SMU007», M16, CE 1781, Q3, gads, modelis);\n' +
+  '- serial: sērijas nr. (parasti 7–10 cipari pie svītrkoda vai «Nr.»; NAV tipa kods kā «SK 09-MI001-SMU007», «CH-MI001-07004», M16/M23, CE 1259, Q3, gads, modelis, uzlīme «A-SK/07»);\n' +
+  '- kind: zils vāciņš vai uzlīme «A-…» = cold, sarkans vāciņš vai «S-…» = hot;\n' +
   '- reading: rādījums no ritenīšiem (melnie = veseli m³, sarkanie = decimāldaļa; visi ritenīši pēc kārtas; starp cipariem — mazākais; neskaidru ciparu aizstāj ar «?»); siltumam/elektrībai — galvenais LCD rādījums;\n' +
   '- brand: ražotājs, kas uzrakstīts uz skaitītāja (Qundis, Sensus, Zenner, Apator…), vai null;\n' +
   '- serial_box un reading_box: taisnstūris [x0,y0,x1,y1] skalā 0–1000 attiecībā pret bildes platumu un augstumu, vai null.\n' +
-  'Atgriez TIKAI JSON: {"meter":true|false,"kind":"cold|hot|heat|el|unknown","brand":"…|null","serial":"…|null","reading":"00573.695|null","serial_box":[..]|null,"reading_box":[..]|null}';
+  'Atgriez TIKAI JSON: {"meter":true|false,"kind":"cold|hot|heat|el|unknown","brand":"…|null","serial":"…|null","reading":"NNNNN.NNN|null","serial_box":[..]|null,"reading_box":[..]|null}';
 async function liveRead(env, b) {
   const img = String(b.img || '');
   if (img.length > 1.5e6) throw new Error('Kadrs par lielu');
