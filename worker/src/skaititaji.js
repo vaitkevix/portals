@@ -93,7 +93,9 @@ async function aiRead(env, b, me) {
   try {
     if (mode === 'mix') {
       const h = await aiCall(env, img, CHEAP); steps.push({ m: CHEAP, ms: Date.now() - t0, res: h.raw.slice(0, 300) });
-      const k = nrk(h.j.serial), hits = k.length >= 5 ? [...known].filter(x => near(nrk(x), k)) : [];
+      const k = nrk(h.j.serial); let hits = k.length >= 5 ? [...known].filter(x => near(nrk(x), k)) : [];
+      // telefons pats (OCR) jau atpazina reģistrā esošu nr. — ja Haiku nr. nesalasīja vai salasīja līdzīgi, ticam telefonam
+      const seen = str(b.seen, 40); if (seen && known.has(seen) && (!k || near(nrk(seen), k))) hits = [seen];
       const okRead = /^\d+(\.\d+)?$/.test(String(h.j.reading == null ? '' : h.j.reading).replace(',', '.'));
       if (h.j.meter && hits.length === 1 && okRead) { j = h.j; used = CHEAP; fixedSn = hits[0]; }
       else {
@@ -109,6 +111,31 @@ async function aiRead(env, b, me) {
     reading: j.reading != null ? String(j.reading).replace(',', '.').replace(/[^\d.?]/g, '').slice(0, 20) : '',
     unit: String(j.unit || '').slice(0, 6), conf: Math.max(0, Math.min(100, Math.round(+j.confidence || 0))), note: String(j.note || '').slice(0, 200), ms: Date.now() - t0, model: used
   };
+}
+
+/* ---------- tiešā skenēšana: lēti Haiku kadri ik ~1,5 s, ar vietu, kur bildē ir nr. un rādījums ---------- */
+const LIVE_DAILY = 6000;   // kadri dienā visiem kopā (~0,02 c katrs)
+const LIVE_PROMPT = 'Telefona kameras kadrs. Ja tajā ir ūdens/siltuma/elektrības skaitītājs, nolasi:\n' +
+  '- serial: sērijas nr. (parasti 7–10 cipari pie svītrkoda vai «Nr.»; NAV tipa kods kā «SK 09-MI001-SMU007», M16, CE 1781, Q3, gads, modelis);\n' +
+  '- reading: rādījums no ritenīšiem (melnie = veseli m³, sarkanie = decimāldaļa; visi ritenīši pēc kārtas; starp cipariem — mazākais; neskaidru ciparu aizstāj ar «?»); siltumam/elektrībai — galvenais LCD rādījums;\n' +
+  '- serial_box un reading_box: taisnstūris [x0,y0,x1,y1] skalā 0–1000 attiecībā pret bildes platumu un augstumu, vai null.\n' +
+  'Atgriez TIKAI JSON: {"meter":true|false,"kind":"cold|hot|heat|el|unknown","serial":"…|null","reading":"00573.695|null","serial_box":[..]|null,"reading_box":[..]|null}';
+async function liveRead(env, b) {
+  const img = String(b.img || '');
+  if (img.length > 1.5e6) throw new Error('Kadrs par lielu');
+  await aiLimit(env.DB, 'skaitlive', LIVE_DAILY);
+  const known = new Set((Array.isArray(b.sns) ? b.sns.slice(0, 500) : []).map(x => String(x || '').slice(0, 40)).filter(x => nrk(x).length >= 5));
+  if (b.anorm) (await all(env.DB, 'SELECT nr FROM skait_meter WHERE anorm = ? AND aktivs = 1', str(b.anorm, 200))).forEach(x => known.add(x.nr));
+  const t0 = Date.now();
+  const raw = await Promise.race([aiContent(env, [imgPart(img), { type: 'text', text: LIVE_PROMPT }], 300, SYS, 'claude-haiku-5-5'),
+    new Promise((_, no) => setTimeout(() => no(new Error('AI neatbildēja')), 15000))]);
+  const j = aiJson(raw) || {};
+  const k = nrk(j.serial), hits = k.length >= 5 ? [...known].filter(x => near(nrk(x), k)) : [];
+  const box = (v) => Array.isArray(v) && v.length === 4 && v.every(n => typeof n === 'number' && n >= 0 && n <= 1000) ? v.map(Math.round) : null;
+  const reading = j.reading != null ? String(j.reading).replace(',', '.').replace(/[^\d.?]/g, '').slice(0, 20) : '';
+  return { ok: true, meter: !!j.meter, kind: ['cold', 'hot', 'heat', 'el'].indexOf(j.kind) !== -1 ? j.kind : '',
+    serial: hits.length === 1 ? hits[0] : (j.serial ? String(j.serial).slice(0, 40) : ''), matched: hits.length === 1,
+    reading, readingOk: /^\d+(\.\d+)?$/.test(reading), sbox: box(j.serial_box), rbox: box(j.reading_box), ms: Date.now() - t0 };
 }
 
 /* ---------- dati ---------- */
@@ -202,6 +229,7 @@ export async function skaitApi(request, env, url) {
     let b = {}; try { b = JSON.parse(await request.text() || '{}'); } catch (e) {}
     const db = env.DB, a = b.action;
     if (a === 'read') return out(Object.assign({ ok: true }, await aiRead(env, b, me)));
+    if (a === 'live') return out(await liveRead(env, b));
     if (a === 'boot') return out(Object.assign({ ok: true, me: { name: me.name, admin: adm } }, await boot(db)));
     if (a === 'obj') return out(Object.assign({ ok: true }, await objData(db, str(b.anorm, 200))));
     if (a === 'save') return out(await save(env, me, b));
