@@ -133,6 +133,11 @@ async function liveRead(env, b) {
   const k = nrk(j.serial), hits = k.length >= 5 ? [...known].filter(x => near(nrk(x), k)) : [];
   const box = (v) => Array.isArray(v) && v.length === 4 && v.every(n => typeof n === 'number' && n >= 0 && n <= 1000) ? v.map(Math.round) : null;
   const reading = j.reading != null ? String(j.reading).replace(',', '.').replace(/[^\d.?]/g, '').slice(0, 20) : '';
+  try {   // īss žurnāls bez bildēm: kv skait:livelog (pēdējie 60)
+    const r = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind('skait:livelog').first(); let L = []; try { L = JSON.parse((r && r.v) || '[]'); } catch (e) {}
+    L.unshift({ t: nowStr(), ms: Date.now() - t0, s: j.serial || '', hit: hits.length === 1 ? hits[0] : '', r: reading, sb: !!j.serial_box, rb: !!j.reading_box });
+    await env.DB.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind('skait:livelog', JSON.stringify(L.slice(0, 60))).run();
+  } catch (e) {}
   return { ok: true, meter: !!j.meter, kind: ['cold', 'hot', 'heat', 'el'].indexOf(j.kind) !== -1 ? j.kind : '',
     serial: hits.length === 1 ? hits[0] : (j.serial ? String(j.serial).slice(0, 40) : ''), matched: hits.length === 1,
     reading, readingOk: /^\d+(\.\d+)?$/.test(reading), sbox: box(j.serial_box), rbox: box(j.reading_box), ms: Date.now() - t0 };
