@@ -62,9 +62,9 @@ export async function aiParse(env, r) {
 }
 
 /** Saturs var būt teksts vai masīvs (bildes + teksts). Tas pats ķermenis, ko lietoja Izvešanas GAS. */
-export async function aiContent(env, content, maxTokens, system) {
+export async function aiContent(env, content, maxTokens, system, model) {
   if (!env.ANTHROPIC_API_KEY) throw new Error('AI nav ieslēgts');
-  const body = { model: env.AI_MODEL || 'claude-haiku-5-5', max_tokens: maxTokens || 1500, messages: [{ role: 'user', content }], thinking: { type: 'disabled' }, output_config: { effort: 'low' } };
+  const body = { model: model || env.AI_MODEL || 'claude-haiku-5-5', max_tokens: maxTokens || 1500, messages: [{ role: 'user', content }], thinking: { type: 'disabled' }, output_config: { effort: 'low' } };
   if (system) body.system = system;
   const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
