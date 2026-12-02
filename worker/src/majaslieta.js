@@ -298,7 +298,7 @@ export async function api(request, env, X) {
         notices: await all(db, "SELECT id, teksts, no, lidz, kas, izveidots FROM ml_notice WHERE anorm = ? AND (lidz = '' OR lidz >= ?) ORDER BY no DESC, izveidots DESC LIMIT 50", k, today()).catch(() => []) } : null;
       const iek = (await all(db, 'SELECT * FROM ml_iek WHERE anorm = ? AND aktivs = 1 ORDER BY nosaukums', k).catch(() => [])).map(iekOut);
       const apk = iek.length ? await all(db, `SELECT id, iek, datums, kas, piezime, dok FROM ml_apk WHERE iek IN (${iek.map(() => '?').join(',')}) ORDER BY datums DESC LIMIT 200`, ...iek.map(x => x.id)).catch(() => []) : [];
-      const skait = await all(db, 'SELECT id, veids, nr, datums, radijums, foto, kas FROM ml_skait WHERE anorm = ? ORDER BY veids, nr, datums DESC LIMIT 600', k).catch(() => []);
+      const skait = await all(db, 'SELECT id, veids, nr, datums, radijums, foto, kas FROM ml_skait WHERE anorm = ? AND mid = \'\' ORDER BY veids, nr, datums DESC LIMIT 600', k).catch(() => []);
       const changes = W >= 2 ? await all(db, "SELECT laiks, kas, modulis, objekts, lauks, bija, kluva FROM audit WHERE objekts = ? OR objekts = ? OR objekts LIKE ? ORDER BY id DESC LIMIT 300", o.adrese, k, o.adrese + ' ·%').catch(() => []) : [];   // G3
       return out({ ok: true, iek, apk, skait, changes, iekVeidi: IEK_VEIDI, iekTpl: IEK_TPL, skVeidi: SK_VEIDI, obj: o, kad: kad || null, docs, hist: await history(db, k, o.adrese, pre), parts, manual: !!(man[k] && man[k] !== 'auto'), histParts, contacts, comm: W >= 2 ? comm : [], ed, maja });
     }
