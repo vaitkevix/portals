@@ -47,13 +47,13 @@ const PROMPT = 'Bildē (iespējams) ir skaitītājs. Nolasi:\n' +
   'Atgriez JSON: {"meter":true|false,"kind":"cold|hot|heat|el|unknown","serial":"... vai null","reading":"cipari ar punktu kā decimālatdalītāju, piem. 00573.695, vai null","unit":"m3|kWh|MWh|GJ|null","confidence":0-100,"note":"īsi latviski, ja kaut kas traucē (atspīdums, nefokusā, nav redzams), citādi tukšs"}';
 
 /* žurnāls diagnostikai: kv skait:ailog (pēdējie 40) + bilde R2 skaitai/<laiks>.jpg */
-async function aiLog(env, me, img, res, err, ms) {
+async function aiLog(env, me, img, res, err, ms, model) {
   try {
     const t = nowStr(), key = 'skaitai/' + Date.now() + '.jpg', m = /^data:image\/\w+;base64,(.+)$/s.exec(img);
     if (m && env.FOTO) await env.FOTO.put(key, Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)), { httpMetadata: { contentType: 'image/jpeg' } });
     const r = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind('skait:ailog').first();
     let L = []; try { L = JSON.parse((r && r.v) || '[]'); } catch (e) {}
-    L.unshift({ t, kas: me && me.name, kb: Math.round(img.length * 0.75 / 1024), ms, key, err: err || undefined, res: res || undefined });
+    L.unshift({ t, kas: me && me.name, model, kb: Math.round(img.length * 0.75 / 1024), ms, key, err: err || undefined, res: res || undefined });
     await env.DB.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind('skait:ailog', JSON.stringify(L.slice(0, 40))).run();
   } catch (e) {}
 }
@@ -62,11 +62,14 @@ async function aiRead(env, b, me) {
   const img = String(b.img || '');
   if (img.length > 5e6) throw new Error('Bilde par lielu');
   await aiLimit(env.DB, 'skait', DAILY);
+  // modelis: kv skait:model (pārslēdz bez izvietošanas), citādi SKAIT_MODEL vai Sonnet 5.5
+  const kvm = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind('skait:model').first();
+  const model = (kvm && /^claude-[\w-]+$/.test(kvm.v) && kvm.v) || env.SKAIT_MODEL || 'claude-sonnet-5-5';
   const t0 = Date.now(); let raw;
-  try { raw = await aiContent(env, [imgPart(img), { type: 'text', text: PROMPT }], 800, SYS, env.SKAIT_MODEL || 'claude-sonnet-5-5'); }
-  catch (e) { await aiLog(env, me, img, null, String(e.message || e), Date.now() - t0); throw e; }
+  try { raw = await aiContent(env, [imgPart(img), { type: 'text', text: PROMPT }], 800, SYS, model); }
+  catch (e) { await aiLog(env, me, img, null, String(e.message || e), Date.now() - t0, model); throw e; }
   const j = aiJson(raw) || {};
-  await aiLog(env, me, img, String(raw).slice(0, 400), null, Date.now() - t0);
+  await aiLog(env, me, img, String(raw).slice(0, 400), null, Date.now() - t0, model);
   return {
     meter: !!j.meter, kind: ['cold', 'hot', 'heat', 'el'].indexOf(j.kind) !== -1 ? j.kind : '',
     serial: j.serial ? String(j.serial).replace(/[^\w\s\-\/?]/g, '').trim().slice(0, 40) : '',
