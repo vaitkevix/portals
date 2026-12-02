@@ -43,8 +43,59 @@ const PROMPT = 'Bildē (iespējams) ir skaitītājs. Nolasi:\n' +
   '2) Rādījumu (reading). Ūdens skaitītājam: melnie/baltie cipari ritenīšos = veseli m³, sarkanie ritenīši = decimāldaļa (parasti 3 sarkanie = 0,001 m³). ' +
   'Nolasi VISUS ritenīšus pēc kārtas no kreisās (arī sākuma nulles). Ja ritenītis ir starp diviem cipariem, ņem mazāko (izņemot pāreju 9→0 — tad 9). Sarkano rādītāju ciparnīcas (×0,0001) neņem. ' +
   'Piemērs: ritenīši 0 0 5 7 3 | sarkanie 6 9 5/6 → "00573.695". Siltummēram (LCD): galvenais enerģijas rādījums (MWh, kWh vai GJ) ar redzamo komatu. Elektrībai: kWh (ja vairāki tarifi — galvenais «1.8.0» vai kopējais).\n' +
-  '3) Veidu: "cold" (aukstais ūdens, bieži zils korpuss/zila iezīme), "hot" (karstais ūdens, sarkans), "heat" (siltummērs), "el" (elektrība), "unknown". Ja ūdens, bet krāsa nav skaidra — "cold".\n\n' +
-  'Atgriez JSON: {"meter":true|false,"kind":"cold|hot|heat|el|unknown","serial":"... vai null","reading":"cipari ar punktu kā decimālatdalītāju, piem. 00573.695, vai null","unit":"m3|kWh|MWh|GJ|null","confidence":0-100,"note":"īsi latviski, ja kaut kas traucē (atspīdums, nefokusā, nav redzams), citādi tukšs"}';
+  '3) Veidu: "cold" (aukstais ūdens, bieži zils korpuss/zila iezīme), "hot" (karstais ūdens, sarkans), "heat" (siltummērs), "el" (elektrība), "unknown". Ja ūdens, bet krāsa nav skaidra — "cold".\n' +
+  '4) Ražotāju (brand), kas uzrakstīts uz skaitītāja (piem. Qundis, Sensus, Zenner, Apator, Diehl, Itron, Kamstrup), vai null.\n\n' +
+  'Atgriez JSON: {"meter":true|false,"kind":"cold|hot|heat|el|unknown","brand":"… vai null","serial":"... vai null","reading":"cipari ar punktu kā decimālatdalītāju, piem. 00573.695, vai null","unit":"m3|kWh|MWh|GJ|null","confidence":0-100,"note":"īsi latviski, ja kaut kas traucē (atspīdums, nefokusā, nav redzams), citādi tukšs"}';
+
+/* ---------- paraugi (mācīšanās): apstiprināti nolasījumi, ko rāda AI kā piemēru ----------
+   kv skait:refs = [{id, img (R2 id), brand, kind, serial, reading, sbox, rbox, fix, t, kas}] — viens katram ražotājam+veidam, ne vairāk par REF_MAX */
+const REF_MAX = 16;
+const bkey = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
+async function refsGet(db) { const r = await db.prepare('SELECT v FROM kv WHERE k = ?').bind('skait:refs').first(); try { return JSON.parse((r && r.v) || '[]'); } catch (e) { return []; } }
+const refsPut = (db, L) => db.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind('skait:refs', JSON.stringify(L.slice(0, REF_MAX))).run();
+const boxOk = (v) => Array.isArray(v) && v.length === 4 && v.every(n => typeof n === 'number' && n >= 0 && n <= 1000) ? v.map(Math.round) : null;
+async function refAdd(env, me, b) {
+  const img = String(b.img || ''), serial = str(b.serial, 40), reading = String(b.reading == null ? '' : b.reading).replace(',', '.').trim();
+  const kind = kindOf(b.kind), brand = str(b.brand, 30), fix = !!b.fix;
+  if (!/^data:image\/jpeg;base64,/.test(img) || img.length > 6e5) throw new Error('Nav parauga bildes');
+  if (nrk(serial).length < 5 || !/^\d+(\.\d+)?$/.test(reading) || !kind) return { ok: true, skip: 'nepilns' };
+  const L = await refsGet(env.DB), key = bkey(brand) + '|' + kind, i = L.findIndex(x => bkey(x.brand) + '|' + x.kind === key);
+  // tā paša tipa paraugs jau ir svaigs (< 3 d.) — aizstāj tikai ar cilvēka labotu
+  if (i !== -1 && !fix && Date.now() - (L[i].ts || 0) < 3 * 864e5) return { ok: true, skip: 'ir' };
+  const id = await foto.put(env, img, { adrese: 'Skaitītāju AI paraugs', datums: today() });
+  if (!id) throw new Error('Bildi nevar saglabāt');
+  const r = { id: uid(), img: id, brand, kind, serial, reading, sbox: boxOk(b.sbox), rbox: boxOk(b.rbox), fix, t: nowStr(), ts: Date.now(), kas: me.name };
+  if (i !== -1) L.splice(i, 1);
+  L.unshift(r); await refsPut(env.DB, L);
+  return { ok: true, id: r.id };
+}
+const REFC = new Map();   // R2 bilžu kešs šajā izolātā
+async function refImg(env, id) {
+  if (REFC.has(id)) return REFC.get(id);
+  const o = env.FOTO && await env.FOTO.get(id); if (!o) return null;
+  const u8 = new Uint8Array(await o.arrayBuffer()); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  const d = { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: btoa(s) } };
+  if (REFC.size > 40) REFC.clear(); REFC.set(id, d); return d;
+}
+// labākie paraugi: tas pats ražotājs (+2), tas pats veids (+1); bez mājiena — jaunākie dažādi
+async function refParts(env, hint, n, boxes) {
+  try {
+    const L = await refsGet(env.DB); if (!L.length) return [];
+    const hb = bkey(hint && hint.brand), hk = kindOf(hint && hint.kind);
+    const sc = (x) => (hb && bkey(x.brand) === hb ? 2 : 0) + (hk && x.kind === hk ? 1 : 0) + (x.fix ? 0.5 : 0);
+    const pick = L.map((x, i) => ({ x, s: sc(x) - i / 1000 })).sort((a, b) => b.s - a.s).slice(0, n).map(o => o.x);
+    const parts = [];
+    for (const r of pick) {
+      const im = await refImg(env, r.img); if (!im) continue;
+      const ans = { meter: true, kind: r.kind, brand: r.brand || null, serial: r.serial, reading: r.reading };
+      if (boxes) { ans.serial_box = r.sbox; ans.reading_box = r.rbox; }
+      parts.push({ type: 'text', text: 'PARAUGS ' + (parts.length / 3 + 1) + ' (cilvēks apstiprinājis, ka atbilde ir pareiza' + (r.brand ? '; ' + r.brand : '') + '):' }, im,
+        { type: 'text', text: 'Pareizā atbilde paraugam: ' + JSON.stringify(ans) });
+    }
+    if (parts.length) parts.push({ type: 'text', text: 'Tagad nolasi ŠO bildi (paraugi tikai rāda, kur šāda tipa skaitītājam atrodas sērijas nr. un rādījums — cipari šajā bildē būs citi):' });
+    return parts;
+  } catch (e) { return []; }
+}
 
 /* žurnāls diagnostikai: kv skait:ailog (pēdējie 40) + bilde R2 skaitai/<laiks>.jpg */
 async function aiLog(env, me, img, res, err, ms, model) {
@@ -59,8 +110,8 @@ async function aiLog(env, me, img, res, err, ms, model) {
 }
 
 // viens AI izsaukums ar 30 s taimautu
-async function aiCall(env, img, model) {
-  const raw = await Promise.race([aiContent(env, [imgPart(img), { type: 'text', text: PROMPT }], 800, SYS, model),
+async function aiCall(env, img, model, refs) {
+  const raw = await Promise.race([aiContent(env, [{ type: 'text', text: PROMPT }, ...(refs || []), imgPart(img)], 800, SYS, model),
     new Promise((_, no) => setTimeout(() => no(new Error('AI neatbildēja 30 s laikā (' + model + ')')), 30000))]);
   return { raw: String(raw), j: aiJson(raw) || {} };
 }
@@ -88,28 +139,29 @@ async function aiRead(env, b, me) {
   // zināmie sērijas nr.: objekta skaitītāji no D1 + lietotnes atsūtītie (testa vidē)
   const known = new Set((Array.isArray(b.sns) ? b.sns.slice(0, 500) : []).map(x => String(x || '').slice(0, 40)).filter(x => nrk(x).length >= 5));
   if (b.anorm) (await all(env.DB, 'SELECT nr FROM skait_meter WHERE anorm = ? AND aktivs = 1', str(b.anorm, 200))).forEach(x => known.add(x.nr));
-  const t0 = Date.now(), steps = [];
+  const t0 = Date.now(), steps = [], refs = await refParts(env, b.hint, 2, false);
   let j = null, used = '', fixedSn = '';
   try {
     if (mode === 'mix') {
-      const h = await aiCall(env, img, CHEAP); steps.push({ m: CHEAP, ms: Date.now() - t0, res: h.raw.slice(0, 300) });
+      const h = await aiCall(env, img, CHEAP, refs); steps.push({ m: CHEAP, ms: Date.now() - t0, res: h.raw.slice(0, 300) });
       const k = nrk(h.j.serial); let hits = k.length >= 5 ? [...known].filter(x => near(nrk(x), k)) : [];
       // telefons pats (OCR) jau atpazina reģistrā esošu nr. — ja Haiku nr. nesalasīja vai salasīja līdzīgi, ticam telefonam
       const seen = str(b.seen, 40); if (seen && known.has(seen) && (!k || near(nrk(seen), k))) hits = [seen];
       const okRead = /^\d+(\.\d+)?$/.test(String(h.j.reading == null ? '' : h.j.reading).replace(',', '.'));
       if (h.j.meter && hits.length === 1 && okRead) { j = h.j; used = CHEAP; fixedSn = hits[0]; }
       else {
-        const t1 = Date.now(), g = await aiCall(env, img, GOOD); j = g.j; used = GOOD;
+        const t1 = Date.now(), g = await aiCall(env, img, GOOD, refs); j = g.j; used = GOOD;
         steps.push({ m: GOOD, ms: Date.now() - t1, why: !h.j.meter ? 'nav skaitītāja' : !hits.length ? 'nr. nav zināms' : hits.length > 1 ? 'vairāki līdzīgi nr.' : 'rādījums neskaidrs', res: g.raw.slice(0, 300) });
       }
-    } else { const g = await aiCall(env, img, mode); j = g.j; used = mode; steps.push({ m: mode, ms: Date.now() - t0, res: g.raw.slice(0, 300) }); }
+    } else { const g = await aiCall(env, img, mode, refs); j = g.j; used = mode; steps.push({ m: mode, ms: Date.now() - t0, res: g.raw.slice(0, 300) }); }
   } catch (e) { await aiLog(env, me, img, steps, String(e.message || e), Date.now() - t0, mode); throw e; }
+  if (refs.length) steps.push({ refs: (refs.length - 1) / 3 });
   await aiLog(env, me, img, steps, null, Date.now() - t0, used);
   return {
     meter: !!j.meter, kind: ['cold', 'hot', 'heat', 'el'].indexOf(j.kind) !== -1 ? j.kind : '',
     serial: fixedSn || (j.serial ? String(j.serial).replace(/[^\w\s\-\/?]/g, '').trim().slice(0, 40) : ''),
     reading: j.reading != null ? String(j.reading).replace(',', '.').replace(/[^\d.?]/g, '').slice(0, 20) : '',
-    unit: String(j.unit || '').slice(0, 6), conf: Math.max(0, Math.min(100, Math.round(+j.confidence || 0))), note: String(j.note || '').slice(0, 200), ms: Date.now() - t0, model: used
+    brand: str(j.brand, 30), unit: String(j.unit || '').slice(0, 6), conf: Math.max(0, Math.min(100, Math.round(+j.confidence || 0))), note: String(j.note || '').slice(0, 200), ms: Date.now() - t0, model: used
   };
 }
 
@@ -118,27 +170,28 @@ const LIVE_DAILY = 6000;   // kadri dienā visiem kopā (~0,02 c katrs)
 const LIVE_PROMPT = 'Telefona kameras kadrs. Ja tajā ir ūdens/siltuma/elektrības skaitītājs, nolasi:\n' +
   '- serial: sērijas nr. (parasti 7–10 cipari pie svītrkoda vai «Nr.»; NAV tipa kods kā «SK 09-MI001-SMU007», M16, CE 1781, Q3, gads, modelis);\n' +
   '- reading: rādījums no ritenīšiem (melnie = veseli m³, sarkanie = decimāldaļa; visi ritenīši pēc kārtas; starp cipariem — mazākais; neskaidru ciparu aizstāj ar «?»); siltumam/elektrībai — galvenais LCD rādījums;\n' +
+  '- brand: ražotājs, kas uzrakstīts uz skaitītāja (Qundis, Sensus, Zenner, Apator…), vai null;\n' +
   '- serial_box un reading_box: taisnstūris [x0,y0,x1,y1] skalā 0–1000 attiecībā pret bildes platumu un augstumu, vai null.\n' +
-  'Atgriez TIKAI JSON: {"meter":true|false,"kind":"cold|hot|heat|el|unknown","serial":"…|null","reading":"00573.695|null","serial_box":[..]|null,"reading_box":[..]|null}';
+  'Atgriez TIKAI JSON: {"meter":true|false,"kind":"cold|hot|heat|el|unknown","brand":"…|null","serial":"…|null","reading":"00573.695|null","serial_box":[..]|null,"reading_box":[..]|null}';
 async function liveRead(env, b) {
   const img = String(b.img || '');
   if (img.length > 1.5e6) throw new Error('Kadrs par lielu');
   await aiLimit(env.DB, 'skaitlive', LIVE_DAILY);
   const known = new Set((Array.isArray(b.sns) ? b.sns.slice(0, 500) : []).map(x => String(x || '').slice(0, 40)).filter(x => nrk(x).length >= 5));
   if (b.anorm) (await all(env.DB, 'SELECT nr FROM skait_meter WHERE anorm = ? AND aktivs = 1', str(b.anorm, 200))).forEach(x => known.add(x.nr));
-  const t0 = Date.now();
-  const raw = await Promise.race([aiContent(env, [imgPart(img), { type: 'text', text: LIVE_PROMPT }], 300, SYS, 'claude-haiku-5-5'),
+  const t0 = Date.now(), refs = await refParts(env, b.hint, 1, true);
+  const raw = await Promise.race([aiContent(env, [{ type: 'text', text: LIVE_PROMPT }, ...refs, imgPart(img)], 300, SYS, 'claude-haiku-5-5'),
     new Promise((_, no) => setTimeout(() => no(new Error('AI neatbildēja')), 15000))]);
   const j = aiJson(raw) || {};
   const k = nrk(j.serial), hits = k.length >= 5 ? [...known].filter(x => near(nrk(x), k)) : [];
-  const box = (v) => Array.isArray(v) && v.length === 4 && v.every(n => typeof n === 'number' && n >= 0 && n <= 1000) ? v.map(Math.round) : null;
+  const box = boxOk;
   const reading = j.reading != null ? String(j.reading).replace(',', '.').replace(/[^\d.?]/g, '').slice(0, 20) : '';
   try {   // īss žurnāls bez bildēm: kv skait:livelog (pēdējie 60)
     const r = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind('skait:livelog').first(); let L = []; try { L = JSON.parse((r && r.v) || '[]'); } catch (e) {}
-    L.unshift({ t: nowStr(), ms: Date.now() - t0, s: j.serial || '', hit: hits.length === 1 ? hits[0] : '', r: reading, sb: !!j.serial_box, rb: !!j.reading_box });
+    L.unshift({ t: nowStr(), ms: Date.now() - t0, s: j.serial || '', hit: hits.length === 1 ? hits[0] : '', r: reading, sb: !!j.serial_box, rb: !!j.reading_box, ref: refs.length ? 1 : 0 });
     await env.DB.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind('skait:livelog', JSON.stringify(L.slice(0, 60))).run();
   } catch (e) {}
-  return { ok: true, meter: !!j.meter, kind: ['cold', 'hot', 'heat', 'el'].indexOf(j.kind) !== -1 ? j.kind : '',
+  return { ok: true, meter: !!j.meter, brand: str(j.brand, 30), kind: ['cold', 'hot', 'heat', 'el'].indexOf(j.kind) !== -1 ? j.kind : '',
     serial: hits.length === 1 ? hits[0] : (j.serial ? String(j.serial).slice(0, 40) : ''), matched: hits.length === 1,
     reading, readingOk: /^\d+(\.\d+)?$/.test(reading), sbox: box(j.serial_box), rbox: box(j.reading_box), ms: Date.now() - t0 };
 }
@@ -235,6 +288,9 @@ export async function skaitApi(request, env, url) {
     const db = env.DB, a = b.action;
     if (a === 'read') return out(Object.assign({ ok: true }, await aiRead(env, b, me)));
     if (a === 'live') return out(await liveRead(env, b));
+    if (a === 'ref') return out(await refAdd(env, me, b));
+    if (a === 'refs') return out({ ok: true, refs: (await refsGet(db)).map(r => Object.assign({}, r, { src: foto.API + '/img?id=' + r.img + '&sz=w400' })) });
+    if (a === 'refdel') { if (!adm) throw new Error('Tikai admins'); const L = (await refsGet(db)).filter(r => r.id !== str(b.id, 40)); await refsPut(db, L); return out({ ok: true }); }
     if (a === 'boot') return out(Object.assign({ ok: true, me: { name: me.name, admin: adm } }, await boot(db)));
     if (a === 'obj') return out(Object.assign({ ok: true }, await objData(db, str(b.anorm, 200))));
     if (a === 'save') return out(await save(env, me, b));
