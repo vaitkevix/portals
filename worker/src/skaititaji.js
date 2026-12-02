@@ -41,7 +41,7 @@ const PROMPT = 'Bildē (iespējams) ir skaitītājs. Nolasi:\n' +
   'NAV sērijas numurs: tipa apstiprinājuma kods (piem. «SK 09-MI001-SMU007», «MI001», «PL…», «DE-…»), «M16»/«M21» (metroloģijas gads), CE zīme un tai blakus 4 cipari (paziņotā iestāde, piem. 1781), Q3/Q1/DN/R/H/V/ΔP/T vērtības, ražošanas gads, modeļa nosaukums (piem. JS2,5-03). ' +
   'Ja pie svītrkoda ir cipari — tie ir sērijas nr. Atgriez tikai to, kas redzams, bez atstarpēm ap defisēm.\n' +
   '2) Rādījumu (reading). Ūdens skaitītājam: melnie/baltie cipari ritenīšos = veseli m³, sarkanie ritenīši = decimāldaļa (parasti 3 sarkanie = 0,001 m³). ' +
-  'Nolasi VISUS ritenīšus pēc kārtas no kreisās (arī sākuma nulles). Ja ritenītis ir starp diviem cipariem, ņem mazāko (izņemot pāreju 9→0 — tad 9). Sarkano rādītāju ciparnīcas (×0,0001) neņem. ' +
+  'Nolasi VISUS ritenīšus pēc kārtas no kreisās (arī sākuma nulles). Ja ritenītis ir starp diviem cipariem, ņem mazāko (izņemot pāreju 9→0 — tad 9). PĒDĒJAIS (labējais) sarkanais ritenītis griežas visu laiku — tam NEKAD neliec «?», vienmēr dod ciparu (mazāko no redzamajiem). Sarkano rādītāju ciparnīcas (×0,0001) neņem. ' +
   'Piemērs (izdomāts): melnie 0 0 1 2 8 | sarkanie 3 0 4/5 → "00128.304". Katru ritenīti lasi atsevišķi — neizdomā ciparus pēc citiem skaitītājiem. Ritenītis ar slīpu svītru «/» parasti ir 7 vai 1 pārejā. ' +
   'Uzlīme virs ciparnīcas kā «A-SK/07», «S-SK/05» NAV sērijas nr. (A = aukstais, S = siltais/karstais ūdens). Vāciņa krāsa: zils = cold, sarkans = hot. ' +
   'Siltummēram (LCD): galvenais enerģijas rādījums (MWh, kWh vai GJ) ar redzamo komatu. Elektrībai: kWh (ja vairāki tarifi — galvenais «1.8.0» vai kopējais).\n' +
