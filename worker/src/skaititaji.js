@@ -7,7 +7,7 @@ import * as foto from './foto.js';
 
 const H = { 'Content-Type': 'application/json;charset=utf-8', 'Access-Control-Allow-Origin': '*' };
 const out = (o) => new Response(JSON.stringify(o), { headers: H });
-const DAILY = 400;   // AI bilžu limits dienā visiem kopā (kv ai:skait:<datums>)
+const DAILY = 1500;   // AI bilžu limits dienā visiem kopā (kv ai:skait:<datums>)
 const KIND = { cold: 'Aukstais ūdens (m³)', hot: 'Karstais ūdens (m³)', heat: 'Siltums (MWh)', el: 'Elektrība (kWh)' };   // ml_skait.veids = Mājas lietas SK_VEIDI
 const nrk = (s) => String(s || '').replace(/\D/g, '');
 const str = (s, n) => String(s == null ? '' : s).trim().slice(0, n || 100);
@@ -136,8 +136,9 @@ async function aiRead(env, b, me) {
   if (img.length > 5e6) throw new Error('Bilde par lielu');
   await aiLimit(env.DB, 'skait', DAILY);
   const kvm = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind('skait:model').first();
-  const mode = (kvm && /^(mix|claude-[\w-]+)$/.test(kvm.v) && kvm.v) || env.SKAIT_MODEL || 'mix';
   const CHEAP = 'claude-haiku-5-5', GOOD = 'claude-sonnet-5-5';
+  // q=good: ātrā režīma fona nolasīšana (lietotājs negaida) — uzreiz precīzākais modelis
+  const mode = b.q === 'good' ? GOOD : (kvm && /^(mix|claude-[\w-]+)$/.test(kvm.v) && kvm.v) || env.SKAIT_MODEL || 'mix';
   // zināmie sērijas nr.: objekta skaitītāji no D1 + lietotnes atsūtītie (testa vidē)
   const known = new Set((Array.isArray(b.sns) ? b.sns.slice(0, 500) : []).map(x => String(x || '').slice(0, 40)).filter(x => nrk(x).length >= 5));
   if (b.anorm) (await all(env.DB, 'SELECT nr FROM skait_meter WHERE anorm = ? AND aktivs = 1', str(b.anorm, 200))).forEach(x => known.add(x.nr));
