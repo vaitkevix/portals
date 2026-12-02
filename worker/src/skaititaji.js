@@ -58,23 +58,56 @@ async function aiLog(env, me, img, res, err, ms, model) {
   } catch (e) {}
 }
 
+// viens AI izsaukums ar 30 s taimautu
+async function aiCall(env, img, model) {
+  const raw = await Promise.race([aiContent(env, [imgPart(img), { type: 'text', text: PROMPT }], 800, SYS, model),
+    new Promise((_, no) => setTimeout(() => no(new Error('AI neatbildēja 30 s laikā (' + model + ')')), 30000))]);
+  return { raw: String(raw), j: aiJson(raw) || {} };
+}
+// cipari sakrīt vai atšķiras ne vairāk kā par 1 (aizstāts / iztrūkst / lieks cipars)
+function near(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 5) return false;
+  let i = 0, k = 0, d = 0;
+  while (i < a.length && k < b.length) {
+    if (a[i] === b[k]) { i++; k++; continue; }
+    if (++d > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) k++; else { i++; k++; }
+  }
+  return d + (a.length - i) + (b.length - k) <= 1;
+}
+// Jauktais režīms (kv skait:model = 'mix', noklusējums): vispirms lētais Haiku; ja tā sērijas nr. droši atbilst
+// tieši vienam šī objekta skaitītājam un rādījums ir bez «?», pietiek; citādi to pašu bildi nolasa Sonnet.
 async function aiRead(env, b, me) {
   const img = String(b.img || '');
   if (img.length > 5e6) throw new Error('Bilde par lielu');
   await aiLimit(env.DB, 'skait', DAILY);
-  // modelis: kv skait:model (pārslēdz bez izvietošanas), citādi SKAIT_MODEL vai Sonnet 5.5
   const kvm = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind('skait:model').first();
-  const model = (kvm && /^claude-[\w-]+$/.test(kvm.v) && kvm.v) || env.SKAIT_MODEL || 'claude-sonnet-5-5';
-  const t0 = Date.now(); let raw;
-  try { raw = await Promise.race([aiContent(env, [imgPart(img), { type: 'text', text: PROMPT }], 800, SYS, model), new Promise((_, no) => setTimeout(() => no(new Error('AI neatbildēja 30 s laikā (' + model + ')')), 30000))]); }
-  catch (e) { await aiLog(env, me, img, null, String(e.message || e), Date.now() - t0, model); throw e; }
-  const j = aiJson(raw) || {};
-  await aiLog(env, me, img, String(raw).slice(0, 400), null, Date.now() - t0, model);
+  const mode = (kvm && /^(mix|claude-[\w-]+)$/.test(kvm.v) && kvm.v) || env.SKAIT_MODEL || 'mix';
+  const CHEAP = 'claude-haiku-5-5', GOOD = 'claude-sonnet-5-5';
+  // zināmie sērijas nr.: objekta skaitītāji no D1 + lietotnes atsūtītie (testa vidē)
+  const known = new Set((Array.isArray(b.sns) ? b.sns.slice(0, 500) : []).map(x => String(x || '').slice(0, 40)).filter(x => nrk(x).length >= 5));
+  if (b.anorm) (await all(env.DB, 'SELECT nr FROM skait_meter WHERE anorm = ? AND aktivs = 1', str(b.anorm, 200))).forEach(x => known.add(x.nr));
+  const t0 = Date.now(), steps = [];
+  let j = null, used = '', fixedSn = '';
+  try {
+    if (mode === 'mix') {
+      const h = await aiCall(env, img, CHEAP); steps.push({ m: CHEAP, ms: Date.now() - t0, res: h.raw.slice(0, 300) });
+      const k = nrk(h.j.serial), hits = k.length >= 5 ? [...known].filter(x => near(nrk(x), k)) : [];
+      const okRead = /^\d+(\.\d+)?$/.test(String(h.j.reading == null ? '' : h.j.reading).replace(',', '.'));
+      if (h.j.meter && hits.length === 1 && okRead) { j = h.j; used = CHEAP; fixedSn = hits[0]; }
+      else {
+        const t1 = Date.now(), g = await aiCall(env, img, GOOD); j = g.j; used = GOOD;
+        steps.push({ m: GOOD, ms: Date.now() - t1, why: !h.j.meter ? 'nav skaitītāja' : !hits.length ? 'nr. nav zināms' : hits.length > 1 ? 'vairāki līdzīgi nr.' : 'rādījums neskaidrs', res: g.raw.slice(0, 300) });
+      }
+    } else { const g = await aiCall(env, img, mode); j = g.j; used = mode; steps.push({ m: mode, ms: Date.now() - t0, res: g.raw.slice(0, 300) }); }
+  } catch (e) { await aiLog(env, me, img, steps, String(e.message || e), Date.now() - t0, mode); throw e; }
+  await aiLog(env, me, img, steps, null, Date.now() - t0, used);
   return {
     meter: !!j.meter, kind: ['cold', 'hot', 'heat', 'el'].indexOf(j.kind) !== -1 ? j.kind : '',
-    serial: j.serial ? String(j.serial).replace(/[^\w\s\-\/?]/g, '').trim().slice(0, 40) : '',
+    serial: fixedSn || (j.serial ? String(j.serial).replace(/[^\w\s\-\/?]/g, '').trim().slice(0, 40) : ''),
     reading: j.reading != null ? String(j.reading).replace(',', '.').replace(/[^\d.?]/g, '').slice(0, 20) : '',
-    unit: String(j.unit || '').slice(0, 6), conf: Math.max(0, Math.min(100, Math.round(+j.confidence || 0))), note: String(j.note || '').slice(0, 200), ms: Date.now() - t0
+    unit: String(j.unit || '').slice(0, 6), conf: Math.max(0, Math.min(100, Math.round(+j.confidence || 0))), note: String(j.note || '').slice(0, 200), ms: Date.now() - t0, model: used
   };
 }
 
