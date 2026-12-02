@@ -64,7 +64,11 @@ export async function aiParse(env, r) {
 /** Saturs var būt teksts vai masīvs (bildes + teksts). Tas pats ķermenis, ko lietoja Izvešanas GAS. */
 export async function aiContent(env, content, maxTokens, system, model) {
   if (!env.ANTHROPIC_API_KEY) throw new Error('AI nav ieslēgts');
-  const body = { model: model || env.AI_MODEL || 'claude-haiku-5-5', max_tokens: maxTokens || 1500, messages: [{ role: 'user', content }], thinking: { type: 'disabled' }, output_config: { effort: 'low' } };
+  const m = model || env.AI_MODEL || 'claude-haiku-5-5';
+  // Sonnet 5.5 neļauj {type:'disabled'} (400) — tur domāšanu izslēdz ar 'between_tools'; Opus 5.5 / Fable to nevar izslēgt vispār — tad neko nesūta
+  const thinking = /sonnet-5-5/.test(m) ? { type: 'between_tools' } : /opus-5-5|fable|mythos/.test(m) ? undefined : { type: 'disabled' };
+  const body = { model: m, max_tokens: maxTokens || 1500, messages: [{ role: 'user', content }], output_config: { effort: 'low' } };
+  if (thinking) body.thinking = thinking;
   if (system) body.system = system;
   const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
