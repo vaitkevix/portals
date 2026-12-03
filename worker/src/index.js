@@ -876,6 +876,7 @@ async function carryOver(X) {
   // 2026-11-25: līdz 17:00 neatzīmētie darbi pāriet uz nākamo darba dienu (sestdiena/svētdiena → pirmdiena); no rīta 05:00 — rezerve, ja vakarā neizdevās
   const d0 = today(), h = +now().slice(11, 13);
   if (h < 5) return 0;
+  if ((await kvGet(X.db, 'aizvCarry:auto')) !== '1') return 0;   // 2026-12-03: pēc noklusējuma pārnes tikai ar pogu (carryDo); automātiski — ja admins ieslēdz
   // mērķis = nākamā darba diena (bez brīvdienām un svētkiem); pārceļ tikai jau pienākušos darbus (vakarā — līdz šodienai, rītā — līdz vakardienai)
   const off = d => wday(d) === 0 || wday(d) === 6 || persN.lvHolidays(+d.slice(0, 4)).has(d);
   let t = h >= 17 ? addDays(d0, 1) : d0; while (off(t)) t = addDays(t, 1);
@@ -903,6 +904,40 @@ async function carryOver(X) {
   await kvSet(X.db, 'aizvCarry:last', runKey).run();
   for (const m in byMgr) X.notify([m], '↻ Pārcelti uz ' + (t === d0 ? 'šodienu' : lvDate(t)) + ': ' + byMgr[m].length, 'Vienība neatzīmēja: ' + byMgr[m].slice(0, 5).join(', ') + (byMgr[m].length > 5 ? '…' : ''));
   return moved.length;
+}
+
+/* Poga «Pārnest neizpildītos»: neatzīmētie darbi no iepriekšējām 14 dienām → izvēlētā diena (šodien vai vēlāk), tikai pēc vadītāja/admina signāla */
+async function carryCands(X, u) {
+  const t = today();
+  let rows = (await X.all("SELECT * FROM jobs WHERE datums < ? AND datums >= ? AND statuss IN ('jauns', 'piešķirts', 'nevar izpildīt') ORDER BY datums, seq", t, addDays(t, -14))).map(jobOut);
+  if (u.role === 'vaditajs') { const mine = await mineOf(X, u); rows = rows.filter(mine); }
+  rows = rows.filter(j => String(j.izveidots || '').slice(0, 10) <= j.datums);   // ievadīts ar pagātnes datumu — nav «neizpildīts»
+  return rows;
+}
+async function carryDo(X, u, r) {
+  if (u.role !== 'admin' && u.role !== 'vaditajs') throw new Error('Nav atļauts');
+  const t = String(r.uz || today());
+  if (!isDate(t) || t < today() || t > addDays(today(), 14)) throw new Error('Nepareizs datums');
+  await assertOpen(X.db, t);
+  const want = new Set((Array.isArray(r.ids) ? r.ids : []).map(String));
+  const rows = (await carryCands(X, u)).filter(j => want.has(j.id));
+  const tKeys = new Set((await X.all('SELECT anorm, tips FROM jobs WHERE datums = ?', t)).map(x => x.anorm + '|' + x.tips));
+  const unitNames = (await X.units(t)).map(x => x.name), st = [], skip = [];
+  for (const j of rows) {
+    const key = norm(j.adrese) + '|' + j.tips; if (tKeys.has(key)) { skip.push(j.adrese); continue; } tKeys.add(key);
+    const from = j.apraksts.match(/^↻ no (\d\d\.\d\d\.)(?: · |$)/), first = from ? from[1] : lvDate(j.datums);
+    const rest = j.apraksts.replace(/^↻ no \d\d\.\d\d\.(?: · |$)/, '').trim();
+    let br = j.brigade, pub = j.publicets;
+    if (unitNames.length) { const keep = brigs(j.brigade).filter(b => unitNames.indexOf(b) !== -1).join(' | '); if (keep !== br) { br = keep; pub = ''; } }
+    if (br && !pub) pub = now();
+    let H = []; try { H = JSON.parse(j.parcelts || '[]'); } catch (e) {}
+    H.push({ no: j.datums, uz: t, iemesls: 'Neizpildīts — pārnests', kas: u.name, laiks: now() });
+    st.push(X.st("UPDATE jobs SET datums = ?, apraksts = ?, brigade = ?, publicets = ?, statuss = ?, iemesls = '', izpildits = '', sakts = '', parcelts = ? WHERE id = ? AND datums < ? AND statuss IN ('jauns', 'piešķirts', 'nevar izpildīt')",
+      t, '↻ no ' + first + (rest ? ' · ' + rest : ''), br, pub, br ? 'piešķirts' : 'jauns', JSON.stringify(H.slice(-20)), j.id, t));
+  }
+  for (let k = 0; k < st.length; k += 90) await X.db.batch(st.slice(k, k + 90));
+  if (st.length) await audit(X.db, u.name, 'Aizvietošana', st.length + ' darbi', [['Pārnesti neizpildītie', '', 'uz ' + lvDate(t)]]);
+  return { moved: st.length, skipped: skip };
 }
 
 /** Aizvietotāju saraksts: vienības (brigādes) pēdējās 60 dienās un nākotnē */
@@ -998,8 +1033,18 @@ const ACTIONS = {
     const crews = {}; units.forEach(x => crews[x.name] = x.persons);
     const apst = await kvGet(X.db, 'aizv:conf:' + r.date).then(v => { try { return Object.values(JSON.parse(v || '{}')); } catch (e) { return []; } }).catch(() => []);   // B4: JĀ / NĒ no SMS
     const warn = u.role === 'brigade' ? null : await loadWarn(X, r.date, units, jobs);
-    return { warn, jobs, units, crews, staff, teamLink: u.role === 'admin' && X.env.APP_URL ? X.env.APP_URL + '?k=' + await teamKey(X) : '', problems: probs, standing: stand, brigades: stand.some(x => x.melnraksts) ? await brigadeNames(X) : [], apst };
+    const carryN = u.role === 'admin' || u.role === 'vaditajs' ? (await carryCands(X, u).catch(() => [])).length : 0;
+    return { carryN, warn, jobs, units, crews, staff, teamLink: u.role === 'admin' && X.env.APP_URL ? X.env.APP_URL + '?k=' + await teamKey(X) : '', problems: probs, standing: stand, brigades: stand.some(x => x.melnraksts) ? await brigadeNames(X) : [], apst };
   },
+
+  carryList: async (X, u) => {
+    if (u.role !== 'admin' && u.role !== 'vaditajs') throw new Error('Nav atļauts');
+    const rows = await carryCands(X, u), out = [];
+    for (const j of rows) out.push({ id: j.id, datums: j.datums, adrese: j.adrese, tips: j.tips, brigade: j.brigade, statuss: j.statuss, vaditajs: j.vaditajs, serija: j.serija, aizv: !!j.prombutne || (await X.groupOf(j.tips)) === 'Aizvietošana' });
+    return { list: out, auto: (await kvGet(X.db, 'aizvCarry:auto')) === '1' };
+  },
+  carryDo: (X, u, r) => carryDo(X, u, r),
+  carryAuto: async (X, u, r) => { requireAdmin(u); await kvSet(X.db, 'aizvCarry:auto', r.on ? '1' : '0').run(); return { auto: !!r.on }; },
 
   setUnit: async (X, u, r) => {
     requireAdmin(u);
