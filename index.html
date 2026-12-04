@@ -701,8 +701,8 @@ function sso(pin) {
 async function logout() {
   ls.del('sh_guest');
   if (S.t) try { await api('logout'); } catch (e) {}
-  ['sh_t', 'sh_pin', 'sh_me', 'carrierPin', 'carrierUser', 'shx_kais_courier', 'darbi_pin', 'shx_izv_user', 'shx_kais_user', 'personals_pin', 'budzets_pin', 'budzets_user', 'budzets_list', 'plausana_pin', 'shd_pin'].forEach(ls.del);
-  S.t = null; S.me = null; Object.values(S.frames).forEach(f => f.remove()); S.frames = {};
+  ['sh_t', 'sh_pin', 'sh_me', 'sh_dash', 'carrierPin', 'carrierUser', 'shx_kais_courier', 'darbi_pin', 'shx_izv_user', 'shx_kais_user', 'personals_pin', 'budzets_pin', 'budzets_user', 'budzets_list', 'plausana_pin', 'shd_pin'].forEach(ls.del);
+  S.t = null; S.me = null; S.dash = null; Object.values(S.frames).forEach(f => f.remove()); S.frames = {};
   closeSheet(); history.replaceState(null, '', location.pathname); show('vLogin'); setTimeout(() => $('pin').focus(), 150);
 }
 
@@ -918,7 +918,7 @@ $('tiles').onclick = (e) => {
 };
 async function refresh(quiet) {
   if (S.me && S.me.guest) return;
-  try { const r = await api('me'); S.me = r.me; S.dash = r.dash; if (!$('vHome').hidden) home(); }
+  try { const r = await api('me'); S.me = r.me; S.dash = r.dash; try { ls.set('sh_dash', JSON.stringify(r.dash || {})); } catch (e) {} if (!$('vHome').hidden) home(); }
   catch (e) { if (e.code === 'auth') return logout(); if (!quiet) toast(netMsg(e), 'err'); }
 }
 $('refreshBtn').onclick = async () => { const b = $('refreshBtn'); b.style.transform = 'rotate(180deg)'; b.style.transition = 'transform .5s'; await refresh(); setTimeout(() => { b.style.transform = ''; }, 500); };
@@ -2668,9 +2668,9 @@ addEventListener('hashchange', () => { const k = location.hash.slice(1); if (S.m
   if (/[?&]skats\b/.test(location.search) && !S.t) { history.replaceState(null, '', location.pathname + location.hash); ls.set('sh_guest', '1'); }   // pārvaldnieku saite vaitkevix.cloud/sh/?skats
   if (!S.t && ls.get('sh_guest')) { guest(); const k = location.hash.slice(1); if (APPS[k] && hasApp(k)) openApp(k, true); return; }
   if (!S.t) { show('vLogin'); setTimeout(() => $('pin').focus(), 200); return; }
-  try { S.me = JSON.parse(ls.get('sh_me') || 'null'); } catch (e) {}
+  try { S.me = JSON.parse(ls.get('sh_me') || 'null'); S.dash = S.dash || JSON.parse(ls.get('sh_dash') || 'null') || undefined; } catch (e) {}   // pēdējie skaitļi uzreiz, līdz atnāk svaigi
   if (S.me) { home(); const k = location.hash.slice(1); if (APPS[k]) openApp(k, true); }
-  try { const r = await api('me'); S.me = r.me; S.dash = r.dash; ls.set('sh_me', JSON.stringify(r.me)); const pin = ls.get('sh_pin'); if (pin || (S.me && S.me.company)) sso(pin);
+  try { const r = await api('me'); S.me = r.me; S.dash = r.dash; ls.set('sh_me', JSON.stringify(r.me)); try { ls.set('sh_dash', JSON.stringify(r.dash || {})); } catch (e) {} const pin = ls.get('sh_pin'); if (pin || (S.me && S.me.company)) sso(pin);
     if ($('vApp').hidden) { home(); const k = location.hash.slice(1); if (APPS[k]) openApp(k, true); } maybeTour(); }
   catch (e) { if (e.code === 'auth') return logout(); if (!S.me) { show('vLogin'); toast(netMsg(e), 'err'); } }
 })();
