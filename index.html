@@ -191,6 +191,7 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
   .sheet.adm{width:min(1180px,100%)}
   .adm-wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
   .anav{display:flex;flex-direction:column;gap:2px;position:sticky;top:0;padding:4px 0}
+  .agrp-m{display:none!important}
   .anav .g{font-size:11px;font-weight:800;color:var(--ink-3);padding:12px 10px 4px}
   .anav button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:6px 10px;border:0;border-radius:var(--r-sm,10px);background:none;text-align:left;font-weight:700;font-size:14px;color:var(--ink-2)}
   .anav button:hover{background:var(--surface-2)}.anav button.on{background:var(--brand);color:#fff}
@@ -627,7 +628,7 @@ const APPS = {
   stav: { name: 'Pazemes stāvvietas', sub: 'Mazgāšana · tīrīšana', path: '/shstavvietas/' },
   dl: { name: 'Darba laiks', sub: 'Objekti pa adresēm', path: '/shdarbalaiks/' },
   ml: { name: 'Mājas lieta', sub: 'Kadastrs · dokumenti · darbi', path: '/shmajaslieta/' },
-  skait: { name: 'Skaitītāji', sub: 'Nolasīšana ar kameru · prototips', path: '/shskaititaji/' }
+  skait: { name: 'Skaitītāji', sub: 'Nolasīšana ar kameru', path: '/shskaititaji/' }
 };
 /* #lietotne/papildu → papildu nodod lietotnei rāmī (piem. #budz/kadastrs=…) */
 const HX = (function () { const m = location.hash.match(/^#(\w+)\/(.+)$/); if (!m) return null; history.replaceState(history.state, '', '#' + m[1]); return { k: m[1], x: m[2] }; })();
@@ -722,12 +723,14 @@ const SHIELD = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stro
 const CAL = { y: 0, m: 0 };
 function fmtD(iso) { const d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('lv-LV', { weekday: 'short', day: 'numeric', month: 'short' }); }
 function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+/** Rīt ir sestdiena vai svētdiena — «rīt 0 darbi» tad nav informācija */
+const tmWeekend = () => [0, 6].indexOf(new Date(Date.now() + 864e5).getDay()) !== -1;
 function appSub(k) {
   const D = (S.dash || {})[k] || {}, C = S.me.company;
-  if (k === 'aizv') return D.open != null ? `${D.open} šodien neizpildīti · rīt ${D.tomorrow}` : APPS[k].sub;
+  if (k === 'aizv') return D.open != null ? `${D.open} šodien neizpildīti` + (D.tomorrow || !tmWeekend() ? ` · rīt ${D.tomorrow}` : '') : APPS[k].sub;
   if (k === 'izv') return D.open != null ? (C ? `${D.open} jāizved` : `${D.open} gaida izvešanu`) : APPS[k].sub;
   if (k === 'kais') return D.open != null ? (C ? `${D.open} jāpiegādā` : `${D.open} gaida piegādi`) : APPS[k].sub;
-  if (k === 'dl') return D.objekti ? `${D.kartiba} no ${D.objekti} objektiem darbā` : 'Objekti pa adresēm';
+  if (k === 'dl') return D.objekti ? (D.atzimejas != null ? `Šodien atzīmējušies ${D.atzimejas}` : `${D.kartiba} no ${D.objekti} objektiem kārtībā`) : 'Objekti pa adresēm';
   if (GRAF.indexOf(k) !== -1 && D.today != null) return D.today ? `Šodien ${D.done}/${D.today}${D.late ? ' · nokavēti ' + D.late : ''}` : D.late ? `Nokavēti ${D.late}` : D.next && D.next.length ? 'Nākamais ' + fmtD(D.next[0].datums) : APPS[k].sub;
   return APPS[k].sub;
 }
@@ -744,7 +747,7 @@ const AP_SHORT = { 'Kaisāmmateriāls': 'Kaisāmm.', 'Zāles pļaušana': 'Pļau
 /** Lietotnes ikonas sarkanais skaitlis — tikai tas, kam jāpievērš uzmanība */
 function appBadge(k) {
   const D = (S.dash || {})[k] || {}, T = (S.dash || {}).todo || {};
-  if (k === 'dl') return (D.darbaDiena ? D.trukst || 0 : 0) + (T.dlGaida || 0);
+  if (k === 'dl') return T.dlGaida || 0;   // «trūkst» jau ir augšā (KPI un «Jāizdara tagad»)
   if (GRAF.indexOf(k) !== -1) return (D.late || 0) + (D.cant || 0) + (D.urgent || 0);
   if (k === 'izv') return D.urgent || 0; if (k === 'aizv') return D.unassigned || 0; if (k === 'pers') return T.pers || 0;
   return 0;
@@ -756,7 +759,7 @@ function homeKpi(D, list) {
   if (gt.length || D.aizv) K.push([top, 'c-aizv', tod, 'darbi šodien', 'izpildīti ' + don]);
   const late = gt.reduce((a, k) => a + (D[k].late || 0) + (D[k].cant || 0), 0), lk = gt.find(k => D[k].late || D[k].cant) || top;
   if (gt.length) K.push([lk, 'c-pers', late, 'nokavēti', late ? 'jāpārplāno' : 'viss laikā']);
-  if (D.dl && D.dl.objekti && has('dl') && D.dl.darbaDiena) K.push(['dl', 'c-izv', D.dl.trukst || 0, 'trūkst darbinieka', D.dl.objekti + ' objekti']);
+  if (D.dl && D.dl.objekti && has('dl') && D.dl.darbaDiena) K.push(['dl', 'c-izv', D.dl.trukst || 0, 'trūkst darbinieka', D.dl.bez != null ? 'no ' + (D.dl.objekti - D.dl.bez) + ' ar darbiniekiem' : D.dl.objekti + ' objekti']);
   const gaida = (D.izv && has('izv') ? (D.izv.mine != null ? D.izv.mine : D.izv.open) || 0 : 0) + (D.kais && has('kais') ? D.kais.open || 0 : 0);
   if (D.izv || D.kais) K.push([D.izv && has('izv') ? 'izv' : 'kais', 'c-budz', gaida, 'pieteikumi gaida', 'izvešana, kaisāmm.']);
   const el = $('kpi'); el.style.setProperty('--kn', Math.max(K.length, 1)); el.style.setProperty('--km', K.length === 4 ? 2 : Math.max(K.length, 1));
@@ -765,11 +768,12 @@ function homeKpi(D, list) {
 /** «Jāizdara tagad»: konkrēti darbi ar pogu, svarīgākie augšā */
 function homeTodo(D) {
   const me = S.me, T = D.todo || {}, I = [], RED = '#c63d3d', AMB = '#d99a2b', GRN = '#2f8f62', pl = (n, a, b) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : b);
+  const adr = (L, n) => { const u = [...new Set(L.filter(Boolean))]; return u.slice(0, n).join(' · ') + (u.length > n ? ' · +' + (u.length - n) : ''); };
   if (me.company || me.guest) { $('todo').innerHTML = ''; return; }
-  if (D.dl && D.dl.darbaDiena && D.dl.trukst && hasApp('dl')) I.push([RED, 'Trūkst darbinieka · ' + pl(D.dl.trukst, 'objekts', 'objekti'), (D.dl.truksAdr || []).slice(0, 3).map(x => x.a).join(' · '), 'Atvērt', () => openApp('dl')]);
+  if (D.dl && D.dl.darbaDiena && D.dl.trukst && hasApp('dl')) I.push([RED, 'Trūkst darbinieka · ' + pl(D.dl.trukst, 'objekts', 'objekti'), adr((D.dl.truksAdr || []).map(x => x.a), 3), 'Atvērt', () => openApp('dl')]);
   GRAF.filter(k => D[k] && hasApp(k) && (D[k].late || D[k].cant)).forEach(k => I.push([RED, APPS[k].name + ': ' + [D[k].late ? pl(D[k].late, 'nokavēts', 'nokavēti') : '', D[k].cant ? D[k].cant + ' nevar izpildīt' : ''].filter(Boolean).join(', '), 'Jāpārplāno vai jāatzīmē iemesls', 'Atvērt', () => openApp(k)]));
-  if (D.izv && D.izv.urgent && hasApp('izv')) I.push([RED, 'Izvešana: ' + pl(D.izv.urgent, 'steidzams pieteikums', 'steidzami pieteikumi'), ((D.izv.top || []).filter(x => x.u).slice(0, 3).map(x => x.a)).join(' · '), 'Atvērt', () => openApp('izv')]);
-  GRAF.filter(k => D[k] && hasApp(k) && D[k].urgent).forEach(k => I.push([AMB, APPS[k].name + ': ' + pl(D[k].urgent, 'steidzams', 'steidzami'), ((D[k].next || []).filter(x => x.steidzami).slice(0, 2).map(x => x.adrese)).join(' · '), 'Atvērt', () => openApp(k)]));
+  if (D.izv && D.izv.urgent && hasApp('izv')) I.push([RED, 'Izvešana: ' + pl(D.izv.urgent, 'steidzams pieteikums', 'steidzami pieteikumi'), adr((D.izv.top || []).filter(x => x.u).map(x => x.a), 3), 'Atvērt', () => openApp('izv')]);
+  GRAF.filter(k => D[k] && hasApp(k) && D[k].urgent).forEach(k => I.push([AMB, APPS[k].name + ': ' + pl(D[k].urgent, 'steidzams', 'steidzami'), adr((D[k].next || []).filter(x => x.steidzami).map(x => x.adrese), 2), 'Atvērt', () => openApp(k)]));
   if (D.aizv && D.aizv.unassigned && hasApp('aizv')) I.push([AMB, 'Rīt ' + pl(D.aizv.unassigned, 'darbs', 'darbi') + ' bez brigādes', 'Aizvietošana — piešķiriet brigādi', 'Piešķirt', () => openApp('aizv')]);
   if (T.dlGaida && hasApp('dl')) I.push([AMB, pl(T.dlGaida, 'SMS labojums gaida', 'SMS labojumi gaida') + ' apstiprinājumu', 'Darba laiks: VAKAR, SLIMS, ATV, STOP ar laiku', 'Skatīt', () => openApp('dl')]);
   if (T.pers && hasApp('pers')) I.push([GRN, 'Personāls: ' + pl(T.pers, 'jauns pieteikums', 'jauni pieteikumi'), 'Pieņemšana, atvaļinājumi, grozījumi', 'Skatīt', () => openApp('pers')]);
@@ -838,13 +842,13 @@ function home() {
   if (D.aizv && D.aizv.today) {
     const done = D.aizv.today - D.aizv.open, pc = Math.round(done / D.aizv.today * 100);
     $('wide').innerHTML = `<button class="wide" data-app="aizv" style="width:100%;border:0;text-align:left;display:block"><div class="t1"><i>${gl('aizv', 20)}</i>Aizvietošana · šodien</div>
-      <div class="meta">${done}/${D.aizv.today} darbi izpildīti</div><h3>Rīt ${D.aizv.tomorrow} darbi${D.aizv.unassigned ? ' · ' + D.aizv.unassigned + ' bez brigādes' : ''}</h3><div class="bar"><i style="width:${pc}%"></i></div>${ARROW.replace('class="arrow"', 'class="arrow" style="top:14px;bottom:auto"')}</button>`;
+      <h3>${done} no ${D.aizv.today} darbiem izpildīti</h3>${D.aizv.tomorrow || !tmWeekend() ? `<div class="meta">Rīt ${D.aizv.tomorrow} darbi${D.aizv.unassigned ? ' · ' + D.aizv.unassigned + ' bez brigādes' : ''}</div>` : ''}<div class="bar"><i style="width:${pc}%"></i></div>${ARROW.replace('class="arrow"', 'class="arrow" style="top:14px;bottom:auto"')}</button>`;
   } else $('wide').innerHTML = '';
-  if (D.dl && D.dl.objekti && hasApp('dl')) {   // Darba laiks: objekti pa adresēm — pirmais punkts uzkopējs, otrais sētnieks
-    const pt = (st) => st === 'nevajag' ? '' : `<span class="dlp ${st === 'nav' ? 'r' : 'g'}" title="${st === 'nav' ? 'nav darbā' : st === 'beidza' ? 'beidza' : 'darbā'}"></span>`;
-    $('wide').insertAdjacentHTML('beforeend', `<button class="wide" data-app="dl" style="width:100%;border:0;text-align:left;display:block;margin-top:12px"><div class="t1"><i>${gl('dl', 20)}</i>Darba laiks · objekti</div>
-      <h3>${D.dl.kartiba} no ${D.dl.objekti} objektiem darbā</h3><div class="meta">${D.dl.darba} darbinieki šobrīd darbā${D.dl.darbaDiena ? '' : ' · brīvdiena'}</div>
-      ${D.dl.trukst && D.dl.darbaDiena ? `<div class="dlm"><b>Trūkst darbinieka · ${D.dl.trukst}</b>${D.dl.truksAdr.map(x => `<span><em>${esc(x.a)}</em>${pt(x.u)}${pt(x.s)}</span>`).join('')}<small>pirmais punkts: uzkopējs · otrais: sētnieks · sarkans = nav darbā</small></div>` : ''}
+  if (D.dl && D.dl.objekti && hasApp('dl')) {   // Darba laiks: īss kopsavilkums (trūkstošo saraksts — «Jāizdara tagad» un lietotnē)
+    const L = D.dl;
+    $('wide').insertAdjacentHTML('beforeend', `<button class="wide" data-app="dl" style="width:100%;border:0;text-align:left;display:block;margin-top:12px"><div class="t1"><i>${gl('dl', 20)}</i>Darba laiks · šodien</div>
+      <h3>${L.atzimejas != null ? L.atzimejas + ' darbinieki atzīmējušies' : L.kartiba + ' no ' + L.objekti + ' objektiem kārtībā'}</h3>
+      <div class="meta">${[L.darba ? L.darba + ' šobrīd darbā' : L.darbaDiena ? '' : 'brīvdiena', L.kartiba + ' objekti kārtībā', L.trukst && L.darbaDiena ? L.trukst + ' trūkst darbinieka' : '', L.bez ? L.bez + ' bez piesaistīta darbinieka' : ''].filter(Boolean).join(' · ')}</div>
       ${ARROW.replace('class="arrow"', 'class="arrow" style="top:14px;bottom:auto"')}</button>`);
   }
   // Vadītāja panelis: mani objekti šodien
@@ -879,8 +883,8 @@ function home() {
   const mode = homeMode(), bi = mode === 'mgr' ? -1 : homeNextIdx(NX);
   $('nextBig').innerHTML = bi >= 0 ? nextBigH(NX[bi]) : '';
   const items = NX.map(niH), mt = items.filter((_, i) => i !== bi);
-  $('nextList').innerHTML = items.length ? items.join('') : '<div class="card" style="padding:18px;text-align:center;font-weight:700;color:var(--ink-3)">Nav gaidošu darbu ✓</div>';
-  $('myToday').innerHTML = mt.length ? `<h2 class="sec">${mode === 'mgr' ? 'Mani tuvākie darbi' : 'Pēc tam · ' + mt.length}</h2><div class="nextl" style="margin:0">${mt.slice(0, 4).join('')}</div>${mt.length > 4 ? `<button class="btn ghost" id="myAll" type="button" style="margin-top:10px">Visi darbi (${mt.length})</button>` : ''}` : '';
+  $('nextList').innerHTML = items.length ? items.join('') : '<div class="card" style="padding:18px;text-align:center;font-weight:700;color:var(--ink-3)">Nav gaidošu darbu</div>';
+  $('myToday').innerHTML = mt.length ? `<h2 class="sec">${mode === 'mgr' ? 'Tuvākie darbi' : 'Pēc tam · ' + mt.length}</h2><div class="nextl" style="margin:0">${mt.slice(0, 4).join('')}</div>${mt.length > 4 ? `<button class="btn ghost" id="myAll" type="button" style="margin-top:10px">Visi darbi (${mt.length})</button>` : ''}` : '';
   { const ma = $('myAll'); if (ma) ma.onclick = () => $('nextList').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   $('kpi').hidden = mode === 'worker'; if (mode === 'worker') $('todo').innerHTML = ''; if (mode === 'sia') siaHomeCard();
   homeNav(mode);
@@ -1239,7 +1243,7 @@ function drawPanel() {
   const B = D.backup, BH = D.backupHealth;
   const bk = B && B.at ? `Pēdējā kopija ${dd(B.at.slice(0, 10))} ${B.at.slice(11, 16)} UTC · ${B.tables} tabulas, ${B.rows} rindas · glabājas ${B.kopijas}` : 'Kopijas vēl nav';
   adminShell(`<div class="dash-h"><span>Šodien ${dd(D.t)} · Darba laikā atzīmējušies: ${D.dlToday}</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="dQc">Pārbaudīt vakardienu</button><button class="btn ghost" id="dRe">Atjaunot</button></span></div>
-    <div class="dgrid" id="dApps">${D.apps.filter(busy).concat(D.apps.filter(a => !busy(a))).map(card).join('')}</div>
+    <div class="dgrid" id="dApps">${D.apps.filter(busy).map(card).join('')}</div>${D.apps.some(a => !busy(a)) ? `<p class="copy" style="text-align:left;margin:6px 0 0">Šomēnes bez darbiem: ${esc(D.apps.filter(a => !busy(a)).map(a => a.name).join(', '))}</p>` : ''}
     <div class="dsec"><h4>Izpildīts pa nedēļām</h4>${used.length ? `<div class="dbars">${bars}</div><div class="dleg">${used.map(k => `<span><i class="c-${k}"></i>${esc(APPS[k].name)}</span>`).join('')}</div>` : '<p class="copy" style="text-align:left;margin:0">Pēdējās 8 nedēļās nav izpildītu darbu.</p>'}</div>
     <div class="dsec"><h4>Nokavētie un ilgi gaidošie${D.lateN ? ' · ' + D.lateN : ''}</h4>${late ? `<div class="dlate">${late}</div>${D.lateN > D.late.length ? `<p class="copy" style="text-align:left">Rāda ${D.late.length} vecākos no ${D.lateN}</p>` : ''}` : '<p class="copy" style="text-align:left;margin:0">Nokavētu darbu nav.</p>'}</div>
     ${(D.ligumi || []).length ? `<div class="dsec"><h4>Līgumi beidzas · ${D.ligumi.length}</h4><div class="dlate wr">${D.ligumi.map(l => `<div><span class="ch" style="background:${l.dienas < 0 ? '#fde4e1' : l.dienas <= 30 ? '#fdf0d5' : '#e2ddf2'}">${l.dienas < 0 ? 'beidzies' : 'pēc ' + l.dienas + ' d.'}</span><span class="a">${esc(l.name)}${l.auto ? `<small>Pagarināsies automātiski${l.uzteikt ? ' · uzteikt līdz ' + esc(l.uzteikt.split('-').reverse().join('.')) : ''}</small>` : ''}</span><span class="d">${esc(l.lidz.split('-').reverse().join('.'))}</span></div>`).join('')}</div></div>` : ''}
@@ -1287,7 +1291,9 @@ const AGR = [
   ['ppl', 'Cilvēki', AIC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'), ['people', 'groups'], 'Kas var ieiet un ko drīkst', 'sky'],
   ['req', 'Pieteikumi', AIC('<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9.5h8M8 12.5h5"/>'), ['kreq', 'mbox', 'maja'], 'No klientiem, e-pasta, QR lapām', 'lilac'],
   ['exp', 'Eksports', AIC('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2.5h16V17"/>'), ['export'], 'Excel un Horizon', 'sky'],
-  ['sys', 'Iestatījumi', AIC('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'), ['panel', 'inv', 'season', 'lists', 'mail', 'sms', 'review', 'audit'], 'Kopskats, saraksti, vēsture', 'peach']];
+  ['sys', 'Iestatījumi', AIC('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'), ['lists', 'mail', 'sms', 'review', 'audit'], 'Saraksti, e-pasts, SMS, vēsture', 'peach']];
+AGR.unshift(['dash', 'Kopskats', AIC('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'), ['panel'], 'Izpilde, nokavētie, rezerves kopija', 'sky']);
+AGR.splice(AGR.findIndex(g => g[0] === 'sys'), 0, ['stock', 'Noliktava', AIC('<path d="M3 9 12 4l9 5v11H3z"/><path d="M8 20v-6h8v6"/>'), ['inv', 'season'], 'Tehnika, materiāli, ziemas krājumi', 'sand']);
 if (INV_OFF) AGR.splice(AGR.findIndex(g => g[0] === 'money'), 1);
 if (MONTH_OFF) AGR.splice(AGR.findIndex(g => g[0] === 'month'), 1);
 const ATN = (k) => k === 'home' ? 'Sākums' : ((TABS.find(t => t[0] === k) || [])[1] || k);
@@ -1390,7 +1396,7 @@ function drawAdmHome() {
     inner = `<div class="abigs">${tiles}</div>
       ${more.length ? `<div class="amore">${more.map(([c, t, go], i) => `<button type="button" data-m="${i}"><span class="dot" style="background:${c}"></span><span>${esc(t)}</span>${CHEV}</button>`).join('')}</div>` : ''}
       <div class="ah2">${esc(capYm(cm))}: izdarīts</div>${done1}
-      <div class="ah2">Sadaļas</div><div class="agrp">${AGR.map(g => `<button type="button" data-g="${g[0]}"><span class="agi" style="background:var(--${g[5]})">${g[2]}</span><span class="tx"><b>${g[1]}</b><small>${g[4]}</small></span>${abd(grpBadge(g))}</button>`).join('')}
+      <div class="ah2 agrp-m">Sadaļas</div><div class="agrp agrp-m">${AGR.map(g => `<button type="button" data-g="${g[0]}"><span class="agi" style="background:var(--${g[5]})">${g[2]}</span><span class="tx"><b>${g[1]}</b><small>${g[4]}</small></span>${abd(grpBadge(g))}</button>`).join('')}
       <button type="button" data-go="ml"><span class="agi">${AIC('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>')}</span><span class="tx"><b>Objekti ↗</b><small>Mājas lietā</small></span></button></div>`;
     A._more = more;
   }

@@ -114,21 +114,30 @@ function roleState(S, anorm, amats) {
   const o = x.filter(s => !s.beidz); if (o.length) return { statuss: 'darba', laiks: o[0].sak, kopa: x.length };
   return { statuss: 'beidza', laiks: x[0].sak, beidz: x[x.length - 1].beidz, kopa: x.length };
 }
-function objState(o, S) {
+/* «Trūkst darbinieka» tikai, ja lomai objektā ir piesaistīts darbinieks (dl_assign) un viņš nav atzīmējies.
+   Loma bez piesaistīta darbinieka un bez atzīmēm = `bez` (iestatījumu trūkums, nevis kavējums). A = asgMap(); bez A — vecā loģika. */
+function objState(o, S, A) {
   const r = { anorm: o.anorm, adrese: o.adrese, kods: o.kods, vaditajs: o.vaditajs, vajag_uzk: !!o.vajag_uzk, vajag_set: !!o.vajag_set,
     uzk: o.vajag_uzk ? roleState(S, o.anorm, 'uzk') : { statuss: 'nevajag' }, set: o.vajag_set ? roleState(S, o.anorm, 'set') : { statuss: 'nevajag' } };
-  r.trukst = (o.vajag_uzk && r.uzk.statuss === 'nav') || (o.vajag_set && r.set.statuss === 'nav'); return r;
+  const has = (k) => !A || !!(A[o.anorm] && A[o.anorm][k]), miss = (k) => o['vajag_' + k] && r[k].statuss === 'nav';
+  r.trukst = (miss('uzk') && has('uzk')) || (miss('set') && has('set'));
+  r.bez = (miss('uzk') && !has('uzk')) || (miss('set') && !has('set')); return r;
+}
+/** { anorm: { uzk: 1, set: 1 } } — kurām lomām objektā ir piesaistīts aktīvs darbinieks */
+async function asgMap(db) {
+  const m = {}; (await allAssign(db)).forEach(w => ['uzk', 'set'].forEach(k => { if (fits(w.amats, k)) (m[w.anorm] = m[w.anorm] || {})[k] = 1; })); return m;
 }
 /** Visu aktīvo objektu šodienas stāvoklis: { anorm: objState } (vadītāja panelim) */
 export async function objStates(db, d) {
-  d = d || today(); const O = (await objs(db)).filter(o => o.aktivs), S = sessions(await marksOn(db, d)), out = {};
-  O.forEach(o => out[o.anorm] = objState(o, S)); return { datums: d, darbaDiena: dow(d) <= 5, map: out };
+  d = d || today(); const O = (await objs(db)).filter(o => o.aktivs), S = sessions(await marksOn(db, d)), A = await asgMap(db), out = {};
+  O.forEach(o => out[o.anorm] = objState(o, S, A)); return { datums: d, darbaDiena: dow(d) <= 5, map: out };
 }
 /* Kopsavilkums portāla kartītei un sākumam */
 export async function summary(db, d) {
   d = d || today(); const O = (await objs(db)).filter(o => o.aktivs), S = sessions(await marksOn(db, d));
-  const st = O.map(o => objState(o, S)), tr = st.filter(x => x.trukst);
-  return { datums: d, objekti: O.length, kartiba: O.length - tr.length, trukst: tr.length, darba: S.filter(s => !s.beidz).length,
+  const A = await asgMap(db), st = O.map(o => objState(o, S, A)), tr = st.filter(x => x.trukst);
+  return { datums: d, objekti: O.length, kartiba: st.filter(x => !x.trukst && !x.bez).length, trukst: tr.length, bez: st.filter(x => x.bez && !x.trukst).length,
+    atzimejas: new Set(S.map(s => s.phone || s.vards)).size, darba: S.filter(s => !s.beidz).length,
     truksAdr: tr.slice(0, 6).map(x => ({ a: x.adrese, u: x.uzk.statuss, s: x.set.statuss })), darbaDiena: dow(d) <= 5 };
 }
 
@@ -386,7 +395,7 @@ export async function cron(env) { if (env.SMS_USER) await reminders(env); }
 /* ---------- API portālam un lietotnei ---------- */
 const hidePh = (p) => p ? p.slice(0, 5) + '•••' + p.slice(-2) : '';
 async function boot(db, d, role) {
-  const O = (await objs(db)).filter(o => o.aktivs), S = sessions(await marksOn(db, d)), st = O.map(o => objState(o, S));
+  const O = (await objs(db)).filter(o => o.aktivs), S = sessions(await marksOn(db, d)), A = await asgMap(db), st = O.map(o => objState(o, S, A));
   const AS = await allAssign(db);   // katram piesaistītajam darbiniekam savs aplītis
   st.forEach(r => ['uzk', 'set'].forEach(k => { if (r[k].statuss === 'nevajag') return;
     const mine = S.filter(s => s.anorm === r.anorm && fits(s.amats, k));
@@ -394,7 +403,7 @@ async function boot(db, d, role) {
     r[k].ppl = ph.map(p => { const x = mine.filter(s => (s.phone || s.vards) === p); return !x.length ? 'nav' : x.some(s => !s.beidz) ? 'darba' : 'beidza'; }); }));
   const ping = await kv(db, 'dl:ping'), W = await all(db, 'SELECT phone, vards, amats, anorm FROM dl_worker WHERE aktivs = 1');
   const last = await all(db, "SELECT laiks, virziens, phone, anorm, teksts, statuss FROM dl_sms WHERE laiks >= ? ORDER BY laiks DESC LIMIT 12", d);
-  const sum = { objekti: O.length, kartiba: st.filter(x => !x.trukst).length, trukst: st.filter(x => x.trukst).length, darba: S.filter(s => !s.beidz).length, darbinieki: W.length };
+  const sum = { objekti: O.length, kartiba: st.filter(x => !x.trukst && !x.bez).length, trukst: st.filter(x => x.trukst).length, bez: st.filter(x => x.bez && !x.trukst).length, darba: S.filter(s => !s.beidz).length, darbinieki: W.length };
   const cnt = await db.prepare("SELECT SUM(CASE WHEN virziens = 'ien' THEN 1 ELSE 0 END) ien, SUM(CASE WHEN virziens = 'izej' THEN 1 ELSE 0 END) izej FROM dl_sms WHERE laiks >= ?").bind(d).first();
   return { datums: d, objekti: st, kopsavilkums: sum, pedejas: last.map(x => smsRow(x, O, W, role)), varteja: { iestatita: false, ping: ping ? ping.laiks : '', ien: (cnt && cnt.ien) || 0, izej: (cnt && cnt.izej) || 0 } };
 }
@@ -418,7 +427,7 @@ async function objekts(db, anorm, d, role) {
     return keys.map(p => { const w = W.find(x => x.phone === p), x = mine.filter(s => (s.phone || s.vards) === p);
       return { vards: role >= 2 ? ((w && w.vards) || (x[0] && x[0].vards) || '') : '', statuss: !x.length ? 'nav' : x.some(s => !s.beidz) ? 'darba' : 'beidza', posmi: x.map(s => ({ sak: s.sak, beidz: s.beidz, min: s.min })) }; }); };
   const norma = await normaOf(db, anorm, d).catch(() => null);
-  return { norma, objekts: objState(o, day), datums: d, ppl: { uzk: roleP('uzk'), set: roleP('set') }, posmi: day.filter(s => s.anorm === anorm).map(s => ({ amats: s.amats, vards: role >= 2 ? s.vards : '', sak: s.sak, beidz: s.beidz, min: s.min, ids: role >= 3 ? s.ids : [] })),
+  return { norma, objekts: objState(o, day, await asgMap(db)), datums: d, ppl: { uzk: roleP('uzk'), set: roleP('set') }, posmi: day.filter(s => s.anorm === anorm).map(s => ({ amats: s.amats, vards: role >= 2 ? s.vards : '', sak: s.sak, beidz: s.beidz, min: s.min, ids: role >= 3 ? s.ids : [] })),
     nedela: week, menesis: { uzk: MS.filter(s => s.amats === 'uzk').reduce((n, s) => n + s.min, 0), set: MS.filter(s => s.amats === 'set').reduce((n, s) => n + s.min, 0), abi: MS.filter(s => s.amats === 'abi').reduce((n, s) => n + s.min, 0) },
     darbinieki: W.map(w => ({ vards: role >= 2 ? w.vards : '', amats: w.amats, phone: role >= 2 ? w.phone : hidePh(w.phone), aktivs: !!w.aktivs })), sms: sms.map(x => smsRow(x, Oall, Wall, role)) };
 }
