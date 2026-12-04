@@ -8,7 +8,7 @@ import { lvHolidays } from './personals.js';
 import { dlInherit, dlSync } from './majaslieta.js';
 import { today, addDays, dow, nowStr, uid, kv, kvSet, CORS, out, assertOpen } from './util.js';
 import { notify, managers } from './webpush.js';
-import { absMap, absSave, vkey as absKey, ABS_T } from './prombutnes.js';
+import { absMap, absSave, vkey as absKey, ABS_T, standingDrafts } from './prombutnes.js';
 import { normas } from './objinfo.js';
 import { audit } from './audit.js';
 import { notStarted } from './noshow.js';
@@ -643,6 +643,29 @@ export async function api(request, env, X) {
         const job = sendSms(env, [p], lines.join('\n'), chg.add[0] || '').catch(e => console.error('dl chg sms', e)); if (X && X.bg) X.bg(job); else await job;
       }
       return out({ ok: true, phone: p, welcome }); }
+    /* Objekta kartītē: esošu darbinieku piesaista objektam ar amatu (SMS ar adresi un kodu, ja «objekti» SMS ieslēgts) */
+    if (a === 'assign') { need(2); const p = normPhone(b.phone), an = String(b.anorm || ''), am = AMS.indexOf(b.amats) !== -1 ? b.amats : '';
+      if (!p || !an || !am) throw new Error('Izvēlieties darbinieku un amatu');
+      const w = await workerOf(db, p); if (!w || !w.aktivs) throw new Error('Darbinieks nav atrasts vai nav aktīvs');
+      if (W < 3 && (await myPhones(db, me.name)).phones.indexOf(p) === -1) throw new Error('Šis darbinieks ir cita vadītāja — piesaistīt var administrators');
+      const o = (await objs(db)).find(x => x.anorm === an && x.aktivs); if (!o) throw new Error('Objekts nav atrasts');
+      const prev = await assignOf(db, p, an), nam = prev && prev !== am ? 'abi' : am, st = [];
+      if (w.anorm && w.anorm !== an && !(await assignOf(db, p, w.anorm)) && !(await db.prepare('SELECT 1 FROM dl_assign WHERE phone = ?').bind(p).first()))   // vecais galvenais objekts nepazūd
+        st.push(db.prepare('INSERT OR REPLACE INTO dl_assign (phone, anorm, amats) VALUES (?, ?, ?)').bind(p, w.anorm, w.amats || 'uzk'));
+      st.push(db.prepare('INSERT OR REPLACE INTO dl_assign (phone, anorm, amats) VALUES (?, ?, ?)').bind(p, an, nam)); await db.batch(st);
+      await audit(db, me.name, 'Darba laiks', o.adrese, ['Piesaistīts darbinieks', prev || '', (w.vards || p) + ' · ' + AM[nam]]).catch(() => 0);
+      let sms = false;
+      if (!prev && !b.noSms && await smsOn(db, 'objekti')) { const job = sendSms(env, [p], 'SH Darba laiks: jauns objekts\n+ ' + o.adrese + (o.kods ? ' - START ' + o.kods : ''), an).catch(e => console.error('dl assign sms', e)); if (X && X.bg) X.bg(job); else await job; sms = true; }
+      return out({ ok: true, amats: nam, sms }); }
+    /* Objektā šodien trūkst darbinieka → Aizvietošanas MELNRAKSTS šodienai (publicē vadītājs Aizvietošanā) */
+    if (a === 'aizvietot') { need(2); const an = String(b.anorm || ''), am = AMS.indexOf(b.amats) !== -1 ? b.amats : 'uzk', t = today();
+      const o = (await objs(db)).find(x => x.anorm === an && x.aktivs); if (!o) throw new Error('Objekts nav atrasts');
+      if (W < 3 && o.vaditajs && o.vaditajs !== me.name) throw new Error('Šis ir cita vadītāja objekts — aizvietošanu izveido viņš vai administrators');
+      const n = await standingDrafts(env, { src: 'dl:' + t + ':' + an + ':' + am, vards: String(b.vards || '').trim() || AM[am], no: t, lidz: t, prombutne: '', silent: true,
+        objs: [{ anorm: an, adrese: o.adrese, vaditajs: o.vaditajs || me.name, amats: am }], apraksts: 'Darba laiks: šodien trūkst — ' + AM[am] });
+      if (!n) throw new Error('Aizvietošana šim objektam šodien jau ir izveidota');
+      await audit(db, me.name, 'Darba laiks', o.adrese, ['Aizvietošanas melnraksts šodienai', '', AM[am]]).catch(() => 0);
+      return out({ ok: true }); }
     if (a === 'welcome') { need(2); const p = normPhone(b.phone); if (!p) throw new Error('Nepareizs tālrunis');
       if (W < 3 && (await myPhones(db, me.name)).phones.indexOf(p) === -1) throw new Error('Šis darbinieks ir cita vadītāja');
       if (b.preview) return out({ ok: true, text: await welcomeText(db, p) });
