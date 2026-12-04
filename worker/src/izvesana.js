@@ -94,7 +94,7 @@ async function savePhotos(env, list, id, suffix) {
 export async function saveTask(env, d, ctx) {
   const db = env.DB; d = d || {};
   if (!String(d.address || '').trim()) return fail('Nav norādīta adrese');
-  { const u = await unknownAddr(db, d.address); if (u) return fail(u); }
+  if (!(d.jaunaAdrese && String(d.address).trim().length >= 4)) { const u = await unknownAddr(db, d.address); if (u) return fail(u); }   // 2026-12-04: vienreizēja adrese (bez objekta) — tikai šim pieteikumam
   const ph = d.photos || d.photo;
   if (!ph || (Array.isArray(ph) && !ph.length)) return fail('Pievienojiet bildi pirms izvešanas');
   const id = /^TASK-\d{10,}$/.test(String(d.id || '')) ? String(d.id) : 'TASK-' + Date.now();
