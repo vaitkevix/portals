@@ -768,9 +768,9 @@ function homeKpi(D, list) {
 /** «Jāizdara tagad»: konkrēti darbi ar pogu, svarīgākie augšā */
 function homeTodo(D) {
   const me = S.me, T = D.todo || {}, I = [], RED = '#c63d3d', AMB = '#d99a2b', GRN = '#2f8f62', pl = (n, a, b) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : b);
-  const adr = (L, n) => { const u = [...new Set(L.filter(Boolean))]; return u.slice(0, n).join(' · ') + (u.length > n ? ' · +' + (u.length - n) : ''); };
+  const adr = (L, n, tot) => { const u = [...new Set(L.filter(Boolean))], t = Math.max(tot || 0, u.length); return u.slice(0, n).join(' · ') + (t > n ? ' · +' + (t - n) : ''); };   // tot — kopskaits, ja Worker sūta tikai daļu adrešu
   if (me.company || me.guest) { $('todo').innerHTML = ''; return; }
-  if (D.dl && D.dl.darbaDiena && D.dl.trukst && hasApp('dl')) I.push([RED, 'Trūkst darbinieka · ' + pl(D.dl.trukst, 'objekts', 'objekti'), adr((D.dl.truksAdr || []).map(x => x.a), 3), 'Atvērt', () => openApp('dl')]);
+  if (D.dl && D.dl.darbaDiena && D.dl.trukst && hasApp('dl')) I.push([RED, 'Trūkst darbinieka · ' + pl(D.dl.trukst, 'objekts', 'objekti'), adr((D.dl.truksAdr || []).map(x => x.a), 3, D.dl.trukst), 'Atvērt', () => openApp('dl')]);
   GRAF.filter(k => D[k] && hasApp(k) && (D[k].late || D[k].cant)).forEach(k => I.push([RED, APPS[k].name + ': ' + [D[k].late ? pl(D[k].late, 'nokavēts', 'nokavēti') : '', D[k].cant ? D[k].cant + ' nevar izpildīt' : ''].filter(Boolean).join(', '), 'Jāpārplāno vai jāatzīmē iemesls', 'Atvērt', () => openApp(k)]));
   if (D.izv && D.izv.urgent && hasApp('izv')) I.push([RED, 'Izvešana: ' + pl(D.izv.urgent, 'steidzams pieteikums', 'steidzami pieteikumi'), adr((D.izv.top || []).filter(x => x.u).map(x => x.a), 3), 'Atvērt', () => openApp('izv')]);
   GRAF.filter(k => D[k] && hasApp(k) && D[k].urgent).forEach(k => I.push([AMB, APPS[k].name + ': ' + pl(D[k].urgent, 'steidzams', 'steidzami'), adr((D[k].next || []).filter(x => x.steidzami).map(x => x.adrese), 2), 'Atvērt', () => openApp(k)]));
