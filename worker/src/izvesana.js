@@ -43,13 +43,15 @@ async function unknownAddr(db, a, old) {
 /* ---------- dati ---------- */
 const out = (t) => ({ rowIndex: t.row, id: t.id, date: t.datums, address: t.adrese, requester: t.pasutitajs, bagsEst: t.maisi, comment: t.komentars, photoBefore: t.foto_pirms,
   status: t.statuss || ST_PENDING, sia: t.sia, photoAfter: t.foto_pec, photoCarrierBefore: t.foto_izv_pirms || '', m3Hauled: t.m3, carrierComment: t.izv_kom, urgent: !!t.steidzami, deadline: t.termins, problem: t.problema,
-  history: t.vesture, doneAt: t.izpildits, bagsHauled: t.maisi_izv, coefNote: t.koef, accepted: t.pienem || '', declined: t.nevar || '' });
+  history: t.vesture, doneAt: t.izpildits, bagsHauled: t.maisi_izv, coefNote: t.koef, accepted: t.pienem || '', declined: t.nevar || '', problemPhoto: t.prob_foto || '', cancelled: t.atcelts || '' });
 export async function getTasks(db) { return (await all(db, "SELECT * FROM izv_task WHERE statuss != 'Dzēsts' ORDER BY row")).map(out); }
 export async function getInitialData(env) {
   const db = env.DB;
-  const [objs, ppl, comp] = await Promise.all([all(db, 'SELECT adrese FROM objects ORDER BY ord, adrese'), all(db, 'SELECT name, perms, active FROM people ORDER BY ord, name'), all(db, 'SELECT name, kinds, active FROM companies ORDER BY ord, name')]);
-  return { addresses: objs.map(o => o.adrese), people: ppl.filter(p => { let x = {}; try { x = JSON.parse(p.perms || '{}'); } catch (e) {} return p.active && x.izv; }).map(p => p.name),
-    siaList: comp.filter(c => c.active && String(c.kinds).split(',').indexOf('izvedejs') !== -1).map(c => c.name), ai: !!env.ANTHROPIC_API_KEY };
+  const [objs, ppl, comp] = await Promise.all([all(db, 'SELECT adrese FROM objects ORDER BY ord, adrese'), all(db, 'SELECT name, phone, perms, active FROM people ORDER BY ord, name'), all(db, 'SELECT name, kinds, active FROM companies ORDER BY ord, name')]);
+  const P = ppl.filter(p => { let x = {}; try { x = JSON.parse(p.perms || '{}'); } catch (e) {} return p.active && x.izv; }), phones = {};
+  P.forEach(p => { let t = String(p.phone || '').trim(); if (/^\d{8}$/.test(t)) t = '+371 ' + t; if (t) phones[p.name] = t; });   // pieteicēju tālruņi (zvanīt) — handle() izņem, ja nav portāla sesijas
+  return { addresses: objs.map(o => o.adrese), people: P.map(p => p.name),
+    siaList: comp.filter(c => c.active && String(c.kinds).split(',').indexOf('izvedejs') !== -1).map(c => c.name), ai: !!env.ANTHROPIC_API_KEY, phones };
 }
 /** Saglabāšanas atbildei — svaigais saraksts. (Agrāk arī ~300 KB kopija kv portālam; tagad portāls lasa izv_task ar SQL.) */
 async function cache(env) { return getTasks(env.DB); }
@@ -183,12 +185,18 @@ export async function deleteTask(env, id, me) {
   await db.prepare('UPDATE izv_task SET statuss = ?, vesture = ? WHERE id = ?').bind(ST_DELETED, logAs(me, t, 'Dzēsts (bija: ' + (t.statuss || ST_PENDING) + ') · ' + (lg.sia || lg.admin || '')), t.id).run();
   return withTasks(env, { status: 'success' });
 }
-export async function setTaskCancelled(env, id, cancel) {
+/** Atcelt (ar iemeslu — lietotne to prasa obligāti; vecas lietotnes versijas bez iemesla vēl strādā) vai atjaunot. Iemesls → izv_task.atcelts + vēsture. */
+export async function setTaskCancelled(env, id, cancel, reason, me) {
   const db = env.DB, t = await byId(db, id); if (!t) return fail('Pieteikums nav atrasts — iespējams, tas ir izdzēsts');
   const st = t.statuss || ST_PENDING;
   if (st === ST_DONE) return fail('Pieteikums jau ir izpildīts');
   if ((cancel && st === ST_CANCELLED) || (!cancel && st !== ST_CANCELLED)) return withTasks(env, { status: 'success' });
-  await db.prepare('UPDATE izv_task SET statuss = ?, vesture = ? WHERE id = ?').bind(cancel ? ST_CANCELLED : ST_PENDING, log(t, cancel ? 'Atcelts' : 'Atjaunots'), t.id).run();
+  const why = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 300), who = (me && me.name) || '';
+  if (cancel) {
+    const note = stamp() + (who ? ' · ' + who : '') + (why ? ' · ' + why : '');
+    await db.prepare('UPDATE izv_task SET statuss = ?, atcelts = ?, vesture = ? WHERE id = ?').bind(ST_CANCELLED, note, log(t, 'Atcelts' + (why ? ': ' + why : '') + (who ? ' (' + who + ')' : '')), t.id).run();
+    if (who) await audit(db, who, 'Izvešana', t.adrese, [['Statuss', st, ST_CANCELLED], ['Atcelšanas iemesls', '', why]]).catch(() => 0);
+  } else await db.prepare('UPDATE izv_task SET statuss = ?, vesture = ? WHERE id = ?').bind(ST_PENDING, log(t, 'Atjaunots' + (who ? ' (' + who + ')' : '')), t.id).run();
   return withTasks(env, { status: 'success' });
 }
 const accKey = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/^(kk|ir|ee) /, '').replace(/^(j|vnī) ?\| ?/, '');
@@ -242,8 +250,11 @@ export async function reportProblem(env, d, me) {
   const comment = String(d.comment || '').trim();
   const t = await byId(db, d.id); if (!t) return fail('Pieteikums nav atrasts — iespējams, tas ir izdzēsts');
   if ((t.statuss || ST_PENDING) !== ST_PENDING) return fail('Pieteikums vairs nav neizpildīts (statuss: ' + t.statuss + ')');
-  const text = reason + (comment ? ' — ' + comment : '');
-  await db.prepare('UPDATE izv_task SET problema = ?, vesture = ? WHERE id = ?').bind(stamp() + ' · ' + text, log(t, 'Nevarēja izvest: ' + text), t.id).run();
+  const text = reason.slice(0, 80) + (comment ? ' — ' + comment.slice(0, 300) : '');
+  /* bilde nav obligāta: tikai tikko uzņemta (data:image) */
+  const ph = (Array.isArray(d.photo) ? d.photo : [d.photo]).filter(x => /^data:image\/[\w.+-]+;base64,/.test(String(x || ''))).slice(0, 3);
+  const photo = ph.length ? await savePhotos(env, ph, t.id, 'Problema') : '';
+  await db.prepare('UPDATE izv_task SET problema = ?, prob_foto = ?, vesture = ? WHERE id = ?').bind(stamp() + ' · ' + text, photo || t.prob_foto || '', log(t, 'Nevarēja izvest: ' + text + (photo ? ' (ar bildi)' : '')), t.id).run();
   return withTasks(env, { status: 'success' });
 }
 
@@ -473,10 +484,10 @@ export async function ai(env, fn, a, me) {
 export async function handle(env, fn, a, me, ctx) {
   const db = env.DB; a = Array.isArray(a) ? a : [];
   switch (fn) {
-    case 'getBoot': return { lists: await getInitialData(env), tasks: await getTasks(db) };
+    case 'getBoot': { const lists = await getInitialData(env); if (!me) lists.phones = {}; return { lists, tasks: await getTasks(db) }; }   // tālruņi tikai ielogotiem
     case 'getTasks': return await getTasks(db);
     case 'getHist': return (await all(db, 'SELECT gads, men, diena, adrese, veids, n, m3 FROM izv_hist ORDER BY gads, men, diena')).map(r => [r.gads, r.men, r.diena, r.adrese, r.veids, r.n, r.m3]);
-    case 'getInitialData': return await getInitialData(env);
+    case 'getInitialData': { const r = await getInitialData(env); if (!me) r.phones = {}; return r; }
     case 'saveTask': return await saveTask(env, a[0], ctx);
     case 'regList': return await regList(db, me);
     case 'regSave': return await regSave(env, a[0], me);
@@ -485,7 +496,7 @@ export async function handle(env, fn, a, me, ctx) {
     case 'addPhotos': return await addPhotos(env, a[0], me);
     case 'deleteTask': return await deleteTask(env, a[0], me);
     case 'removePhoto': return await removePhoto(env, a[0], me);
-    case 'setTaskCancelled': return await setTaskCancelled(env, a[0], a[1]);
+    case 'setTaskCancelled': return await setTaskCancelled(env, a[0], a[1], a[2], me);
     case 'getAccess': return await getAccess(db, a[0], me);
     case 'checkCarrierPin': return await checkCarrierPin(db, a[0], me);
     case 'portalCarrier': { const pc = portalCarrier(me); return pc ? { name: pc.sia || pc.admin, sia: !!pc.sia, who: (me && me.who) || '' } : null; }
@@ -516,14 +527,20 @@ export async function regSave(env, d, me) {
   { const u = await unknownAddr(db, adrese, old && old.adrese); if (u) return fail(u); }
   const ik = Math.max(1, Math.min(365, parseInt(d.ik, 10) || 0)); if (!ik) return fail('Norādiet intervālu');
   const nak = /^\d{4}-\d{2}-\d{2}$/.test(String(d.nakamais || '')) ? String(d.nakamais) : addDays(todayR(), ik);
-  const v = { adrese, ik, nakamais: nak, aktivs: d.aktivs === false || d.aktivs === 0 ? 0 : 1, maisi: String(d.maisi || '').slice(0, 20), komentars: String(d.komentars || '').slice(0, 500), pasutitajs: String(d.pasutitajs || (old && old.pasutitajs) || me.name).slice(0, 80) };
-  if (old) await db.prepare('UPDATE izv_reg SET adrese = ?, ik = ?, nakamais = ?, aktivs = ?, maisi = ?, komentars = ?, pasutitajs = ? WHERE id = ?').bind(v.adrese, v.ik, v.nakamais, v.aktivs, v.maisi, v.komentars, v.pasutitajs, old.id).run();
-  else await db.prepare('INSERT INTO izv_reg (id, adrese, ik, nakamais, aktivs, maisi, komentars, pasutitajs, izveidoja, izveidots) VALUES (?,?,?,?,?,?,?,?,?,?)')
-    .bind('R' + Date.now().toString(36), v.adrese, v.ik, v.nakamais, v.aktivs, v.maisi, v.komentars, v.pasutitajs, me.name, stamp()).run();
-  await audit(db, me.name, 'Izvešana', adrese, old ? [['Regulārs: ik dienas', old.ik, v.ik], ['Nākamais', old.nakamais, v.nakamais], ['Aktīvs', old.aktivs, v.aktivs]].filter(x => String(x[1]) !== String(x[2])) : [['Regulārs pieteikums', '', 'ik ' + ik + ' d. no ' + nak]]);
+  /* sezona (mēneši 1–12); nav norādīta → paliek kā bija (jaunam — visu gadu 1–12) */
+  const men = (x, dflt) => { const n = parseInt(x, 10); return n >= 1 && n <= 12 ? n : dflt; };
+  const v = { adrese, ik, nakamais: nak, aktivs: d.aktivs === false || d.aktivs === 0 ? 0 : 1, maisi: String(d.maisi || '').slice(0, 20), komentars: String(d.komentars || '').slice(0, 500), pasutitajs: String(d.pasutitajs || (old && old.pasutitajs) || me.name).slice(0, 80),
+    no: men(d.no_men, old ? men(old.no_men, 1) : 1), li: men(d.lidz_men, old ? men(old.lidz_men, 12) : 12) };
+  if (old) await db.prepare('UPDATE izv_reg SET adrese = ?, ik = ?, nakamais = ?, aktivs = ?, maisi = ?, komentars = ?, pasutitajs = ?, no_men = ?, lidz_men = ? WHERE id = ?').bind(v.adrese, v.ik, v.nakamais, v.aktivs, v.maisi, v.komentars, v.pasutitajs, v.no, v.li, old.id).run();
+  else await db.prepare('INSERT INTO izv_reg (id, adrese, ik, nakamais, aktivs, maisi, komentars, pasutitajs, izveidoja, izveidots, no_men, lidz_men) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind('R' + Date.now().toString(36), v.adrese, v.ik, v.nakamais, v.aktivs, v.maisi, v.komentars, v.pasutitajs, me.name, stamp(), v.no, v.li).run();
+  const sez = (a, b) => (+a || 1) === 1 && (+b || 12) === 12 ? 'visu gadu' : (+a || 1) + '.–' + (+b || 12) + '. mēn.';
+  await audit(db, me.name, 'Izvešana', adrese, old ? [['Regulārs: ik dienas', old.ik, v.ik], ['Nākamais', old.nakamais, v.nakamais], ['Aktīvs', old.aktivs, v.aktivs], ['Sezona', sez(old.no_men, old.lidz_men), sez(v.no, v.li)]].filter(x => String(x[1]) !== String(x[2])) : [['Regulārs pieteikums', '', 'ik ' + ik + ' d. no ' + nak + ', ' + sez(v.no, v.li)]]);
   return regList(db, me);
 }
-/** Cron: aktīvie ar nākamo datumu ≤ šodien → jauns pieteikums (bez bildes), nākamais += ik. Dubultā neveido (nosacīts UPDATE). */
+/** Sezona: mēnesis datumā d (YYYY-MM-DD) ir no_men..lidz_men (var pāriet gadu mijai, piem. 10–2). Nav kolonnu / 1–12 = visu gadu. */
+const inSeason = (r, d) => { const m = +String(d).slice(5, 7), a = +r.no_men || 1, b = +r.lidz_men || 12; return a <= b ? m >= a && m <= b : m >= a || m <= b; };
+/** Cron: aktīvie ar nākamo datumu ≤ šodien → jauns pieteikums (bez bildes), nākamais += ik. Ārpus sezonas tikai pārbīda nākamo datumu. Dubultā neveido (nosacīts UPDATE). */
 export async function regCron(env) {
   if (!await isNative(env)) return;
   const db = env.DB, t = todayR();
@@ -531,7 +548,7 @@ export async function regCron(env) {
   for (const r of due) {
     let n = r.nakamais; while (n <= t) n = addDays(n, Math.max(1, r.ik || 7));
     const u = await db.prepare('UPDATE izv_reg SET nakamais = ?, pedejais = ? WHERE id = ? AND nakamais = ?').bind(n, t, r.id, r.nakamais).run();
-    if (!(u.meta && u.meta.changes)) continue;
+    if (!(u.meta && u.meta.changes) || !inSeason(r, t)) continue;
     const now = stamp(), id = 'TASK-' + (Date.now() + Math.floor(Math.random() * 1000));
     await db.prepare('INSERT INTO izv_task (id, row, datums, adrese, pasutitajs, maisi, komentars, foto_pirms, statuss, steidzami, termins, vesture) SELECT ?, COALESCE(MAX(row), 1) + 1, ?,?,?,?,?,?,?,?,?,? FROM izv_task')
       .bind(id, now, r.adrese, r.pasutitajs || 'Regulārs', r.maisi || '', ('🔁 Regulārs (ik ' + r.ik + ' d.)' + (r.komentars ? ' · ' + r.komentars : '')), '', ST_PENDING, 0, dueDate('', now), now + ' · Izveidots automātiski (regulārs pieteikums)').run();

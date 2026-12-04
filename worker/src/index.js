@@ -227,8 +227,9 @@ const APPS = {
       'geocodeAddresses', 'aiParseMessage', 'aiCheckPhoto', 'aiCompare', 'aiAsk', 'aiMonthSummary', 'saveFileToDrive', 'portalCarrier', 'addPhotos', 'deleteTask', 'removePhoto', 'carrierAnswer', 'regList', 'regSave'],
     async: ['saveTask', 'completeTask', 'reportProblem', 'updateTask', 'setTaskCancelled'], open: ['getBoot', 'getTasks', 'getHist', 'getInitialData', 'reportPdf', 'checkCarrierPin', 'portalCarrier'], pinFns: ['completeTask', 'reportProblem'], idRe: /^TASK-\d{10,}$/, idPrefix: 'TASK-' },
   kais: { gas: 'KAIS_GAS_URL', reads: ['getTasks', 'getInitialData'], boot: null,
-    fns: ['getTasks', 'getInitialData', 'saveTask', 'completeTask', 'saveFileToDrive', 'carrierAnswer', 'reportProblem', 'cancelTask', 'regList', 'regSave', 'geocodeAddresses'],
-    async: ['saveTask', 'completeTask'], open: ['getTasks', 'getInitialData'], pinFns: [], idRe: /^KM-\d{10,}$/, idPrefix: 'KM-' }
+    fns: ['getTasks', 'getInitialData', 'saveTask', 'completeTask', 'saveFileToDrive', 'carrierAnswer', 'reportProblem', 'cancelTask', 'regList', 'regSave', 'geocodeAddresses',
+      'updateTask', 'deleteTask', 'addPhotos', 'removePhoto', 'reportPdf', 'aiParseMessage', 'aiCheckPhoto', 'aiAsk', 'aiMonthSummary'],
+    async: ['saveTask', 'completeTask'], open: ['getTasks', 'getInitialData', 'reportPdf'], pinFns: [], idRe: /^KM-\d{10,}$/, idPrefix: 'KM-' }
 };
 const IZV_FRESH_MS = 20000;
 /* Bildes no Google Drive caur Cloudflare kešatmiņu: pirmā reize ~1 s, pēc tam ~0,1 s */
@@ -429,6 +430,7 @@ async function izv(request, url, env, ctx, app) {
         me = await session(env, url.searchParams.get('t') || '');
         if (!me || !((me.perms || {}).kais || (me.perms || {}).portal === 'admin')) throw Object.assign(new Error('Lai pieteiktu vai atzīmētu, ienāciet portālā vaitkevix.cloud/sh'), { code: 'login' });
         if ((me.perms || {}).kais === 'skatitajs' && (me.perms || {}).portal !== 'admin') throw new Error('Jums ir tikai skatīšanās tiesības');
+        if (/^ai/.test(fn) && !((me.perms || {}).kais === 'admin' || (me.perms || {}).portal === 'admin' || (me.perms || {}).kais === 'pieteicejs' || ((me.perms || {}).kais === 'kurjers' && fn === 'aiCheckPhoto'))) throw new Error('Nav atļauts');
       }
       let a = []; try { a = JSON.parse((await request.text()) || '[]'); } catch (e) {}
       const r = await kais.handle(env, ctx, fn, a, (f, body) => appGas(env, 'kais', f, body), me);
