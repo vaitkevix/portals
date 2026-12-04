@@ -414,9 +414,9 @@ function smsRow(x, O, W, role) {
 function monday(d) { return addDays(d, 1 - dow(d)); }
 async function objekts(db, anorm, d, role) {
   const o = (await objs(db)).find(x => x.anorm === anorm); if (!o) throw new Error('Objekts nav atrasts');
-  const m0 = monday(d), m6 = addDays(m0, 6), S = sessions(await marksOn(db, m0, m6)), day = S.filter(s => s.datums === d);
+  const m0 = monday(d), m6 = addDays(m0, 6), S = sessions(await marksOn(db, m0, m6)), day = S.filter(s => s.datums === d), AG = (await asgMap(db))[anorm] || {};
   const week = [0, 1, 2, 3, 4, 5, 6].map(i => { const dd = addDays(m0, i), x = S.filter(s => s.datums === dd), fut = dd > today();
-    const f = (am, need) => !need ? 'nevajag' : fut ? '' : x.some(s => s.anorm === anorm && (s.amats === am || s.amats === 'abi')) ? 'ok' : (i >= 5 ? 'brivs' : 'nav');
+    const f = (am, need) => !need ? 'nevajag' : fut ? '' : x.some(s => s.anorm === anorm && (s.amats === am || s.amats === 'abi')) ? 'ok' : (i >= 5 || !AG[am] ? 'brivs' : 'nav');   // bez piesaistīta darbinieka — nav «nebija»
     return { datums: dd, uzk: f('uzk', o.vajag_uzk), set: f('set', o.vajag_set) }; });
   const mStart = d.slice(0, 8) + '01', MS = sessions(await marksOn(db, mStart, d)).filter(s => s.anorm === anorm);
   const W = await workersAt(db, anorm, true), Oall = await objs(db), Wall = await all(db, 'SELECT phone, vards, amats FROM dl_worker');
