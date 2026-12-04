@@ -6,6 +6,8 @@ import { audit } from './audit.js';
 import { notify } from './webpush.js';
 
 export const ABS_T = { B: 'Slimības lapa B', S: 'Slimības lapa A', AB: 'Bezalgas atvaļinājums', M: 'Mācības', C: 'Cits' };
+/* + «A» — atvaļinājums, ko vadītājs atzīmē Darba laikā ar vienu pieskārienu (oficiālais pieteikums — Personālā, pers_vac) */
+export const ABS_ALL = Object.assign({ A: 'Atvaļinājums' }, ABS_T);
 const all = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).all()).results || [];
 export const vkey = (v) => String(v || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
 const isD = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
@@ -30,7 +32,7 @@ export async function absMap(db, no, lidz) {
 export async function absSave(env, who, f) {
   const db = env.DB, vards = String(f.vards || '').trim().replace(/\s+/g, ' ').slice(0, 80);
   if (vards.split(' ').filter(x => x.length > 1).length < 2) throw new Error('Izvēlieties darbinieku (vārds un uzvārds)');
-  const tips = ABS_T[f.tips] ? f.tips : ''; if (!tips) throw new Error('Izvēlieties prombūtnes veidu');
+  const tips = ABS_ALL[f.tips] ? f.tips : ''; if (!tips) throw new Error('Izvēlieties prombūtnes veidu');
   const no = isD(f.no) ? f.no : '', lidz = isD(f.lidz) ? f.lidz : '';
   if (!no) throw new Error('Norādiet, no kura datuma');
   if (lidz && lidz < no) throw new Error('«Līdz» nevar būt pirms «no»');
@@ -40,7 +42,7 @@ export async function absSave(env, who, f) {
     const old = await db.prepare('SELECT * FROM pers_abs WHERE id = ? AND dzests = 0').bind(id).first(); if (!old) throw new Error('Ieraksts nav atrasts');
     if (who.role !== 'admin' && old.kas !== who.name) throw new Error('Labot var tas, kas ievadīja, vai administrators');
     await db.prepare('UPDATE pers_abs SET vards = ?, vkey = ?, tips = ?, no = ?, lidz = ?, piezime = ? WHERE id = ?').bind(vards, vkey(vards), tips, no, lidz, piez, id).run();
-    await audit(db, who.name, 'Prombūtnes', vards, [['Veids', ABS_T[old.tips] || old.tips, ABS_T[tips]], ['No', old.no, no], ['Līdz', old.lidz, lidz], ['Piezīme', old.piezime, piez]].filter(x => x[1] !== x[2]));
+    await audit(db, who.name, 'Prombūtnes', vards, [['Veids', ABS_ALL[old.tips] || old.tips, ABS_ALL[tips]], ['No', old.no, no], ['Līdz', old.lidz, lidz], ['Piezīme', old.piezime, piez]].filter(x => x[1] !== x[2]));
     return db.prepare('SELECT * FROM pers_abs WHERE id = ?').bind(id).first();
   }
   const dup = await db.prepare("SELECT id FROM pers_abs WHERE dzests = 0 AND vkey = ? AND no <= ? AND (lidz = '' OR lidz >= ?)").bind(vkey(vards), lidz || '9999-12-31', no).first();
@@ -48,7 +50,7 @@ export async function absSave(env, who, f) {
   const nid = uid();
   await db.prepare('INSERT INTO pers_abs (id, vards, vkey, tips, no, lidz, piezime, avots, kas, izveidots, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(nid, vards, vkey(vards), tips, no, lidz, piez, String(f.avots || 'roku').slice(0, 20), who.name, nowStr(), String(f.phone || '').slice(0, 20)).run();
-  await audit(db, who.name, 'Prombūtnes', vards, ['prombūtne', '', ABS_T[tips] + ' ' + no + (lidz ? ' – ' + lidz : ' – …')]);
+  await audit(db, who.name, 'Prombūtnes', vards, ['prombūtne', '', ABS_ALL[tips] + ' ' + no + (lidz ? ' – ' + lidz : ' – …')]);
   const r = await db.prepare('SELECT * FROM pers_abs WHERE id = ?').bind(nid).first();
   await standingDrafts(env, { src: 'abs:' + nid, vards, no, lidz, prombutne: tips === 'B' || tips === 'S' ? 'DNL' : 'Atvaļinājums', kas: who.name }).catch(e => console.error('abs drafts', e));
   return r;
@@ -58,7 +60,7 @@ export async function absDel(db, who, id) {
   if (who.role !== 'admin' && old.kas !== who.name) throw new Error('Noņemt var tas, kas ievadīja, vai administrators');
   await db.prepare('UPDATE pers_abs SET dzests = 1 WHERE id = ?').bind(old.id).run();
   await db.prepare("UPDATE standing SET melnraksts = 'noraidīts' WHERE avots LIKE ? AND melnraksts = '1'").bind('abs:' + old.id + ':%').run().catch(() => 0);   // neapstiprināti melnraksti vairs nav vajadzīgi
-  await audit(db, who.name, 'Prombūtnes', old.vards, ['prombūtne', ABS_T[old.tips] + ' ' + old.no + (old.lidz ? ' – ' + old.lidz : ''), 'noņemta']);
+  await audit(db, who.name, 'Prombūtnes', old.vards, ['prombūtne', (ABS_ALL[old.tips] || old.tips) + ' ' + old.no + (old.lidz ? ' – ' + old.lidz : ''), 'noņemta']);
 }
 
 /* ---------- C4: atvaļinājums / prombūtne → Aizvietošanas pastāvīgās aizvietošanas melnraksts darbinieka objektos ---------- */

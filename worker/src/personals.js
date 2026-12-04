@@ -759,7 +759,7 @@ async function absOut(db, user, req) {
   const t = todayIso(), no = /^\d{4}-\d{2}-\d{2}$/.test(req.no || '') ? req.no : t.slice(0, 4) + '-01-01', lidz = /^\d{4}-\d{2}-\d{2}$/.test(req.lidz || '') ? req.lidz : String(+t.slice(0, 4) + 1) + '-12-31';
   let list = await AB.absList(db, no, lidz);
   if (user.role !== 'admin') { const M = await myEmployees(db, user); list = list.filter(r => r.kas === user.name || M[r.vkey]); }
-  return { list: list.map(r => ({ id: r.id, vards: r.vards, tips: r.tips, veids: AB.ABS_T[r.tips] || r.tips, no: r.no, lidz: r.lidz, piezime: r.piezime, avots: r.avots, kas: r.kas, izveidots: r.izveidots, var: user.role === 'admin' || r.kas === user.name })), tipi: AB.ABS_T };
+  return { list: list.map(r => ({ id: r.id, vards: r.vards, tips: r.tips, veids: (AB.ABS_ALL || AB.ABS_T)[r.tips] || r.tips, no: r.no, lidz: r.lidz, piezime: r.piezime, avots: r.avots, kas: r.kas, izveidots: r.izveidots, var: user.role === 'admin' || r.kas === user.name })), tipi: AB.ABS_T };
 }
 /** C5: vadītāja mēneša kopsavilkums par saviem darbiniekiem — stundas pret slodzi, aizvietošanas darbi, piemaksu ieteikums (tikai ieteikums, nekādas naudas) */
 async function mgrPay(db, user, men) {

@@ -420,7 +420,7 @@ async function boot(db, d, role) {
   /* Šodien prombūtnē (piesaistītie aktīvie darbinieki): slimības lapa, atvaļinājums u.c. — ar ierakstu, lai var slēgt */
   const AL = await absList(db, d, d), asPh = new Set(AS.map(w => w.phone));
   const promb = role >= 2 ? (await all(db, 'SELECT phone, vards FROM dl_worker WHERE aktivs = 1')).filter(w => asPh.has(w.phone) && abOf(w.phone)).map(w => { const k = abOf(w.phone), rec = AL.find(x => x.vkey === absKey(w.vards));
-    return { vards: w.vards, phone: w.phone, kods: k, nos: k === 'A' ? 'Atvaļinājums' : ABS_T[k] || k, id: rec && k !== 'A' ? rec.id : '', no: rec ? rec.no : '', lidz: rec ? rec.lidz : '',
+    return { vards: w.vards, phone: w.phone, kods: k, nos: k === 'A' ? 'Atvaļinājums' : ABS_T[k] || k, id: rec && (k !== 'A' || rec.tips === 'A') ? rec.id : '', no: rec ? rec.no : '', lidz: rec ? rec.lidz : '',
       objekti: [...new Set(AS.filter(a => a.phone === w.phone).map(a => (O.find(o => o.anorm === a.anorm) || {}).adrese).filter(Boolean))].slice(0, 3) }; }) : [];
   const ping = await kv(db, 'dl:ping'), W = await all(db, 'SELECT phone, vards, amats, anorm FROM dl_worker WHERE aktivs = 1');
   const last = await all(db, "SELECT laiks, virziens, phone, anorm, teksts, statuss FROM dl_sms WHERE laiks >= ? ORDER BY laiks DESC LIMIT 12", d);
@@ -448,7 +448,7 @@ async function objekts(db, anorm, d, role) {
     const keys = [...new Set(W.filter(w => w.aktivs && fits(w.amats, k)).map(w => w.phone).concat(mine.map(s => s.phone || s.vards)))];
     return keys.map(p => { const w = W.find(x => x.phone === p), x = mine.filter(s => (s.phone || s.vards) === p);
       const ab = !x.length && w ? (ABd[absKey(w.vards)] || {})[d] || '' : '';
-      return { vards: role >= 2 ? ((w && w.vards) || (x[0] && x[0].vards) || '') : '', statuss: !x.length ? (ab ? 'promb' : 'nav') : x.some(s => !s.beidz) ? 'darba' : 'beidza', promb: ab ? (ab === 'A' ? 'atvaļinājumā' : ab === 'B' || ab === 'S' ? 'slimo' : 'prombūtnē') : '', posmi: x.map(s => ({ sak: s.sak, beidz: s.beidz, min: s.min })) }; }); };
+      return { vards: role >= 2 ? ((w && w.vards) || (x[0] && x[0].vards) || '') : '', phone: role >= 2 && w ? w.phone : '', statuss: !x.length ? (ab ? 'promb' : 'nav') : x.some(s => !s.beidz) ? 'darba' : 'beidza', promb: ab ? (ab === 'A' ? 'atvaļinājumā' : ab === 'B' || ab === 'S' ? 'slimo' : 'prombūtnē') : '', posmi: x.map(s => ({ sak: s.sak, beidz: s.beidz, min: s.min })) }; }); };
   const norma = await normaOf(db, anorm, d).catch(() => null);
   return { norma, objekts: objState(o, day, await asgMap(db)), datums: d, ppl: { uzk: roleP('uzk'), set: roleP('set') }, posmi: day.filter(s => s.anorm === anorm).map(s => ({ amats: s.amats, vards: role >= 2 ? s.vards : '', sak: s.sak, beidz: s.beidz, min: s.min, ids: role >= 3 ? s.ids : [] })),
     nedela: week, menesis: { uzk: MS.filter(s => s.amats === 'uzk').reduce((n, s) => n + s.min, 0), set: MS.filter(s => s.amats === 'set').reduce((n, s) => n + s.min, 0), abi: MS.filter(s => s.amats === 'abi').reduce((n, s) => n + s.min, 0) },
@@ -690,7 +690,7 @@ export async function api(request, env, X) {
       await audit(db, me.name, 'Darba laiks', o.adrese, ['Aizvietošanas melnraksts šodienai', '', AM[am]]).catch(() => 0);
       return out({ ok: true }); }
     /* Prombūtne no Darba laika (Personāla reģistrs pers_abs): slimības lapa, bezalgas, mācības, cits. Atvaļinājumu noformē Personālā. */
-    if (a === 'promb') { need(2); if (b.tips === 'A') throw new Error('Atvaļinājumu noformējiet Personālā');
+    if (a === 'promb') { need(2);
       const r = await absSave(env, { name: me.name, role: W >= 3 ? 'admin' : 'vaditajs' }, { vards: b.vards, tips: b.tips, no: b.no, lidz: b.lidz, piezime: b.piezime, avots: 'dl', phone: normPhone(b.phone) || '' });
       return out({ ok: true, id: r.id }); }
     if (a === 'prombBeigt') { need(2); const r = await db.prepare('SELECT * FROM pers_abs WHERE id = ? AND dzests = 0').bind(String(b.id || '')).first(); if (!r) throw new Error('Ieraksts nav atrasts');
