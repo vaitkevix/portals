@@ -151,7 +151,9 @@ async function dash(env, me) {
   if (P.aizv) {
     const all = P.aizv === 'admin' || P.aizv === 'skatitajs', mine = all ? '' : ' AND vaditajs = ?', args = all ? [] : [me.name];
     const q = async (d, extra) => (await env.DB.prepare('SELECT COUNT(*) n FROM jobs WHERE datums = ?' + mine + (extra || '')).bind(d, ...args).first()).n;
-    out.aizv = { today: await q(td), open: await q(td, " AND statuss NOT IN ('izpildīts')"), tomorrow: await q(tm), unassigned: P.aizv === 'admin' ? await q(tm, " AND brigade = ''") : null };
+    out.aizv = { today: await q(td), open: await q(td, " AND statuss NOT IN ('izpildīts')"), tomorrow: await q(tm), unassigned: P.aizv === 'admin' ? await q(tm, " AND brigade = ''") : null,
+      // pagājušie darbi bez atzīmes «izpildīts» — parasti aizmirsts atzīmēt, nevis nokavēts
+      unmarked: (await env.DB.prepare("SELECT COUNT(*) n FROM jobs WHERE datums < ? AND statuss IN ('jauns', 'piešķirts')" + mine).bind(td, ...args).first()).n };
     const d0 = td.slice(0, 8) + '01', d1 = fmt.format(new Date(Date.now() + 62 * 864e5));
     const rows = (await env.DB.prepare('SELECT datums, COUNT(*) n, SUM(CASE WHEN statuss = \'izpildīts\' THEN 1 ELSE 0 END) d FROM jobs WHERE datums >= ? AND datums <= ?' + mine + ' GROUP BY datums').bind(d0, d1, ...args).all()).results || [];
     out.aizv.days = {}; rows.forEach(r => out.aizv.days[r.datums] = [r.n, r.d]);
