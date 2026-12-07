@@ -495,6 +495,7 @@ async function tabeleDarb(db, no, lidz, role, me) {
     days.forEach(({ d, w: wd }) => { if (!h[d]) return; const mo = addDays(d, 1 - wd); wk[mo] = (wk[mo] || 0) + h[d]; });
     const virs = Object.keys(wk).filter(k => wk[k] > 40 * 60).sort().map(k => ({ no: k, h: Math.round(wk[k] / 6) / 10 }));
     return { vards: role >= 2 ? w.vards : '', phone: role >= 2 ? w.phone : hidePh(w.phone), amats: w.amats, aktivs: !!w.aktivs, objekti: ob.slice(0, 4), h, kods, min: Object.values(h).reduce((a, b) => a + b, 0),
+      pos: role >= 2 ? my.map(s => ({ d: s.datums, sak: s.sak, beidz: s.beidz, min: s.min || 0, adrese: adr(s.anorm) })) : [],
       dienas: Object.keys(h).filter(d => h[d] > 0).length, navBeigu: my.filter(s => !s.beidz && s.datums < td).length, A: cnt.A, B: cnt.B, X: cnt.X,
       normaH: nd * 8, virs, virsH: Math.round(virs.reduce((n, x) => n + Math.max(0, x.h - 40), 0) * 10) / 10 };
   }).filter(r => r.aktivs || r.min || Object.keys(r.kods).some(d => /^(A|B|S|AB|M|C)$/.test(r.kods[d])));
