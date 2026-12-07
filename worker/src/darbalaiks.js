@@ -491,8 +491,8 @@ async function tabeleDarb(db, no, lidz, role, me) {
     });
     const obA = [...new Set(AS.filter(a => a.phone === w.phone).map(a => a.anorm).concat(w.anorm ? [w.anorm] : []))], ob = obA.map(adr);
     const vOf = (a) => ((O.find(o => o.anorm === a) || {}).vaditajs || '').trim(), vm = {};
-    obA.forEach(a => { const v = vOf(a); if (v) vm[v] = vm[v] || 0; }); my.forEach(x => { const v = vOf(x.anorm); if (v) vm[v] = (vm[v] || 0) + (x.min || 0) + 1; });
-    const vad = Object.keys(vm).sort((a, b) => vm[b] - vm[a] || a.localeCompare(b, 'lv'));   // pirmais — kuram objektos nostrādāts visvairāk
+    obA.forEach(a => { const v = vOf(a); if (v) vm[v] = (vm[v] || 0) + 1e9; });   // piesaistītā objekta vadītājs vienmēr pirmais; aizvietošana citur — «arī» my.forEach(x => { const v = vOf(x.anorm); if (v) vm[v] = (vm[v] || 0) + (x.min || 0) + 1; });
+    const vad = Object.keys(vm).sort((a, b) => vm[b] - vm[a] || a.localeCompare(b, 'lv'));   // pirmais — piesaistītā objekta vadītājs, tad pēc nostrādātā
     /* F-dl(2): norma (darba dienas P–Pk bez svētkiem un prombūtnes × 8 h) pret faktu; nedēļā > 40 h → virsstundas */
     const nd = days.filter(({ d, w: wd, sv }) => wd <= 5 && !sv && !ab[d]).length, wk = {};
     days.forEach(({ d, w: wd }) => { if (!h[d]) return; const mo = addDays(d, 1 - wd); wk[mo] = (wk[mo] || 0) + h[d]; });
