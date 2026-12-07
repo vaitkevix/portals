@@ -259,6 +259,19 @@ async function mgrOf(db, anorm) {   // objekta vadītājs → { name, phone }
   const o = anorm && await db.prepare('SELECT vaditajs FROM objects WHERE anorm = ?').bind(anorm).first(); if (!o || !o.vaditajs) return null;
   const p = (await all(db, 'SELECT name, phone FROM people WHERE active = 1')).find(x => isMine(o.vaditajs, x.name)); return p ? { name: p.name, phone: p.phone || '' } : { name: o.vaditajs, phone: '' };
 }
+/* Vai darbinieks drīkst sākt darbu šajā objektā: piesaistīts profilā (dl_worker.anorm / dl_assign, arī apvienotā objekta māja)
+ * vai šodien ir Aizvietošanas darbs šajā objektā brigādei, kurā viņš ir. */
+async function mayStart(db, W, phone, anorm, d) {
+  const my = (await all(db, 'SELECT anorm FROM dl_assign WHERE phone = ?', phone)).map(r => r.anorm).concat(W.anorm ? [W.anorm] : []);
+  if (my.indexOf(anorm) !== -1) return true;
+  const inh = await dlInherit(db).catch(() => ({}));
+  if (my.some(a => inh[a] && inh[a].anorm === anorm) || (inh[anorm] && my.indexOf(inh[anorm].anorm) !== -1)) return true;
+  const nm = (x) => String(x || '').trim().toLowerCase(), v = nm(W.vards);
+  const crews = (await all(db, 'SELECT name, persons FROM crew WHERE datums = ?', d).catch(() => [])).filter(c => String(c.persons || '').split(/[,;\n]/).some(p => nm(p) === v)).map(c => c.name);
+  if (!crews.length) return false;
+  const j = await db.prepare(`SELECT 1 FROM jobs WHERE datums = ? AND anorm = ? AND brigade IN (${crews.map(() => '?').join(',')}) LIMIT 1`).bind(d, anorm, ...crews).first().catch(() => null);
+  return !!j;
+}
 async function handleSms0(db, phone, text, F) {
   const W = await workerOf(db, phone), c = parseCmd(text), d = today(), t = hm();
   if (!W || !W.aktivs) return { reply: 'Numurs nav reģistrēts SH Darba laikā.\nZvani darbu vadītājam.', anorm: '' };
@@ -269,6 +282,11 @@ async function handleSms0(db, phone, text, F) {
     const up = async (x) => { if (!x || x.aktivs) return x; const h = (await dlInherit(db).catch(() => ({})))[x.anorm]; return h ? O.find(y => y.aktivs && y.anorm === h.anorm) || x : x; };   // apvienotā objekta māja (vecs mājas kods) → apvienotais objekts
     if (c.kods) { o = O.find(x => x.aktivs && String(x.kods).toUpperCase() === c.kods) || await up(O.find(x => String(x.kods).toUpperCase() === c.kods)); if (o && !o.aktivs) o = null; if (!o) return { reply: 'Kods ' + c.kods + ' nav atrasts.\nPārbaudi kodu uz uzlīmes un sūti vēlreiz, piem.:\nSTART 104', anorm: '' }; }
     else { o = await up(O.find(x => x.anorm === W.anorm) || (W.anorm ? { anorm: W.anorm } : null)); if (o && !o.aktivs) o = null; if (!o) return { reply: 'Sūti START un objekta kodu no uzlīmes, piem.:\nSTART 104', anorm: '' }; }
+    if (!(await mayStart(db, W, phone, o.anorm, d))) {   // 2026-12-07: kods der tikai darbinieka objektiem (profils) vai šodienas aizvietošanas darbam
+      const my = (await all(db, 'SELECT DISTINCT a.anorm FROM dl_assign a WHERE a.phone = ?', phone)).map(r => r.anorm).concat(W.anorm ? [W.anorm] : []);
+      const mine = O.filter(x => x.aktivs && my.indexOf(x.anorm) !== -1).slice(0, 4).map(x => 'START ' + x.kods + ' - ' + x.adrese);
+      return { reply: 'Kods ' + (c.kods || '') + ' (' + o.adrese + ') nav tavos objektos.' + (mine.length ? '\nTavi kodi:\n' + mine.join('\n') : '') + '\nJa strādā šeit - zvani darbu vadītājam.', anorm: '' };
+    }
     const same = open.find(s => s.anorm === o.anorm);
     if (same) return { reply: o.adrese + '\nJau esi darbā kopš ' + same.sak + '\nBeigās sūti STOP', anorm: o.anorm };
     for (const s of open) await addMark(db, { datums: d, vards: W.vards, veids: 'beidz', laiks: t, anorm: s.anorm, amats: s.amats, phone, kas: phone });   // pārgāja uz citu objektu
