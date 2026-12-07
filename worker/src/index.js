@@ -844,8 +844,13 @@ function seriesDates(start, lidz, brivdienas) {
 
 /* 2026-11-24: objektus veido TIKAI Mājas lietā (admins). Darba pieteikumā adresei jābūt objektu sarakstā — agrāk nezināma adrese izveidoja jaunu objektu. */
 async function needKnown(X, addrs) {
-  const known = new Set((await X.objects()).map(o => norm(o.adrese)));
+  const OB = await X.objects(), known = new Set(OB.map(o => norm(o.adrese)));
   const bad = [...new Set(addrs.filter(a => a && !known.has(norm(a))))];
+  if (bad.length === 1) {   // ieteikums: tā pati iela (pirmie 5 burti) un mājas numurs — «Dzintaru pr 42» → «J | Dzintaru prospekts 42 k-1»
+    const w = norm(bad[0]).replace(/^[a-zā-ž]{1,4}\s*\|\s*/, ''), st = (w.match(/[a-zā-ž]{4,}/) || [''])[0].slice(0, 5), nr = (w.match(/\d+/) || [''])[0];
+    const c = st && nr ? OB.filter(o => { const n = norm(o.adrese); return n.includes(st) && new RegExp('(^|\\D)' + nr + '(\\D|$)').test(n); }).slice(0, 3) : [];
+    if (c.length) throw new Error('Adrese «' + bad[0] + '» nav objektu sarakstā. Vai domājāt: «' + c.map(o => o.adrese).join('», «') + '»? Izvēlieties adresi no saraksta; jaunu objektu pievieno Mājas lietā.');
+  }
   if (bad.length) throw new Error((bad.length === 1 ? 'Adrese «' + bad[0] + '» nav' : 'Adreses «' + bad.slice(0, 3).join('», «') + '»' + (bad.length > 3 ? ' u.c.' : '') + ' nav') + ' objektu sarakstā. Izvēlies adresi no saraksta — jaunu objektu pievieno admins Mājas lietā.');
 }
 async function addObjects(X, addrs, vaditajs) {   // vairs netiek saukta (paliek arhīvam)
@@ -1127,7 +1132,7 @@ const ACTIONS = {
       if (!job) throw new Error('Darbs nav atrasts');
       if (u.role !== 'admin' && job.vaditajs !== u.name) throw new Error('Šo darbu pieteica cits vadītājs — mainīt var viņš vai admins');
       if (u.role !== 'admin' && job.brigade) throw new Error('Darbu, kas jau piešķirts vienībai, var mainīt tikai admins');
-      if (norm(cleanAddr(j.adrese)) !== norm(job.adrese) && !(j.jaunsObj && (u.role === 'admin' || u.role === 'vaditajs'))) await needKnown(X, [cleanAddr(j.adrese)]);   // admins drīkst vienreizēju objektu (bez vēstures, objektos neieiet)   // vecs darbs ar nezināmu adresi drīkst palikt, bet jaunu nezināmu ielikt nevar
+      if (norm(cleanAddr(j.adrese)) !== norm(job.adrese) && !(j.jaunsObj && u.role === 'admin')) await needKnown(X, [cleanAddr(j.adrese)]);   // admins drīkst vienreizēju objektu (bez vēstures, objektos neieiet)   // vecs darbs ar nezināmu adresi drīkst palikt, bet jaunu nezināmu ielikt nevar
       job.datums = j.datums; job.adrese = cleanAddr(j.adrese); job.tips = j.tips || job.tips; job.apraksts = j.apraksts || '';
       if (j.vaditajs && u.role === 'admin') job.vaditajs = String(j.vaditajs);
       if (j.prombutne !== undefined) job.prombutne = PROMBUTNE.indexOf(j.prombutne) !== -1 ? j.prombutne : '';
@@ -1139,7 +1144,7 @@ const ACTIONS = {
     const job = { id: uid(), datums: j.datums, adrese: cleanAddr(j.adrese), tips: j.tips || 'Sētnieks', apraksts: j.apraksts || '', vaditajs: u.role === 'admin' ? (j.vaditajs || u.name) : u.name,
       brigade: u.role === 'admin' ? (j.brigade || '') : '', izveidots: now() };
     job.statuss = job.brigade ? 'piešķirts' : 'jauns';
-    if (!(j.jaunsObj && (u.role === 'admin' || u.role === 'vaditajs'))) await needKnown(X, [job.adrese]);
+    if (!(j.jaunsObj && u.role === 'admin')) await needKnown(X, [job.adrese]);
     await insJob(X, job).run();
     if (u.role !== 'admin') X.notify(await X.names('admin'), 'Jauns darbs · ' + lvDate(job.datums), job.adrese + ' — ' + u.name);
     return { job: jobOut(job) };
@@ -1151,7 +1156,7 @@ const ACTIONS = {
     if (!list.length) throw new Error('Pievieno vismaz vienu adresi');
     if (list.some(j => /^grupa:/i.test(String(j.adrese).trim()))) throw new Error('Grupa jāizvērš adresēs — atjaunojiet lapu');
     if (!r.date) throw new Error('Norādi datumu');
-    await needKnown(X, list.filter(j => !(j.jaunsObj && (u.role === 'admin' || u.role === 'vaditajs'))).map(j => cleanAddr(j.adrese)));   // vienreizējs objekts — tikai admins
+    await needKnown(X, list.filter(j => !(j.jaunsObj && u.role === 'admin')).map(j => cleanAddr(j.adrese)));   // vienreizējs objekts — tikai admins
     const types = (await X.types()).map(t => t.name);
     for (const j of list) {
       if ((await X.groupOf(j.tips)) === 'Aizvietošana' && PROMBUTNE.indexOf(j.prombutne) === -1) throw new Error('Norādiet aizvietošanas iemeslu adresei ' + j.adrese + ': atvaļinājums, DNL vai vakance');
