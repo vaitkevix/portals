@@ -119,6 +119,18 @@ function partsOf(objs, manual) {   // → { anorm: [{ adrese, anorm }] } tikai a
 }
 const manualParts = async (db) => { const m = {}; (await all(db, 'SELECT anorm, parts FROM ml_parts').catch(() => [])).forEach(r => m[r.anorm] = r.parts); return m; };
 
+/* Aizvietošanai: adreses, kas ir «tas pats objekts» — pati adrese, apvienotie objekti, kuros tā ietilpst, un (ja tā ir apvienotā) tās sastāvdaļas. Kaimiņu mājas nē.
+ * → [{ adrese, apv }] (apv — saistīts caur apvienoto objektu). */
+export async function apvRelated(db, adrese) {
+  const objs = await all(db, 'SELECT anorm, adrese FROM objects'), P = partsOf(objs, await manualParts(db)), k = akey(adrese), byK = {};
+  objs.forEach(o => byK[o.anorm] = o.adrese);
+  const me = objs.find(o => akey(o.adrese) === k), out = [{ adrese, apv: false }], add = (a) => { if (a && !out.some(x => akey(x.adrese) === akey(a))) out.push({ adrese: a, apv: true }); };
+  for (const [ka, L] of Object.entries(P)) {
+    if (me && ka === me.anorm) L.forEach(x => add(x.adrese));
+    else if (L.some(x => (me && x.anorm === me.anorm) || akey(x.adrese) === k)) add(byK[ka]);   // citas tā paša apvienotā mājas (kaimiņi) — nē, tie ir atsevišķi darbi
+  }
+  return out;
+}
 /* Darba laika kods apvienotajiem: kods ir apvienotajam objektam (dl_obj.kods ir UNIQUE), sastāvdaļas to manto.
  * dlInherit → { sastāvdaļas anorm: { kods, adrese, anorm } }; dlSync(k) — ja k apvienots ar kodu, sastāvdaļu savi kodi izslēgti (aktivs=0, rindas paliek). */
 export async function dlInherit(db) {

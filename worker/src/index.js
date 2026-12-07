@@ -821,6 +821,18 @@ function pubUser(u) { return { name: u.name, role: u.role, color: u.color }; }
 function jobOut(r) { const j = {}; JOB_F.forEach(f => j[f] = r[f] == null ? '' : String(r[f])); return j; }
 let SEQ = 0;
 function seq() { return Date.now() * 100 + (SEQ++ % 100); }
+/* Dublikāts: tāds pats darbs (tas pats veids, tā pati diena) jau ir šajā adresē vai tajā pašā apvienotajā objektā → neļauj */
+async function dupCheck(X, items) {
+  const seen = {};
+  for (const it of items) {
+    const rel = await majaslieta.apvRelated(X.db, it.adrese).catch(() => [{ adrese: it.adrese, apv: false }]), an = rel.map(x => norm(cleanAddr(x.adrese)));
+    for (const d of it.dates) { const k = d + '|' + it.tips + '|'; for (const a of an) { if (seen[k + a]) throw new Error('Divreiz viens un tas pats darbs: ' + it.tips + ' · ' + lvDate(d) + ' — ' + it.adrese); } seen[k + norm(cleanAddr(it.adrese))] = 1; }
+    for (let i = 0; i < it.dates.length; i += 60) {
+      const D = it.dates.slice(i, i + 60), r = await X.db.prepare(`SELECT datums, adrese, statuss FROM jobs WHERE tips = ? AND anorm IN (${an.map(() => '?').join(',')}) AND datums IN (${D.map(() => '?').join(',')})${it.id ? ' AND id != ?' : ''} LIMIT 1`).bind(it.tips, ...an, ...D, ...(it.id ? [it.id] : [])).first();
+      if (r) { const ap = norm(r.adrese) !== norm(cleanAddr(it.adrese)); throw new Error('Tāds darbs jau ir: ' + it.tips + ' · ' + lvDate(r.datums) + ' — ' + r.adrese + (ap ? ' (tas pats apvienotais objekts)' : '') + ' · ' + r.statuss + '. Atveriet esošo darbu sarakstā.'); }
+    }
+  }
+}
 function insJob(X, j, orIgnore) {
   const v = JOB_F.map(f => j[f] == null ? '' : String(j[f]));
   return X.st(`INSERT${orIgnore ? ' OR IGNORE' : ''} INTO jobs (${JOB_F.join(',')}, anorm, seq) VALUES (${JOB_F.map(() => '?').join(',')}, ?, ?)`, ...v, norm(j.adrese), seq());
@@ -1133,6 +1145,7 @@ const ACTIONS = {
       if (u.role !== 'admin' && job.vaditajs !== u.name) throw new Error('Šo darbu pieteica cits vadītājs — mainīt var viņš vai admins');
       if (u.role !== 'admin' && job.brigade) throw new Error('Darbu, kas jau piešķirts vienībai, var mainīt tikai admins');
       if (norm(cleanAddr(j.adrese)) !== norm(job.adrese) && !(j.jaunsObj && u.role === 'admin')) await needKnown(X, [cleanAddr(j.adrese)]);   // admins drīkst vienreizēju objektu (bez vēstures, objektos neieiet)   // vecs darbs ar nezināmu adresi drīkst palikt, bet jaunu nezināmu ielikt nevar
+      if (job.datums !== j.datums || norm(job.adrese) !== norm(cleanAddr(j.adrese)) || (j.tips && j.tips !== job.tips)) await dupCheck(X, [{ id: job.id, adrese: cleanAddr(j.adrese), tips: j.tips || job.tips, dates: [j.datums] }]);
       job.datums = j.datums; job.adrese = cleanAddr(j.adrese); job.tips = j.tips || job.tips; job.apraksts = j.apraksts || '';
       if (j.vaditajs && u.role === 'admin') job.vaditajs = String(j.vaditajs);
       if (j.prombutne !== undefined) job.prombutne = PROMBUTNE.indexOf(j.prombutne) !== -1 ? j.prombutne : '';
@@ -1145,6 +1158,7 @@ const ACTIONS = {
       brigade: u.role === 'admin' ? (j.brigade || '') : '', izveidots: now() };
     job.statuss = job.brigade ? 'piešķirts' : 'jauns';
     if (!(j.jaunsObj && u.role === 'admin')) await needKnown(X, [job.adrese]);
+    await dupCheck(X, [{ adrese: job.adrese, tips: job.tips, dates: [job.datums] }]);
     await insJob(X, job).run();
     if (u.role !== 'admin') X.notify(await X.names('admin'), 'Jauns darbs · ' + lvDate(job.datums), job.adrese + ' — ' + u.name);
     return { job: jobOut(job) };
@@ -1165,6 +1179,7 @@ const ACTIONS = {
     }
     // bildes uz Google Drive (tikai, ja pievienotas)
     for (const j of list) { j.fotoIds = j.photos && j.photos.length ? (await X.savePhotos({ datums: r.date, adrese: String(j.adrese) }, j.photos)).join(',') : ''; delete j.photos; }
+    await dupCheck(X, list.map(j => ({ adrese: cleanAddr(j.adrese), tips: j.tips, dates: seriesDates(r.date, j.lidz, j.brivdienas) })));
     const objMgr = await X.objMgr();
     const st = []; let count = 0;
     for (const j of list) {
