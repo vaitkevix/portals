@@ -489,12 +489,15 @@ async function tabeleDarb(db, no, lidz, role, me) {
       if (h[d] || my.some(s => s.datums === d)) return;
       if (sv) kods[d] = 'sv'; else if (wd <= 5 && d <= td && w.aktivs) { kods[d] = 'X'; cnt.X++; }
     });
-    const ob = [...new Set(AS.filter(a => a.phone === w.phone).map(a => a.anorm).concat(w.anorm ? [w.anorm] : []))].map(adr);
+    const obA = [...new Set(AS.filter(a => a.phone === w.phone).map(a => a.anorm).concat(w.anorm ? [w.anorm] : []))], ob = obA.map(adr);
+    const vOf = (a) => ((O.find(o => o.anorm === a) || {}).vaditajs || '').trim(), vm = {};
+    obA.forEach(a => { const v = vOf(a); if (v) vm[v] = vm[v] || 0; }); my.forEach(x => { const v = vOf(x.anorm); if (v) vm[v] = (vm[v] || 0) + (x.min || 0) + 1; });
+    const vad = Object.keys(vm).sort((a, b) => vm[b] - vm[a] || a.localeCompare(b, 'lv'));   // pirmais — kuram objektos nostrādāts visvairāk
     /* F-dl(2): norma (darba dienas P–Pk bez svētkiem un prombūtnes × 8 h) pret faktu; nedēļā > 40 h → virsstundas */
     const nd = days.filter(({ d, w: wd, sv }) => wd <= 5 && !sv && !ab[d]).length, wk = {};
     days.forEach(({ d, w: wd }) => { if (!h[d]) return; const mo = addDays(d, 1 - wd); wk[mo] = (wk[mo] || 0) + h[d]; });
     const virs = Object.keys(wk).filter(k => wk[k] > 40 * 60).sort().map(k => ({ no: k, h: Math.round(wk[k] / 6) / 10 }));
-    return { vards: role >= 2 ? w.vards : '', phone: role >= 2 ? w.phone : hidePh(w.phone), amats: w.amats, aktivs: !!w.aktivs, objekti: ob.slice(0, 4), h, kods, min: Object.values(h).reduce((a, b) => a + b, 0),
+    return { vad, vards: role >= 2 ? w.vards : '', phone: role >= 2 ? w.phone : hidePh(w.phone), amats: w.amats, aktivs: !!w.aktivs, objekti: ob.slice(0, 4), h, kods, min: Object.values(h).reduce((a, b) => a + b, 0),
       pos: role >= 2 ? my.map(s => ({ d: s.datums, sak: s.sak, beidz: s.beidz, min: s.min || 0, adrese: adr(s.anorm) })) : [],
       dienas: Object.keys(h).filter(d => h[d] > 0).length, navBeigu: my.filter(s => !s.beidz && s.datums < td).length, A: cnt.A, B: cnt.B, X: cnt.X,
       normaH: nd * 8, virs, virsH: Math.round(virs.reduce((n, x) => n + Math.max(0, x.h - 40), 0) * 10) / 10 };
