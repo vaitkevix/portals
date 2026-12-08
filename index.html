@@ -128,6 +128,10 @@ button{cursor:pointer}
 .appv{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--bg)}
 .appbar{display:flex;align-items:center;gap:10px;padding:calc(8px + var(--safe-t, env(safe-area-inset-top))) 12px 8px;background:var(--surface);border-bottom:1px solid var(--line)}
 .appbar .t{flex:1;min-width:0;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gpill{display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 10px;border-radius:999px;background:var(--ink,#111);color:var(--bg,#fff);font-size:12.5px;font-weight:800;line-height:1;white-space:nowrap;vertical-align:middle}
+.gpill svg{flex:none}.gpill button{border:0;border-radius:999px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer;background:var(--bg,#fff);color:var(--ink,#111);min-height:26px}
+.hi .gpill{margin:0 0 6px}.appbar .gpill{flex:none;margin-left:6px}
+@media(max-width:560px){.appbar .gpill .gl{display:none}.appbar .gpill{padding:5px}}
 .frames{position:relative;flex:1}
 /* Pieejamība un ielāde (2026-11-27) */
 html :focus-visible{outline:3px solid var(--ink-strong,#16201b)!important;outline-offset:2px}.sheet:focus-visible,.sheet:focus{outline:none!important}.pin:focus-visible,.search input:focus-visible{outline:none!important}
@@ -716,6 +720,8 @@ const plRole = () => gRole('pl');
 const hasApp = (k) => !!(S.me && (S.me.guest ? GUEST.indexOf(k) !== -1 : (S.me.perms[k] || (GRAF.indexOf(k) !== -1 && gRole(k)) || (k === 'ml' && gRole(k)) || (k === 'skait' && S.me.perms.portal === 'admin'))));
 /* Skatīšanās bez ielogošanās (pārvaldniekiem): tikai lietotnes, kuru saraksti ir publiski redzami */
 const GUEST = ['aizv', 'izv', 'kais', 'pl', 'logi', 'sniegs', 'darz', 'stav', 'dl'];   // Personāls un Budžets — tikai ar PIN (personas dati, cenas)
+const GPILL = () => `<span class="gpill" role="status"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="gl">Skatīšanās režīms</span><button type="button" data-glogin title="Ienākt ar PIN, lai pieteiktu vai mainītu">Ienākt</button></span>`;   // pārvaldnieks bez ielogošanās: redz visu, mainīt nevar
+document.addEventListener('click', (e) => { if (e.target.closest('[data-glogin]')) logout(); });
 function guest() { ['shx_izv_user', 'shx_kais_user', 'carrierPin', 'carrierUser', 'shx_kais_courier', 'darbi_pin', 'shd_pin', 'plausana_pin', 'personals_pin', 'budzets_pin'].forEach(ls.del); ls.set('sh_guest', '1'); S.me = { name: 'Pārvaldnieks', guest: true, perms: Object.fromEntries(GUEST.map(k => [k, 'skatitajs'])), color: '' }; S.dash = {}; home(); }
 function apps() { return ORDER.filter(hasApp); }
 const COLOR = { aizv: 'c-aizv', izv: 'c-izv', kais: 'c-kais', pers: 'c-pers', budz: 'c-budz', pl: 'c-pl', logi: 'c-logi', sniegs: 'c-sniegs', darz: 'c-darz', stav: 'c-stav', dl: 'c-dl', ml: 'c-ml', skait: 'c-skait' };
@@ -826,6 +832,7 @@ function home() {
   const d = new Date(), h = d.getHours(), me = S.me, D = S.dash || {};
   $('today').textContent = d.toLocaleDateString('lv-LV', { weekday: 'long', day: 'numeric', month: 'long' });
   $('hi').textContent = (h < 11 ? 'Labrīt' : h < 18 ? 'Labdien' : 'Labvakar') + ', ' + (me.company ? (me.worker || me.name) : me.name.split(' ')[0]);
+  { const hd = document.querySelector('.bhead .hi'), g = hd.querySelector('.gpill'); if (me.guest && !g) hd.insertAdjacentHTML('afterbegin', GPILL()); else if (!me.guest && g) g.remove(); }
   $('avatarTxt').textContent = me.name.replace(/^SIA\s+/i, '').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
   $('menuBtn').style.background = me.color || '';
   const list = apps();
@@ -959,7 +966,7 @@ function mineRow(o) {
 document.addEventListener('click', (e) => { const g = e.target.closest('.mrow [data-go]'); if (!g) return; closeSheet(); openApp(g.dataset.go); });
 function openApp(k, noPush) {
   if (!hasApp(k)) return;
-  show('vApp'); $('appTitle').textContent = APPS[k].name;
+  show('vApp'); $('appTitle').textContent = APPS[k].name; { const g = $('appTitle').nextElementSibling; if (g && g.classList.contains('gpill')) g.remove(); if (S.me && S.me.guest) $('appTitle').insertAdjacentHTML('afterend', GPILL()); }
   const pin = ls.get('sh_pin'); if (pin || (S.me && S.me.company)) sso(pin);
   if (!S.frames[k]) { const f = document.createElement('iframe'); f.src = APPS[k].path + (HX && HX.k === k ? '#' + HX.x : (S.me.company ? '#carrier' : '')); f.title = APPS[k].name; f.allow = 'geolocation; camera; clipboard-write'; $('frames').appendChild(f); frameLoading(k, f); S.frames[k] = f; }
   Object.keys(S.frames).forEach(x => S.frames[x].hidden = x !== k);

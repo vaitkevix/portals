@@ -697,8 +697,9 @@ async function site(request, url, base) {
 }
 
 
-/* Grafika lietotnes bez ielogošanās (pārvaldnieku skats): grafiks redzams, bet bez vārdiem, piezīmēm, bildēm un žurnāla */
-const GUEST_DROP = ['vaditajs_tel', 'brigade', 'izpilditajs', 'piezime', 'iemesls', 'foto', 'foto_pirms', 'izpilde', 'kas', 'piekluve', 'tel', 'phone'];
+/* Grafika lietotnes bez ielogošanās (pārvaldnieku skatīšanās režīms, 2026-12-08): redz to pašu, ko ielogots skatītājs (vārdi, piezīmes, bildes),
+   bet ne tālruņus, personas kodus, algas, cenas un piekļuves kodus. Rakstīt nevar — moduļi bez PIN pieņem tikai boot/month/obj (vai prasa need()). */
+const GUEST_DROP = ['vaditajs_tel', 'tel', 'phone', 'phones', 'talrunis', 'telefons', 'pk', 'personas_kods', 'alga', 'algas', 'likme', 'cena', 'cenas', 'price', 'prices', 'piekluve', 'pin', 'pass', 'key', 'token'];
 async function withMgrPhones(res) {
   let j; try { j = await res.clone().json(); } catch (e) { return res; }
   if (!j || !j.ok || !Array.isArray(j.objects)) return res;
@@ -724,10 +725,10 @@ async function guestSafe(request, run) {
   let b = {}; try { b = await request.clone().json(); } catch (e) {}
   const res = await run();
   if (b.pin && b.action === 'boot') return withMgrPhones(res);   // ielogotam — objekta vadītāja tālrunis pogai «Zvanīt vadītājam»
-  if (b.pin || ['boot', 'month', 'obj'].indexOf(b.action) === -1) return res;
+  if (b.pin) return res;
   let j; try { j = await res.clone().json(); } catch (e) { return res; }
   const clean = (x) => { if (Array.isArray(x)) return x.map(clean); if (x && typeof x === 'object') { const o = {}; for (const k in x) if (GUEST_DROP.indexOf(k) === -1) o[k] = clean(x[k]); return o; } return x; };
-  j = clean(j); ['logs', 'crews', 'calls'].forEach(k => { if (Array.isArray(j[k])) j[k] = []; });
+  j = clean(j);
   return new Response(JSON.stringify(j), { status: res.status, headers: res.headers });
 }
 function json(o) { return new Response(JSON.stringify(o), { headers: Object.assign({ 'Content-Type': 'application/json;charset=utf-8' }, CORS) }); }
