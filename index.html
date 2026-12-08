@@ -697,6 +697,9 @@ button.wide{cursor:pointer}button.wide:hover{border-color:var(--line-2)}
 .nemp{padding:16px 0;text-align:center;font-weight:700;color:var(--ink-3)}
 #myToday .nextl{margin:0 0 4px}
 .dgrid #nextList{margin-top:14px}
+@media(min-width:900px){.dsk .board{max-width:1196px}
+  .dchb{width:100%;border:0;background:none;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}}
+.dtd.dmore .tx b{color:var(--brand)}
 /* Figma: sākumā nav kalendāra, tuvāko darbu saraksta un veco plato kartīšu */
 #vHome [data-i18n="home.cal"],#vHome #cal,#vHome #nextList,#vHome #myToday,#vHome #wide{display:none!important}
 /* Kalendārs: šodiena zaļā */
@@ -1268,7 +1271,7 @@ function homeDesk(D, mode) {
     const pc = W ? (y ? Math.round(x / y * 100) : 0) : (L.objekti ? Math.round(L.kartiba / L.objekti * 100) : 0);
     const tag = (s) => s === 'nav' ? `<span class="dtag o">${L3('Nav atzīmējies', 'Не отметился', 'Not checked in')}</span>` : s === 'slims' ? `<span class="dtag o">${L3('Slims (SMS)', 'Болен (SMS)', 'Sick (SMS)')}</span>` : s === 'atv' ? `<span class="dtag n">${L3('Atvaļinājumā', 'В отпуске', 'On leave')}</span>`
       : s === 'darba' ? `<span class="dtag g">${L3('Darbā', 'На работе', 'At work')}</span>` : `<span class="dtag n">${L3('Beidza', 'Закончил', 'Finished')}</span>`;
-    const rows = W ? W.slice().sort((a, b) => (ord[a.s] ?? 5) - (ord[b.s] ?? 5)).slice(0, 10) : [];
+    const rows = W ? W.slice().sort((a, b) => (ord[a.s] ?? 5) - (ord[b.s] ?? 5)).slice(0, 5) : [];
     const meta = [L.kartiba + L3(' objekti kārtībā', ' объектов в порядке', ' properties OK'), L.trukst && L.darbaDiena ? L.trukst + L3(' trūkst darbinieka', ' без работника', ' without a worker') : '', L.bez ? L.bez + L3(' bez piesaistīta darbinieka', ' без закреплённого работника', ' without an assigned worker') : '', L.darbaDiena ? '' : L3('brīvdiena', 'выходной', 'day off')].filter(Boolean).join(' · ');
     dl.innerHTML = `<div class="dch">${dt('dl')}<div class="tx"><small>${L3('Darbā tagad', 'На работе сейчас', 'At work now')}</small><b>${esc(ttl)}</b></div><button class="dbo" type="button" data-app="dl">${L3('Atvērt Darba laiku', 'Открыть Рабочее время', 'Open Working time')}</button></div>
       <div class="dbar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div>
@@ -1285,9 +1288,12 @@ function homeDesk(D, mode) {
     const row = (x) => { const iso = /^\d{4}-\d{2}-\d{2}/.test(x.d || ''), late = iso && x.d.slice(0, 10) < td, n = late ? days(x.d.slice(0, 10)) : 0;
       const tg = late ? `<span class="dtag o">${L3(n + ' d. kavēts', 'просрочено ' + n + ' дн.', n + ' d overdue')}</span>` : x.u ? `<span class="dtag o">${L3('Steidzami', 'Срочно', 'Urgent')}</span>` : iso && x.d.slice(0, 10) === td ? `<span class="dtag g">${L3('Šodien', 'Сегодня', 'Today')}</span>` : '';
       return `<button class="dir" type="button" data-app="izv" data-q="${esc(x.a)}"><b title="${esc(x.a)}">${esc(x.a)}</b><span>${x.d ? esc(L3('līdz ', 'до ', 'by ') + (iso ? fmtD(x.d.slice(0, 10)) : x.d)) : x.u ? esc(L3('steidzams pieteikums', 'срочная заявка', 'urgent request')) : ''}</span>${tg}</button>`; };
-    const open = (Z.mine != null ? Z.mine : Z.open) || 0;
-    iz.innerHTML = `<div class="dch">${dt('izv')}<div class="tx"><small>${L3('Izvešana', 'Вывоз', 'Removal')}</small><b>${esc(open ? L3(`${open} gaida izvešanu`, `${open} ждут вывоза`, `${open} awaiting removal`) : L3('Nekas negaida', 'Ничего не ждёт', 'Nothing waiting'))}</b></div>${Z.urgent ? `<span class="dtag o">${esc(PLN(Z.urgent, ...W_STEID))}</span>` : ''}</div>
-      ${(Z.top || []).length ? `<div class="dtbl">${Z.top.map(row).join('')}</div>` : ''}<div class="dbtns"><button class="dbo" type="button" data-app="izv">${L3('Atvērt Izvešanu', 'Открыть Вывоз', 'Open Removal')}</button></div>`;
+    const open = (Z.mine != null ? Z.mine : Z.open) || 0, zdt = Z.mine == null && Z.dt != null ? Z.dt : null, all = zdt != null ? zdt + open : 0, zpc = all ? Math.round(zdt / all * 100) : 0;
+    const zttl = all ? L3(`${zdt} no ${all} izvesti`, `Вывезено ${zdt} из ${all}`, `${zdt} of ${all} removed`) : open ? L3(`${open} gaida izvešanu`, `${open} ждут вывоза`, `${open} awaiting removal`) : L3('Nekas negaida', 'Ничего не ждёт', 'Nothing waiting');
+    const zchip = Z.late ? `<span class="dtag o">${esc(PLN(Z.late, ...W_KAV))}</span>` : Z.urgent ? `<span class="dtag o">${esc(PLN(Z.urgent, ...W_STEID))}</span>` : '';
+    iz.innerHTML = `<button class="dch dchb" type="button" data-app="izv">${dt('izv')}<div class="tx"><small>${L3('Izvešana šodien', 'Вывоз сегодня', 'Removal today')}</small><b>${esc(zttl)}</b></div>${zchip}</button>
+      ${all ? `<div class="dbar" role="progressbar" aria-valuenow="${zpc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${zpc}%"></i></div>` : ''}
+      ${(Z.top || []).length ? `<div class="dtbl">${Z.top.slice(0, 3).map(row).join('')}</div>` : ''}`;
   }
   /* Sezona: ziemā (nov.–marts) sniega tīrīšana, vasarā pļaušana */
   const se = $('dSeas'), win = [10, 11, 0, 1, 2].indexOf(mon) !== -1, sk = win ? 'sniegs' : 'pl', G = D[sk];
@@ -1306,7 +1312,7 @@ function homeDesk(D, mode) {
   /* Vēl jāizdara (tas pats saraksts kā «Jāizdara tagad») */
   const I = S.todoI, tdo = $('dTodo');
   tdo.hidden = !I || mode === 'worker';
-  if (!tdo.hidden) tdo.innerHTML = `<h2 class="dh2">${L3('Vēl jāizdara', 'Ещё сделать', 'Still to do')}</h2>` + (I.length ? `<div class="dtl">${I.map((x, i) => `<button class="dtd" type="button" data-dtodo="${i}">${dt(x[5] || 'aizv', 'dti')}<span class="tx"><b>${esc(x[1])}</b>${x[2] ? `<small title="${esc(x[2])}">${esc(x[2])}</small>` : ''}</span>${D_CHEV}</button>`).join('')}</div>` : `<div class="dok">${T_('home.allok', 'Viss kārtībā — nekas nav jādara steidzami.')}</div>`);
+  if (!tdo.hidden) tdo.innerHTML = `<h2 class="dh2">${L3('Vēl jāizdara', 'Ещё сделать', 'Still to do')}</h2>` + (I.length ? `<div class="dtl">${I.slice(0, 3).map((x, i) => `<button class="dtd" type="button" data-dtodo="${i}">${dt(x[5] || 'aizv', 'dti')}<span class="tx"><b>${esc(x[1])}</b>${x[2] ? `<small title="${esc(x[2])}">${esc(x[2])}</small>` : ''}</span>${D_CHEV}</button>`).join('')}${I.length > 3 ? `<button class="dtd dmore" type="button" data-mtodo><span class="tx"><b>${esc(L3('Vēl ', 'Ещё ', '') + PLN(I.length - 3, ['lieta', 'lietas'], ['дело', 'дела', 'дел'], ['more thing', 'more things']))}</b></span>${D_CHEV}</button>` : ''}</div>` : `<div class="dok">${T_('home.allok', 'Viss kārtībā — nekas nav jādara steidzami.')}</div>`);
   /* #todo datorā rāda tikai SIA mēneša kartīti (vadītājam tas pats ir «Vēl jāizdara») */
   $('todo').style.display = DSK.matches && I ? 'none' : '';
   $('dAppsH').textContent = T_('nav.apps', 'Lietotnes');
@@ -1315,6 +1321,7 @@ function homeDesk(D, mode) {
 }
 $('dgrid').addEventListener('click', (e) => {
   if (e.target.closest('#dL #wide, #dL #myToday, #dL #nextBig, #dL #todo, #dR #colR, #dApps #tiles')) return;   // tiem ir savi apstrādātāji
+  if (e.target.closest('[data-mtodo]')) return mTodoSheet();
   const t = e.target.closest('[data-dtodo]'); if (t) { const f = S.todoI && S.todoI[+t.dataset.dtodo]; if (f) f[4](); return; }
   const a = e.target.closest('[data-app]'); if (a) openApp(a.dataset.app);
 });
