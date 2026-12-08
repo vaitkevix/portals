@@ -277,7 +277,7 @@ export async function api(request, env, X, fetchWx) {
     if (a === 'report') {   // mēneša stundas, kaisīšana, kravas (rēķinam)
       need('vaditajs');
       const ym = String(b.ym || today().slice(0, 7)).slice(0, 7);
-      const rows = (await db.prepare("SELECT id, adrese, datums, izpilditajs, brigade, sakums, laiks, izpilde, avots FROM sniegs_visit WHERE statuss = 'done' AND substr(datums, 1, 7) = ? ORDER BY datums").bind(ym).all()).results || [];
+      const rows = (await db.prepare("SELECT id, anorm, adrese, datums, izpilditajs, brigade, sakums, laiks, izpilde, avots FROM sniegs_visit WHERE statuss = 'done' AND substr(datums, 1, 7) = ? ORDER BY datums").bind(ym).all()).results || [];
       const own = await ownOf(db); return out({ ok: true, rows: me.company ? rows.filter(r => isMine(own, me, r.brigade)) : rows });
     }
     if (a === 'reopen') {   // «nevar» → atpakaļ maršrutā
