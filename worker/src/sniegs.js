@@ -84,30 +84,14 @@ export async function snowCheck(db, env) {
   }
   return made;
 }
-export async function geocode(db, max) {
-  for (const T of ['pl_obj', 'logi_obj', 'darz_obj', 'stav_obj'])
-    await db.prepare(`UPDATE sniegs_obj SET lat = (SELECT x.lat FROM ${T} x WHERE x.anorm = sniegs_obj.anorm AND x.lat IS NOT NULL), lng = (SELECT x.lng FROM ${T} x WHERE x.anorm = sniegs_obj.anorm AND x.lat IS NOT NULL) WHERE lat IS NULL AND EXISTS (SELECT 1 FROM ${T} x WHERE x.anorm = sniegs_obj.anorm AND x.lat IS NOT NULL)`).run().catch(() => 0);
-  const L = (await db.prepare('SELECT s.anorm, o.adrese FROM sniegs_obj s JOIN objects o ON o.anorm = s.anorm WHERE s.aktivs = 1 AND s.lat IS NULL LIMIT ?').bind(max || 10).all()).results || [];
-  let ok = 0, miss = 0;
-  for (const o of L) {
-    try {
-      const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=lv&q=' + encodeURIComponent(geoQuery(o.adrese)), { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'SH-sniegs/1.0 (+https://vaitkevix.cloud/sh/)', 'Accept-Language': 'lv' } });
-      const j = r.ok ? await r.json() : [];
-      if (j && j[0]) { await db.prepare('UPDATE sniegs_obj SET lat = ?, lng = ? WHERE anorm = ?').bind(+j[0].lat, +j[0].lon, o.anorm).run(); ok++; }
-      else { await db.prepare('UPDATE sniegs_obj SET lat = 0, lng = 0 WHERE anorm = ?').bind(o.anorm).run(); miss++; }
-    } catch (e) { break; }
-    await new Promise(res => setTimeout(res, 1100));
-  }
-  const left = (await db.prepare('SELECT COUNT(*) n FROM sniegs_obj WHERE aktivs = 1 AND lat IS NULL').first()).n;
-  return { found: ok, notFound: miss, left };
+/* Koordinātas — tikai Mājas lietā (obj_info.lat/lng, majaslieta.js geoFill cron). Sniegs pats vairs neģeokodē; sniegs_obj.lat/lng paliek tikai kā vēsture. */
+export async function geocode(db) {
+  const left = (await db.prepare('SELECT COUNT(*) n FROM sniegs_obj s JOIN obj_info i ON i.anorm = s.anorm WHERE s.aktivs = 1 AND i.lat IS NULL').first()).n;
+  return { found: 0, notFound: 0, left, ml: true };
 }
-/* Cron ik 30 min: sniega pārbaude (prognozi atjauno wx.js); koordinātas reizi dienā */
+/* Cron ik 30 min: sniega pārbaude (prognozi atjauno wx.js); koordinātas nosaka Mājas lieta */
 export async function cron(env) {
-  const db = env.DB, t = today();
-  await snowCheck(db, env);
-  if ((await kv(db, 'sniegs:ran')) === t) return;
-  await db.batch([kvSet(db, 'sniegs:ran', t)]);
-  await geocode(db, 5).catch(() => 0);
+  await snowCheck(env.DB, env);
 }
 
 /* ---------- API ---------- */
@@ -129,7 +113,7 @@ export async function api(request, env, X, fetchWx) {
   try {
     if (a === 'boot') {
       const t = today();
-      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.aktivs, s.brigade, s.piezime, s.seq, s.dati, s.lat, s.lng FROM objects o LEFT JOIN sniegs_obj s ON s.anorm = o.anorm JOIN obj_info i ON i.anorm = o.anorm AND i.sniegs = 1 ORDER BY o.ord').all()).results || [];
+      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.aktivs, s.brigade, s.piezime, s.seq, s.dati, CASE WHEN i.lat != 0 THEN i.lat END lat, CASE WHEN i.lat != 0 THEN i.lng END lng FROM objects o LEFT JOIN sniegs_obj s ON s.anorm = o.anorm JOIN obj_info i ON i.anorm = o.anorm AND i.sniegs = 1 ORDER BY o.ord').all()).results || [];
       if (ROLE_W[role] < 1) objects.forEach(o => { o.piekluve = ''; });
       const ice = {}; { const wx = (await kv(db, 'wx')) || {}; Object.keys(wx).forEach(d => { const r = iceRisk(wx, d); if (r) ice[d] = r; }); }
       const calls = (await db.prepare('SELECT * FROM sniegs_call ORDER BY datums DESC, izveidots DESC LIMIT 12').all()).results || [];
@@ -151,7 +135,7 @@ export async function api(request, env, X, fetchWx) {
       const ck = await chkOf(db, KEY, hist.map(h => h.id)); hist.forEach(h => { if (ck[h.id]) h.checks = ck[h.id]; });
       return out({ ok: true, hist });
     }
-    if (a === 'geo') { need('vaditajs'); return out(Object.assign({ ok: true }, await geocode(db, 12))); }
+    if (a === 'geo') { need('vaditajs'); return out(Object.assign({ ok: true }, await geocode(db))); }
     if (a === 'saveObj') {
       need('vaditajs');
       const OLD = {}; ((await db.prepare('SELECT s.anorm, s.brigade, s.aktivs, o.adrese FROM sniegs_obj s JOIN objects o ON o.anorm = s.anorm').all()).results || []).forEach(r => OLD[r.anorm] = r);
