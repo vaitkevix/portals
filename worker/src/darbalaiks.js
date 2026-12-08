@@ -227,29 +227,85 @@ async function addMark(db, m) {
   await db.prepare('INSERT INTO dl_mark (id, datums, vards, veids, laiks, vieniba, avots, kas, izveidots, anorm, amats, phone) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(uid(), m.datums, m.vards || '', m.veids, m.laiks, '', m.avots || 'sms', m.kas || '', nowStr(), m.anorm, m.amats, m.phone || '').run();
 }
-/* Atbilde krieviski, ja darbinieks raksta kirilicā (vai iepriekš rakstīja) */
-const RU_TXT = [['Paldies! Ziņojums par bojājumu nodots vadītājam.', 'Спасибо! Сообщение о повреждении передано руководителю.'], ['Norādi objekta kodu, piem.:', 'Укажи код объекта, напр.:'], ['Numurs nav reģistrēts SH Darba laikā.', 'Номер не зарегистрирован в SH.'], ['Zvani darbu vadītājam', 'Позвони руководителю'], ['nav atrasts.', 'не найден.'], ['Kods ', 'Код '],
-  ['Pārbaudi kodu uz uzlīmes un sūti vēlreiz, piem.:', 'Проверь код на наклейке и отправь ещё раз, напр.:'], ['Sūti START un objekta kodu no uzlīmes, piem.:', 'Отправь START и код объекта с наклейки, напр.:'],
-  ['Jau esi darbā kopš ', 'Ты уже на работе с '], ['Beigās sūti STOP', 'В конце отправь STOP'], [' darbā no ', ' на работе с '], ['Darbs beigts ', 'Работа окончена '], ['Paldies!', 'Спасибо!'],
-  ['Šodien nav atzīmēts darba sākums.', 'Сегодня начало работы не отмечено.'], [' palika bez STOP - sūti: VAKAR un beigu laiku, piem. VAKAR 17:00', ' остался без STOP — отправь: VAKAR и время, напр. VAKAR 17:00'],
-  ['Vakar ', 'Вчера '], ['Sākot darbu sūti:', 'Начиная работу отправь:'], ['Tu esi darbā kopš ', 'Ты на работе с '], ['Šobrīd neesi darbā.', 'Сейчас не на работе.'], ['Šodien neesi atzīmējies.', 'Сегодня не отмечался.'],
-  ['Šodien: ', 'Сегодня: '], ['Nesapratu.', 'Не понял.'], [' - sākot darbu', ' — начало работы'], [' - beidzot', ' — конец'], [' - statuss', ' — статус'], [' - manas stundas', ' — мои часы'],
-  ['Šis mēnesis: ', 'Этот месяц: '], ['Iepriekšējais: ', 'Прошлый: '], [' dienas', ' дн.'], ['Pieņemts, gaida vadītāja apstiprinājumu.', 'Принято, ждёт подтверждения руководителя.'],
-  ['Slimības ziņa nodota vadītājam. Veseļojies!', 'Сообщение о болезни передано руководителю. Выздоравливай!'], ['Atvaļinājuma pieteikums nodots vadītājam.', 'Заявка на отпуск передана руководителю.'],
-  ['Neizprotams datums. Piem.: ATV 12.12-20.12', 'Непонятная дата. Напр.: ATV 12.12-20.12'], ['Laiks nav saprotams. Piem.: VAKAR 8-17', 'Непонятное время. Напр.: VAKAR 8-17'], ['Vadītājs: ', 'Руководитель: '], ['Šī SMS funkcija nav ieslēgta. Jautā vadītājam.', 'Эта SMS-функция не включена. Спроси руководителя.']];
-const toRu = (t) => { let s = String(t || ''); for (const [a, b] of RU_TXT) s = s.split(a).join(b); return s; };
+/* SMS atbilžu veidnes (2026-12-08): [atslēga, nosaukums, LV, RU, mainīgie]. Admins var pārrakstīt — kv dl:tpl { k: { lv, ru } }.
+ * {mainīgais} aizstāj ar vērtību; rinda, kurā visi mainīgie ir tukši, izkrīt (piem. «Vadītājs: {vaditajs_tel}»). */
+export const TPL = [
+  ['start_ok', 'START — darbs sākts', '{adrese}\n{amats} darbā no {laiks}\nBeigās sūti STOP\nSlimības lapa slēgta līdz {slimiba_lidz}', '{adrese}\n{amats} на работе с {laiks}\nВ конце отправь STOP\nБольничный закрыт до {slimiba_lidz}', 'adrese, amats, laiks, slimiba_lidz'],
+  ['jau_darba', 'START — jau darbā', '{adrese}\nJau esi darbā kopš {sak}\nBeigās sūti STOP', '{adrese}\nТы уже на работе с {sak}\nВ конце отправь STOP', 'adrese, sak'],
+  ['kods_nav', 'START — kods nav atrasts', 'Kods {kods} nav atrasts.\nPārbaudi kodu uz uzlīmes un sūti vēlreiz, piem.:\nSTART 104', 'Код {kods} не найден.\nПроверь код на наклейке и отправь ещё раз, напр.:\nSTART 104', 'kods'],
+  ['start_bez', 'START — bez koda', 'Sūti START un objekta kodu no uzlīmes, piem.:\nSTART 104', 'Отправь START и код объекта с наклейки, напр.:\nSTART 104', ''],
+  ['ne_tavs', 'START — nav tavs objekts', 'Kods {kods} ({adrese}) nav tavos objektos.\nTavi kodi: {tavi_kodi}\nJa strādā šeit - zvani darbu vadītājam.', 'Код {kods} ({adrese}) не в твоих объектах.\nТвои коды: {tavi_kodi}\nЕсли работаешь здесь - позвони руководителю.', 'kods, adrese, tavi_kodi'],
+  ['stop_ok', 'STOP — darbs beigts', '{adrese}\nDarbs beigts {laiks} ({ilgums})\nPaldies!', '{adrese}\nРабота окончена {laiks} ({ilgums})\nСпасибо!', 'adrese, laiks, ilgums'],
+  ['stop_nav', 'STOP — šodien nav START', 'Šodien nav atzīmēts darba sākums.\nSākot darbu sūti:\nSTART kods', 'Сегодня начало работы не отмечено.\nНачиная работу отправь:\nSTART код', ''],
+  ['stop_vakar', 'STOP — vakar palika bez STOP', 'Šodien nav atzīmēts darba sākums.\nVakar {adrese} palika bez STOP - sūti: VAKAR un beigu laiku, piem. VAKAR 17:00', 'Сегодня начало работы не отмечено.\nВчера {adrese} остался без STOP - отправь: VAKAR и время, напр. VAKAR 17:00', 'adrese'],
+  ['stat_darba', '? — ir darbā', '{adrese}\nTu esi darbā kopš {sak}\nBeigās sūti STOP', '{adrese}\nТы на работе с {sak}\nВ конце отправь STOP', 'adrese, sak'],
+  ['stat_beidza', '? — šodien jau beidza', 'Šodien: {adrese}\n{sak}-{beidz}\nŠobrīd neesi darbā.', 'Сегодня: {adrese}\n{sak}-{beidz}\nСейчас не на работе.', 'adrese, sak, beidz'],
+  ['stat_nav', '? — šodien nav atzīmējies', 'Šodien neesi atzīmējies.\nSākot darbu sūti:\nSTART kods', 'Сегодня не отмечался.\nНачиная работу отправь:\nSTART код', ''],
+  ['stundas', 'STUNDAS — manas stundas', 'Šis mēnesis: {sis_h} h, {sis_d} dienas\nBez STOP: {bez_stop}\nIepriekšējais: {iepr_h} h, {iepr_d} dienas', 'Этот месяц: {sis_h} ч, {sis_d} дн.\nБез STOP: {bez_stop}\nПрошлый: {iepr_h} ч, {iepr_d} дн.', 'sis_h, sis_d, bez_stop, iepr_h, iepr_d'],
+  ['labot_ok', 'VAKAR — labojums pieņemts', '{adrese} ({datums}) {laiks}\nPieņemts, gaida vadītāja apstiprinājumu.', '{adrese} ({datums}) {laiks}\nПринято, ждёт подтверждения руководителя.', 'adrese, datums, laiks'],
+  ['labot_err', 'VAKAR — laiks nav saprotams', 'Laiks nav saprotams. Piem.: VAKAR 8-17', 'Непонятное время. Напр.: VAKAR 8-17', ''],
+  ['slims_ok', 'SLIMS — pieņemts', 'Slimības ziņa nodota vadītājam. Veseļojies!', 'Сообщение о болезни передано руководителю. Выздоравливай!', ''],
+  ['atv_ok', 'ATV — pieņemts', 'Atvaļinājuma pieteikums nodots vadītājam.', 'Заявка на отпуск передана руководителю.', ''],
+  ['datums_err', 'SLIMS / ATV — datums nav saprotams', 'Neizprotams datums. Piem.: ATV 12.12-20.12', 'Непонятная дата. Напр.: ATV 12.12-20.12', ''],
+  ['ja_ok', 'JA — aizvietošana apstiprināta', 'Paldies! Apstiprināts: {datums}', 'Спасибо! Подтверждено: {datums}', 'datums'],
+  ['ne_ok', 'NE — nevar aizvietot', 'Sapratu - vadītājs informēts, ka nevari {datums}', 'Понял - руководитель знает, что ты не можешь {datums}', 'datums'],
+  ['ja_nav', 'JA / NE — nav plāna', 'Nav aktīva aizvietošanas plāna, uz ko atbildēt.', 'Нет активного плана замены, на который можно ответить.', ''],
+  ['boj_ok', 'BOJ — bojājums pieņemts', '{adrese}\nPaldies! Ziņojums par bojājumu nodots vadītājam.', '{adrese}\nСпасибо! Сообщение о повреждении передано руководителю.', 'adrese'],
+  ['boj_kods_nav', 'BOJ — kods nav atrasts', 'Kods {kods} nav atrasts.\nPiem.: BOJ 104 nedeg lampa 2. stāvā', 'Код {kods} не найден.\nНапр.: BOJ 104 не горит лампа на 2 этаже', 'kods'],
+  ['boj_bez', 'BOJ — bez koda', 'Norādi objekta kodu, piem.:\nBOJ 104 nedeg lampa 2. stāvā', 'Укажи код объекта, напр.:\nBOJ 104 не горит лампа на 2 этаже', ''],
+  ['nesapratu', 'Nesaprasta ziņa', 'Nesapratu.\nSTART kods - sākot darbu\nSTOP - beidzot\n? - statuss\nSTUNDAS - manas stundas\nVadītājs: {vaditajs_tel}', 'Не понял.\nSTART код - начало работы\nSTOP - конец\n? - статус\nSTUNDAS - мои часы\nРуководитель: {vaditajs_tel}', 'vaditajs_tel'],
+  ['nereg', 'Nezināms numurs', 'Numurs nav reģistrēts SH Darba laikā.\nZvani darbu vadītājam.', 'Номер не зарегистрирован в SH.\nПозвони руководителю.', ''],
+  ['off', 'Funkcija izslēgta', 'Šī SMS funkcija nav ieslēgta. Jautā vadītājam.', 'Эта SMS-функция не включена. Спроси руководителя.', '']];
+const TPLM = Object.fromEntries(TPL.map(x => [x[0], x]));
+export function tplRender(src, v) {
+  const has = (k) => Object.prototype.hasOwnProperty.call(v, k), val = (k) => String(v[k] == null ? '' : v[k]);
+  return String(src || '').split('\n').filter(l => { const K = [...l.matchAll(/\{(\w+)\}/g)].map(m => m[1]).filter(has); return !K.length || K.some(k => val(k) !== ''); })
+    .map(l => l.replace(/\{(\w+)\}/g, (m, k) => has(k) ? val(k) : m).replace(/[ \t]+$/gm, '')).join('\n').trim();
+}
+const mkT = (lang, over) => (k, v) => { const d = TPLM[k], o = (over || {})[k] || {}; return tplRender(lang === 'ru' ? (o.ru || d[3]) : (o.lv || d[2]), v || {}); };
+/* Komandu vārdi: [komanda, nosaukums, iebūvētie (1. = kanoniskais)]. Papildu vārdi — kv dl:cmds { komanda: [vārdi] } */
+export const CMDS = [['sak', 'START — sākt darbu', ['START', 'SAKU', 'SAKT', 'SAKUMS', 'S', 'СТАРТ', 'НАЧИНАЮ']], ['beidz', 'STOP — beigt darbu', ['STOP', 'BEIDZU', 'BEIDZ', 'BEIGAS', 'BEIGT', 'B', 'СТОП', 'КОНЕЦ']],
+  ['stat', '? — statuss', ['?', 'STATUSS', 'STATUS', 'INFO', 'СТАТУС', 'ИНФО']], ['stundas', 'STUNDAS — manas stundas', ['STUNDAS', 'STUNDA', 'H', 'ЧАСЫ', 'ЧАС']], ['labot', 'VAKAR — labot vakardienu', ['VAKAR', 'ВЧЕРА']],
+  ['slims', 'SLIMS — slimības ziņa', ['SLIMS', 'SLIMA', 'SLIMI', 'БОЛЕН', 'БОЛЬНА']], ['atv', 'ATV — atvaļinājums', ['ATV', 'ATVALINAJUMS', 'ОТПУСК']],
+  ['ja', 'JA — piekrīt aizvietošanai', ['JA', 'DA', 'YES', 'OK', 'LABI', 'ДА']], ['ne', 'NE — nevar aizvietot', ['NE', 'NET', 'NEE', 'NO', 'NEVARU', 'НЕТ']], ['boj', 'BOJ — ziņot par bojājumu', ['BOJ', 'BOJAJUMS', 'БОЙ']]];
+export const cmdKey = (w) => String(w || '').trim().toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const BUILTIN = new Set(CMDS.flatMap(c => c[2].map(cmdKey)));
+function applyAlias(text, al) {   // pirmais vārds = papildu vārds → kanoniskais komandas vārds
+  const m = /^\s*(\S+)/.exec(String(text || '')); if (!m || !al) return text; const w = cmdKey(m[1]);
+  for (const [k, , b] of CMDS) if ((al[k] || []).some(x => cmdKey(x) === w)) return b[0] + String(text).slice(m[0].length);
+  return text;
+}
+export async function smsTxtGet(db) {
+  const o = (await kv(db, 'dl:tpl')) || {}, al = (await kv(db, 'dl:cmds')) || {};
+  return { tpl: TPL.map(([k, label, lv, ru, vars]) => ({ k, label, lv, ru, vars: vars ? vars.split(', ') : [], olv: (o[k] || {}).lv || '', oru: (o[k] || {}).ru || '' })),
+    cmds: CMDS.map(([k, label, b]) => ({ k, label, builtin: b, extra: al[k] || [] })) };
+}
+export async function smsTxtSave(db, b) {
+  const o = {}, al = {}, seen = {};
+  for (const [k, x] of Object.entries((b && b.tpl) || {})) { if (!TPLM[k]) continue; const z = {};
+    for (const L of ['lv', 'ru']) { const t = String((x || {})[L] || '').replace(/\r/g, '').trim(); if (t.length > 480) throw new Error('«' + TPLM[k][1] + '»: teksts par garu (līdz 480 zīmēm)'); if (t && t !== TPLM[k][L === 'lv' ? 2 : 3]) z[L] = t; }
+    if (z.lv || z.ru) o[k] = z; }
+  for (const [k, , bi] of CMDS) { const L = [];
+    for (const w0 of ((b && b.cmds) || {})[k] || []) { const w = String(w0 || '').trim().toUpperCase(); if (!w) continue; const kk = cmdKey(w);
+      if (!/^[\p{L}\p{N}?!.-]{1,20}$/u.test(w) || /^\d+$/.test(w)) throw new Error('«' + w + '»: vienam vārdam jābūt bez atstarpēm (līdz 20 zīmēm, ne tikai cipari)');
+      if (BUILTIN.has(kk)) throw new Error('«' + w + '» jau ir iebūvēta komanda');
+      if (seen[kk] && seen[kk] !== k) throw new Error('«' + w + '» jau ir citai komandai'); seen[kk] = k; if (L.indexOf(w) === -1) L.push(w); }
+    if (L.length) al[k] = L.slice(0, 10); }
+  await kvSet(db, 'dl:tpl', o).run(); await kvSet(db, 'dl:cmds', al).run();
+  return smsTxtGet(db);
+}
 /* Gaidošie labojumi / slimība / atvaļinājums no SMS — vadītājs apstiprina Darba laikā */
 async function addPending(db, p) { const L = (await kv(db, 'dl:pending')) || []; p.id = uid(); p.laiks = nowStr(); L.push(p); await kvSet(db, 'dl:pending', L.slice(-300)).run(); return p; }
 /* Apstrādā vienu SMS → atbildes teksts (vai '' — neatbildēt) */
 export async function handleSms(db, phone, text) {
   const ru = isCyr(text) || (!/[A-Za-z]/.test(String(text || '')) && (await kv(db, 'dl:lang:' + phone)) === 'ru');   // valoda — pēc šīs ziņas; bez burtiem («?») — kā iepriekš
   if (isCyr(text)) await kvSet(db, 'dl:lang:' + phone, 'ru').run(); else if (/^[A-Z?]/i.test(String(text || '').trim())) await kvSet(db, 'dl:lang:' + phone, 'lv').run();
-  const F = await smsCfg(db), c0 = parseCmd(text);
+  const F = await smsCfg(db);
   if (!F.ru && isCyr(text)) return { reply: '', anorm: '' };
+  const T = mkT(ru && F.ru ? 'ru' : 'lv', (await kv(db, 'dl:tpl')) || {}); text = applyAlias(text, (await kv(db, 'dl:cmds')) || {}); const c0 = parseCmd(text);
   if ((c0.cmd === 'stundas' && !F.stundas) || (c0.cmd === 'labot' && !F.labot) || ((c0.cmd === 'slims' || c0.cmd === 'atv') && !F.slims) || ((c0.cmd === 'ja' || c0.cmd === 'ne') && !F.aizv_ja) || (c0.cmd === 'boj' && !F.boj)) c0.off = true;
-  const r = c0.off ? { reply: 'Šī SMS funkcija nav ieslēgta. Jautā vadītājam.', anorm: '' } : await handleSms0(db, phone, text, F);
+  const r = c0.off ? { reply: T('off'), anorm: '' } : await handleSms0(db, phone, text, F, T, ru && F.ru);
   if (!F.atbildes && ['sak', 'beidz', 'stat'].indexOf(c0.cmd) !== -1) r.reply = '';
-  if (ru && F.ru && r.reply) r.reply = toRu(r.reply);
   return r;
 }
 /** Darbinieks sāka darbu, bet viņam ir atvērta slimības lapa (B/S, sākusies pirms šodienas) → «līdz» = vakardiena; Aizvietošanas melnraksti beidzas vakar */
@@ -278,28 +334,28 @@ async function mayStart(db, W, phone, anorm, d) {
   const j = await db.prepare(`SELECT 1 FROM jobs WHERE datums = ? AND anorm = ? AND brigade IN (${crews.map(() => '?').join(',')}) LIMIT 1`).bind(d, anorm, ...crews).first().catch(() => null);
   return !!j;
 }
-async function handleSms0(db, phone, text, F) {
+async function handleSms0(db, phone, text, F, T, ru) {
   const W = await workerOf(db, phone), c = parseCmd(text), d = today(), t = hm();
-  if (!W || !W.aktivs) return { reply: 'Numurs nav reģistrēts SH Darba laikā.\nZvani darbu vadītājam.', anorm: '' };
+  if (!W || !W.aktivs) return { reply: T('nereg'), anorm: '' };
   const S = sessions(await marksOn(db, d)).filter(s => s.phone === phone), open = S.filter(s => !s.beidz);
   const O = await objs(db), adr = (a) => (O.find(o => o.anorm === a) || {}).adrese || a, am = AM[W.amats] || 'darbinieks';
   if (c.cmd === 'sak') {
     let o = null;
     const up = async (x) => { if (!x || x.aktivs) return x; const h = (await dlInherit(db).catch(() => ({})))[x.anorm]; return h ? O.find(y => y.aktivs && y.anorm === h.anorm) || x : x; };   // apvienotā objekta māja (vecs mājas kods) → apvienotais objekts
-    if (c.kods) { o = O.find(x => x.aktivs && String(x.kods).toUpperCase() === c.kods) || await up(O.find(x => String(x.kods).toUpperCase() === c.kods)); if (o && !o.aktivs) o = null; if (!o) return { reply: 'Kods ' + c.kods + ' nav atrasts.\nPārbaudi kodu uz uzlīmes un sūti vēlreiz, piem.:\nSTART 104', anorm: '' }; }
-    else { o = await up(O.find(x => x.anorm === W.anorm) || (W.anorm ? { anorm: W.anorm } : null)); if (o && !o.aktivs) o = null; if (!o) return { reply: 'Sūti START un objekta kodu no uzlīmes, piem.:\nSTART 104', anorm: '' }; }
+    if (c.kods) { o = O.find(x => x.aktivs && String(x.kods).toUpperCase() === c.kods) || await up(O.find(x => String(x.kods).toUpperCase() === c.kods)); if (o && !o.aktivs) o = null; if (!o) return { reply: T('kods_nav', { kods: c.kods }), anorm: '' }; }
+    else { o = await up(O.find(x => x.anorm === W.anorm) || (W.anorm ? { anorm: W.anorm } : null)); if (o && !o.aktivs) o = null; if (!o) return { reply: T('start_bez'), anorm: '' }; }
     if (!(await mayStart(db, W, phone, o.anorm, d))) {   // 2026-12-07: kods der tikai darbinieka objektiem (profils) vai šodienas aizvietošanas darbam
       const my = (await all(db, 'SELECT DISTINCT a.anorm FROM dl_assign a WHERE a.phone = ?', phone)).map(r => r.anorm).concat(W.anorm ? [W.anorm] : []);
       const mine = O.filter(x => x.aktivs && my.indexOf(x.anorm) !== -1).slice(0, 4).map(x => 'START ' + x.kods + ' - ' + x.adrese);
-      return { reply: 'Kods ' + (c.kods || '') + ' (' + o.adrese + ') nav tavos objektos.' + (mine.length ? '\nTavi kodi:\n' + mine.join('\n') : '') + '\nJa strādā šeit - zvani darbu vadītājam.', anorm: '' };
+      return { reply: T('ne_tavs', { kods: c.kods || '', adrese: o.adrese, tavi_kodi: mine.length ? '\n' + mine.join('\n') : '' }), anorm: '' };
     }
     const same = open.find(s => s.anorm === o.anorm);
-    if (same) return { reply: o.adrese + '\nJau esi darbā kopš ' + same.sak + '\nBeigās sūti STOP', anorm: o.anorm };
+    if (same) return { reply: T('jau_darba', { adrese: o.adrese, sak: same.sak }), anorm: o.anorm };
     for (const s of open) await addMark(db, { datums: d, vards: W.vards, veids: 'beidz', laiks: t, anorm: s.anorm, amats: s.amats, phone, kas: phone });   // pārgāja uz citu objektu
     const ra = (await assignOf(db, phone, o.anorm)) || await roleAt(db, W, o, sessions(await marksOn(db, d)));   // amats šajā objektā (abi → abi)
     await addMark(db, { datums: d, vards: W.vards, veids: 'sak', laiks: t, anorm: o.anorm, amats: ra, phone, kas: phone });
     const dnl = await dnlClose(db, W.vards, d, phone).catch(e => { console.error('dnl close', e); return null; });   // atgriezās pēc slimības → lapa slēgta līdz vakardienai
-    return { reply: o.adrese + '\n' + up1(AM[ra]) + ' darbā no ' + t + '\nBeigās sūti STOP' + (dnl ? '\nSlimības lapa slēgta līdz ' + dnl.lidz.slice(8) + '.' + dnl.lidz.slice(5, 7) + '.' : ''), anorm: o.anorm, dnlEnd: dnl ? Object.assign({ anorm: o.anorm }, dnl) : null };
+    return { reply: T('start_ok', { adrese: o.adrese, amats: up1(AM[ra]), laiks: t, slimiba_lidz: dnl ? dnl.lidz.slice(8) + '.' + dnl.lidz.slice(5, 7) + '.' : '' }), anorm: o.anorm, dnlEnd: dnl ? Object.assign({ anorm: o.anorm }, dnl) : null };
   }
   if (c.cmd === 'beidz') {
     if (!open.length) {
@@ -311,55 +367,55 @@ async function handleSms0(db, phone, text, F) {
         await addMark(db, { datums: y, vards: W.vards, veids: 'beidz', laiks: '24:00', anorm: s.anorm, amats: s.amats, phone, kas: phone });
         if (mins(t) > 0) { await addMark(db, { datums: d, vards: W.vards, veids: 'sak', laiks: '00:00', anorm: s.anorm, amats: s.amats, phone, kas: phone });
           await addMark(db, { datums: d, vards: W.vards, veids: 'beidz', laiks: t, anorm: s.anorm, amats: s.amats, phone, kas: phone }); }
-        return { reply: adr(s.anorm) + '\nDarbs beigts ' + t + ' (' + dur(1440 - mins(s.sak) + mins(t)) + ')\nPaldies!', anorm: s.anorm };
+        return { reply: T('stop_ok', { adrese: adr(s.anorm), laiks: t, ilgums: dur(1440 - mins(s.sak) + mins(t)) }), anorm: s.anorm };
       }
-      if (yo.length) return { reply: 'Šodien nav atzīmēts darba sākums.\nVakar ' + adr(yo[0].anorm) + ' palika bez STOP - sūti: VAKAR un beigu laiku, piem. VAKAR 17:00', anorm: yo[0].anorm };
-      return { reply: 'Šodien nav atzīmēts darba sākums.\nSākot darbu sūti:\nSTART kods', anorm: W.anorm };
+      if (yo.length) return { reply: T('stop_vakar', { adrese: adr(yo[0].anorm) }), anorm: yo[0].anorm };
+      return { reply: T('stop_nav'), anorm: W.anorm };
     }
     const s = open[open.length - 1], tt = c.laiks && mins(c.laiks) <= mins(t) && mins(c.laiks) >= mins(s.sak) ? c.laiks : t;   // «STOP 17:30» — aizmirsa laikā
     await addMark(db, { datums: d, vards: W.vards, veids: 'beidz', laiks: tt, anorm: s.anorm, amats: s.amats, phone, kas: phone, avots: tt !== t ? 'sms-laiks' : 'sms' });
     const m = Math.max(0, mins(tt) - mins(s.sak));
-    return { reply: adr(s.anorm) + '\nDarbs beigts ' + tt + ' (' + dur(m) + ')\nPaldies!', anorm: s.anorm };
+    return { reply: T('stop_ok', { adrese: adr(s.anorm), laiks: tt, ilgums: dur(m) }), anorm: s.anorm };
   }
   if (c.cmd === 'ja' || c.cmd === 'ne') {   // B4: atbilde uz aizvietošanas plāna SMS
     const ask = await kv(db, 'aizv:ask:' + phone);
-    if (!ask || !ask.datums || ask.datums < d) return { reply: 'Nav aktīva aizvietošanas plāna, uz ko atbildēt.', anorm: '' };
+    if (!ask || !ask.datums || ask.datums < d) return { reply: T('ja_nav'), anorm: '' };
     const ck = 'aizv:conf:' + ask.datums, C = (await kv(db, ck)) || {}, ok = c.cmd === 'ja';
     C[phone] = { vards: W.vards, brig: ask.brig || '', ok, laiks: nowStr() }; await kvSet(db, ck, C).run();
     const dd = ask.datums.slice(8) + '.' + ask.datums.slice(5, 7) + '.';
-    return ok ? { reply: 'Paldies! Apstiprināts: ' + dd, anorm: '' } : { reply: 'Sapratu - vadītājs informēts, ka nevari ' + dd, anorm: '', nevar: { vards: W.vards, datums: ask.datums, vaditaji: ask.vaditaji || [], brig: ask.brig || '' } };
+    return ok ? { reply: T('ja_ok', { datums: dd }), anorm: '' } : { reply: T('ne_ok', { datums: dd }), anorm: '', nevar: { vards: W.vards, datums: ask.datums, vaditaji: ask.vaditaji || [], brig: ask.brig || '' } };
   }
   if (c.cmd === 'stundas') {
     const m0 = d.slice(0, 8) + '01', p0 = addDays(m0, -1).slice(0, 8) + '01', p1 = addDays(m0, -1);
     const a = (await workerHours(db, m0, d))[phone] || { min: 0, dienas: 0 }, b = (await workerHours(db, p0, p1))[phone] || { min: 0, dienas: 0 };
-    const h = (x) => String(Math.round(x.min / 6) / 10).replace('.', ',') + ' h, ' + x.dienas + ' dienas';
-    return { reply: 'Šis mēnesis: ' + h(a) + (a.navBeigu ? ' (' + a.navBeigu + ' bez STOP)' : '') + '\nIepriekšējais: ' + h(b), anorm: W.anorm };
+    const h = (x) => String(Math.round(x.min / 6) / 10).replace('.', ',');
+    return { reply: T('stundas', { sis_h: h(a), sis_d: a.dienas, bez_stop: a.navBeigu || '', iepr_h: h(b), iepr_d: b.dienas }), anorm: W.anorm };
   }
   if (c.cmd === 'labot') {
-    const y = addDays(d, -1); if ((c.sak === '' && c.sak !== undefined) || !c.beidz) return { reply: 'Laiks nav saprotams. Piem.: VAKAR 8-17', anorm: W.anorm };
+    const y = addDays(d, -1); if ((c.sak === '' && c.sak !== undefined) || !c.beidz) return { reply: T('labot_err'), anorm: W.anorm };
     const yo = sessions(await marksOn(db, y)).filter(s => s.phone === phone && !s.beidz), an = yo.length ? yo[yo.length - 1].anorm : W.anorm;
     const am = yo.length ? yo[yo.length - 1].amats : ((await assignOf(db, phone, an)) || W.amats);
     const p = await addPending(db, { tips: 'labot', phone, vards: W.vards, datums: y, anorm: an, amats: am, sak: c.sak || (yo.length ? '' : ''), beidz: c.beidz, aizvert: !c.sak && yo.length ? yo[yo.length - 1].id : '' });
-    return { reply: adr(an) + ' (' + y.slice(8) + '.' + y.slice(5, 7) + '.) ' + (c.sak ? c.sak + '-' : 'līdz ') + c.beidz + '\nPieņemts, gaida vadītāja apstiprinājumu.', anorm: an, pending: p };
+    return { reply: T('labot_ok', { adrese: adr(an), datums: y.slice(8) + '.' + y.slice(5, 7) + '.', laiks: (c.sak ? c.sak + '-' : (ru ? 'до ' : 'līdz ')) + c.beidz }), anorm: an, pending: p };
   }
   if (c.cmd === 'slims' || c.cmd === 'atv') {
     const no = c.no ? dmD(c.no, d) : d, lidz = c.lidz ? dmD(c.lidz, d) : (c.cmd === 'slims' ? '' : '');
-    if ((c.no && !no) || (c.lidz && !lidz) || (c.cmd === 'atv' && (!no || !lidz || lidz < no))) return { reply: 'Neizprotams datums. Piem.: ATV 12.12-20.12', anorm: W.anorm };
+    if ((c.no && !no) || (c.lidz && !lidz) || (c.cmd === 'atv' && (!no || !lidz || lidz < no))) return { reply: T('datums_err'), anorm: W.anorm };
     const p = await addPending(db, { tips: c.cmd, phone, vards: W.vards, anorm: W.anorm, no, lidz });
-    return { reply: c.cmd === 'slims' ? 'Slimības ziņa nodota vadītājam. Veseļojies!' : 'Atvaļinājuma pieteikums nodots vadītājam.', anorm: W.anorm, pending: p };
+    return { reply: T(c.cmd === 'slims' ? 'slims_ok' : 'atv_ok'), anorm: W.anorm, pending: p };
   }
   if (c.cmd === 'boj') {   // I4: «BOJ <kods> <teksts>» → Mājas lietas pieteikums (hook izveido ar env)
     const o = c.kods ? O.find(x => String(x.kods).toUpperCase() === c.kods) : O.find(x => x.anorm === W.anorm) || (open[0] && O.find(x => x.anorm === open[0].anorm));
-    if (!o) return { reply: c.kods ? 'Kods ' + c.kods + ' nav atrasts.\nPiem.: BOJ 104 nedeg lampa 2. stāvā' : 'Norādi objekta kodu, piem.:\nBOJ 104 nedeg lampa 2. stāvā', anorm: '' };
-    return { reply: o.adrese + '\nPaldies! Ziņojums par bojājumu nodots vadītājam.', anorm: o.anorm, boj: { anorm: o.anorm, teksts: c.teksts, vards: W.vards } };
+    if (!o) return { reply: c.kods ? T('boj_kods_nav', { kods: c.kods }) : T('boj_bez'), anorm: '' };
+    return { reply: T('boj_ok', { adrese: o.adrese }), anorm: o.anorm, boj: { anorm: o.anorm, teksts: c.teksts, vards: W.vards } };
   }
   if (c.cmd === 'stat') {
-    if (open.length) return { reply: adr(open[0].anorm) + '\nTu esi darbā kopš ' + open[0].sak + '\nBeigās sūti STOP', anorm: open[0].anorm };
-    if (S.length) { const l = S[S.length - 1]; return { reply: 'Šodien: ' + adr(l.anorm) + '\n' + l.sak + '-' + l.beidz + '\nŠobrīd neesi darbā.', anorm: l.anorm }; }
-    return { reply: 'Šodien neesi atzīmējies.\nSākot darbu sūti:\nSTART kods', anorm: W.anorm };
+    if (open.length) return { reply: T('stat_darba', { adrese: adr(open[0].anorm), sak: open[0].sak }), anorm: open[0].anorm };
+    if (S.length) { const l = S[S.length - 1]; return { reply: T('stat_beidza', { adrese: adr(l.anorm), sak: l.sak, beidz: l.beidz }), anorm: l.anorm }; }
+    return { reply: T('stat_nav'), anorm: W.anorm };
   }
   const mg = F && F.vaditajs ? await mgrOf(db, W.anorm).catch(() => null) : null;
-  return { reply: 'Nesapratu.\nSTART kods - sākot darbu\nSTOP - beidzot\n? - statuss\nSTUNDAS - manas stundas' + (mg && mg.phone ? '\nVadītājs: ' + mg.phone : ''), anorm: W.anorm };
+  return { reply: T('nesapratu', { vaditajs_tel: mg && mg.phone ? mg.phone : '' }), anorm: W.anorm };
 }
 async function hmacHex(key, data) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -745,6 +801,8 @@ export async function api(request, env, X) {
       if (okT(b.rits)) c.rits = b.rits; if (okT(b.vakars)) c.vakars = b.vakars; if (okT(b.noshow)) c.noshow = b.noshow; if (typeof b.atgadinat === 'boolean') c.atgadinat = b.atgadinat; if (typeof b.brivdienas === 'boolean') c.brivdienas = b.brivdienas; if (b.numurs != null) c.numurs = normPhone(b.numurs) || '';
       await kvSet(db, 'dl:cfg', c).run(); return out({ ok: true, cfg: c }); }
     if (a === 'noshowPreview') { need(2); const C = await cfgOf(db), d = today(); return out({ ok: true, laiks: C.noshow, on: (await smsCfg(db)).neieradas, datums: d, list: await notStarted(db, d, C.noshow || '08:00'), log: await kv(db, 'noshow:log') }); }   // I2: kas šodien nav atnācis (bez sūtīšanas)
+    if (a === 'smsTxt') { need(3); return out(Object.assign({ ok: true }, await smsTxtGet(db))); }
+    if (a === 'smsTxtSave') { need(3); return out(Object.assign({ ok: true }, await smsTxtSave(db, b))); }
     if (a === 'registerHook') { need(3);
       if (!env.SMS_USER || !env.SMS_PASS || !env.DL_HOOK_KEY) throw new Error('Worker noslēpumi SMS_USER, SMS_PASS, DL_HOOK_KEY nav iestatīti');
       const u = new URL(request.url), i = u.pathname.indexOf('/dl'), base = u.origin + (i > 0 ? u.pathname.slice(0, i) : ''), res = [];   // piem. https://vaitkevix.cloud/sh/api
