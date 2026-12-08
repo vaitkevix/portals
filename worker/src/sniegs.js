@@ -177,6 +177,30 @@ export async function api(request, env, X, fetchWx) {
       const added = await callVisits(db, c); X.bg && X.bg(kaisSnow(env, d)); X.bg && X.bg(pushCrews(env, c, me.name + ' izsauca tīrīšanu — jūsu maršruts gatavs').catch(() => 0));
       return out({ ok: true, added });
     }
+    if (a === 'optimize') {   // «Optimizēt maršrutu»: īsākā secība pa ceļiem (OSRM braukšanas laiki), saglabā seq
+      need('vaditajs');
+      const br = String(b.brigade || '').slice(0, 80); if (!br) throw new Error('Izvēlieties maršrutu');
+      const R = (await db.prepare("SELECT s.anorm, s.seq, o.adrese, CASE WHEN i.lat != 0 THEN i.lat END lat, i.lng FROM sniegs_obj s JOIN objects o ON o.anorm = s.anorm LEFT JOIN obj_info i ON i.anorm = s.anorm WHERE s.aktivs = 1 AND s.brigade = ? ORDER BY s.seq, o.adrese").bind(br).all()).results || [];
+      const P = R.filter(r => r.lat != null), noC = R.filter(r => r.lat == null);
+      if (P.length < 2) return out({ ok: true, order: R.map(r => r.adrese), before: 0, after: 0 });
+      if (P.length > 25) throw new Error('Par daudz adrešu vienā maršrutā (maks. 25)');
+      const j = await (await fetch('https://router.project-osrm.org/table/v1/driving/' + P.map(r => r.lng + ',' + r.lat).join(';') + '?annotations=duration', { headers: { 'User-Agent': 'sh-portals' } })).json().catch(() => null);
+      const T = j && j.durations; if (!T) throw new Error('Ceļu serveris neatbild — mēģiniet vēlāk');
+      const n = P.length, cost = (p) => { let c = 0; for (let i = 0; i + 1 < p.length; i++) c += T[p[i]][p[i + 1]] || 0; return c; };
+      let best = [...Array(n).keys()], bc = cost(best); const before = bc;
+      if (n <= 8) { const perm = (a, k) => { if (k === n) { const c = cost(a); if (c < bc) { bc = c; best = a.slice(); } return; } for (let i = k; i < n; i++) { [a[k], a[i]] = [a[i], a[k]]; perm(a, k + 1); [a[k], a[i]] = [a[i], a[k]]; } }; perm(best.slice(), 0); }
+      else for (let s0 = 0; s0 < n; s0++) {   // tuvākais kaimiņš no katra sākuma + 2-opt
+        const left = new Set([...Array(n).keys()]); left.delete(s0); const p = [s0];
+        while (left.size) { const l = p[p.length - 1]; let m = -1; left.forEach(x => { if (m < 0 || T[l][x] < T[l][m]) m = x; }); p.push(m); left.delete(m); }
+        let imp = true; while (imp) { imp = false; for (let i = 0; i < n - 1; i++) for (let k = i + 1; k < n; k++) { const q = p.slice(0, i).concat(p.slice(i, k + 1).reverse(), p.slice(k + 1)); if (cost(q) + 1 < cost(p)) { p.splice(0, n, ...q); imp = true; } } }
+        const c = cost(p); if (c < bc) { bc = c; best = p.slice(); }
+      }
+      const L = best.map(i => P[i]).concat(noC), st = [];
+      L.forEach((r, i) => { st.push(db.prepare('UPDATE sniegs_obj SET seq = ? WHERE anorm = ?').bind(i + 1, r.anorm)); st.push(db.prepare("UPDATE sniegs_visit SET seq = ? WHERE anorm = ? AND brigade = ? AND statuss = 'plan' AND sakums = ''").bind(i + 1, r.anorm, br)); });
+      st.push(log(db, me.name + ' optimizēja maršrutu ' + br + ': pārbraucieni ' + Math.round(before / 60) + ' → ' + Math.round(bc / 60) + ' min'));
+      for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
+      return out({ ok: true, order: L.map(r => r.adrese), before: Math.round(before / 60), after: Math.round(bc / 60) });
+    }
     if (a === 'reorder') {   // maršruta secība traktoristam (vilkšana / ↑↓): order = [anorm…]
       need('vaditajs');
       const br = String(b.brigade || '').slice(0, 80), L = (Array.isArray(b.order) ? b.order : []).map(x => anorm(x)).filter(Boolean).slice(0, 500); if (!L.length) throw new Error('Tukšs saraksts');
