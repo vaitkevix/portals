@@ -5,6 +5,7 @@ import * as M from './mail.js';
 import { personByPin, people } from './portal.js';
 import { audit } from './audit.js';
 import { notify } from './webpush.js';
+import * as KS from './kadstats.js';
 
 const APP_URL = 'https://vaitkevix.cloud/sh/#budz';
 const STATUSES = ['Melnraksts', 'Iesniegts', 'Apstiprināts', 'Noraidīts', 'Arhivēts'];
@@ -244,17 +245,66 @@ async function setStatus(env, u, id, status, comment) {
   return true;
 }
 
-/** Mājas lietas ml_kad.dati → Budžeta kadStart formāts ({buve, adrese, telpas, dzivokli, ...}) */
-function mlToKad(adrese, d) {
-  const B = Array.isArray(d.buves) ? d.buves : [], n = (v) => +v || 0, sum = (k) => B.reduce((s, b) => s + n(b[k]), 0);
-  const telp = {}; (Array.isArray(d.telpas) ? d.telpas : []).forEach(t => { const k = String(t.nosaukums || 'Telpa').trim(); const x = telp[k] || (telp[k] = { nosaukums: k, m2: 0, skaits: 0 }); x.m2 += n(t.m2); x.skaits += n(t.skaits) || 1; });
+/** Mājas lietas ml_kad.dati → Budžeta kadStart formāts ({buve, adrese, telpas, dzivokli, ...}).
+ * Telpas: no «Kadastrs export» (ar zonu) vai, ja to nav, VZD kopsummas (iekštelpas virszemē/pagrabā, ārtelpas) + stāvvietu telpu grupas.
+ * kat — telpas kategorija budžetā (tā pati kā lietotnes katRegex); bez kat → lietotne jautā AI. Skaitļi (uzkopjamā, lifti) — kopīgā kadstats.js. */
+function katOf(n, zona) {
+  n = String(n || '').toLowerCase(); const z = String(zona || '');
+  if (/ārtelp|balkon|lodž|teras/.test(n)) return 'arpus';
+  if (/lifta (mašīn)?telpa|mašīntelp|siltummezgl|elektro|ūdens|sūkņ|ventil|katl|skaitītāj|apsaimn|tehnisk|sadal/.test(n)) return 'tehniskas';
+  if (/^lift/.test(n)) return 'lifts';
+  if (KS.isPark(n)) return 'garaza';
+  if (/kāpņ|kāpn|gaiten|koridor|vestib|tambūr|vējtver|priekštelp|hall|ieej/.test(n)) return 'kapnu';
+  if (/ratiņ|velo/.test(n)) return 'ratinu';
+  if (/atpūt|sanmezgl|wc|tualet|duš/.test(n)) return 'atputas';
+  if (/atkritum/.test(n)) return 'atkritumi';
+  if (/saimniec|pagrab|noliktav|bēniņ|žāvēt|veļas/.test(n) || /pagrab|bēniņ/i.test(z)) return 'saimniecibas';
+  return '';
+}
+function mlToKad(adrese, d, ip) {
+  d = d && typeof d === 'object' ? d : {};
+  const B = Array.isArray(d.buves) ? d.buves : [], n = (v) => +v || 0, sum = (k) => B.reduce((s, b) => s + n(b[k]), 0), r1 = (v) => Math.round(n(v) * 10) / 10;
+  const st = KS.stats(d, ip), telp = {};
+  const add = (nos, m2, skaits, kat, ar) => { if (!(n(m2) > 0)) return; const x = telp[nos] || (telp[nos] = { nosaukums: nos, m2: 0, skaits: 0 }); x.m2 += n(m2); x.skaits += n(skaits) || 1; if (kat) x.kat = kat; if (ar) x.ar = true; };
+  (Array.isArray(d.telpas) ? d.telpas : []).forEach(t => { const nos = String(t.nosaukums || 'Telpa').trim(), z = String(t.zona || 'Virszeme');
+    add(z === 'Virszeme' ? nos : nos + ' (' + z.toLowerCase() + ')', t.m2, t.skaits, katOf(nos, z === 'Virszeme' ? '' : z)); });
+  if (st.src === 'vzd') {   // nav telpu sadalījuma — VZD kopsummas
+    const pz = st.iekPaz > 0 && st.iekPaz < st.iek ? st.iekPaz : 0;
+    if (pz) { add('Koplietošanas iekštelpas virszemē (VZD kopsumma)', st.iek - pz, 1, 'kapnu'); add('Koplietošanas iekštelpas pagrabā (VZD kopsumma)', pz, 1, 'saimniecibas'); }
+    else add('Koplietošanas iekštelpas (VZD kopsumma)', st.iek, 1, 'kapnu');
+    add('Koplietošanas ārtelpas (VZD)', st.ar, 1, 'arpus', true);
+  }
+  const gp = (Array.isArray(d.grupas) ? d.grupas : []).filter(KS.gPark);
+  if (gp.length) add('Autostāvvietas (telpu grupas: ' + gp.length + ')', gp.reduce((a, g) => a + n(g.m2), 0), gp.length, 'garaza');
   const gadi = B.map(b => n(b.ekspluatacijas_gads)).filter(g => g > 1700);
   const z = d.zeme || {}, c = d.citi || {};
-  return { v: 1, avots: 'Mājas lieta', buve: B.map(b => b.apzimejums).filter(Boolean).join(', ') || String(d.kadastra_nr || adrese),
+  const o = { v: 2, avots: 'Mājas lieta', src: st.src, buve: B.map(b => b.apzimejums).filter(Boolean).join(', ') || String(d.kadastra_nr || adrese),
     adrese: String(d.adrese || adrese).split(';')[0].trim() || adrese, dzivokli: sum('dzivokli'), dzivoklu_m2: n(c['Dzīvokļu platība, m²']), kopeja: sum('kopplatiba_m2'),
     stavi: Math.max(0, ...B.map(b => n(b.virszemes_stavi))), pazemes: Math.max(0, ...B.map(b => n(b.pazemes_stavi))), gads: gadi.length ? Math.min(...gadi) : null,
     apbuve: sum('apbuves_laukums_m2'), zeme_m2: n(z.platiba_m2), zeme_apz: String(z.apzimejums || ''),
-    telpas: Object.values(telp).map(t => Object.assign(t, { m2: Math.round(t.m2 * 10) / 10 })).sort((a, b) => b.m2 - a.m2) };
+    uzk: r1(st.uzk), kapnu: st.kap || 0, lifti_ir: !!c['Lifti'],
+    telpas: Object.values(telp).map(t => Object.assign(t, { m2: r1(t.m2) })).sort((a, b) => b.m2 - a.m2) };
+  if (st.lifti) o.lifti_est = st.lifti;
+  return o;
+}
+/** Objekti ar kadastra datiem (apvienotie — ja kādai mājai ir dati) */
+async function objKad(db) {
+  const ml = await import('./majaslieta.js');
+  const allO = await all(db, 'SELECT anorm, adrese FROM objects ORDER BY adrese'), has = new Set((await all(db, "SELECT anorm FROM ml_kad WHERE dati != '' AND dati != '{}'")).map(r => r.anorm));
+  const P = ml.partsOf(allO, await ml.manualParts(db));
+  return allO.filter(o => has.has(o.anorm) || (P[o.anorm] || []).some(x => has.has(x.anorm))).map(o => o.adrese);
+}
+/** Objekts pēc adreses → kadStart dati: viena māja (objekts) vai apvienotā objekta mājas (saraksts) */
+async function mlKadOf(db, adrese) {
+  const ml = await import('./majaslieta.js');
+  const allO = await all(db, 'SELECT anorm, adrese FROM objects'), o = allO.find(x => x.adrese === adrese) || allO.find(x => String(x.adrese).toLowerCase() === adrese.toLowerCase());
+  if (!o) return null;
+  const one = async (k, adr) => { const r = await db.prepare('SELECT dati FROM ml_kad WHERE anorm = ?').bind(k).first(); if (!r) return null; let d = {}; try { d = JSON.parse(r.dati || '{}'); } catch (e) {}
+    if (!d || !Object.keys(d).length) return null; const i = await db.prepare('SELECT ip FROM obj_info WHERE anorm = ?').bind(k).first().catch(() => null); let ip = {}; try { ip = JSON.parse((i && i.ip) || '{}') || {}; } catch (e) {}
+    return mlToKad(adr, d, ip); };
+  const P = ml.partsOf(allO, await ml.manualParts(db))[o.anorm];
+  if (P) { const L = []; for (const x of P) if (x.anorm) { const k = await one(x.anorm, x.adrese); if (k) L.push(k); } if (L.length) return L.length === 1 ? L[0] : L; }
+  return one(o.anorm, o.adrese);
 }
 
 /* ---------- Tāme pret faktu: apstiprinātās tāmes €/mēn pret klientam izrakstītajiem rēķiniem (invoice) ---------- */
@@ -346,11 +396,11 @@ export async function handle(env, req) {
   try {
     switch (a) {
       case 'login': await log(db, u.name, 'Pieteicās'); return { ok: true, user, settings: { vadibasEpasti: listOf((await settings(db))['Vadības e-pasti']) }, objekti: (await all(db, 'SELECT adrese FROM objects ORDER BY adrese')).map(o => o.adrese),
-        objektiKad: (await all(db, "SELECT o.adrese FROM objects o JOIN ml_kad k ON k.anorm = o.anorm WHERE k.dati != '' AND k.dati != '{}' ORDER BY o.adrese").catch(() => [])).map(o => o.adrese) };   // adrešu ieteikumi no Mājas lietas
-      case 'mlKad': {   // Mājas lietas objekta kadastra dati → tas pats formāts kā «SH Kadastrs» pogai
-        const r = await db.prepare("SELECT o.adrese, k.dati FROM objects o JOIN ml_kad k ON k.anorm = o.anorm WHERE o.adrese = ?").bind(String(req.adrese || '').trim()).first();
-        if (!r) throw new Error('Mājas lietā šim objektam nav kadastra datu.');
-        return { ok: true, kad: mlToKad(r.adrese, JSON.parse(r.dati || '{}')) };
+        objektiKad: await objKad(db).catch(() => []) };   // adrešu ieteikumi no Mājas lietas
+      case 'mlKad': {   // Mājas lietas objekta kadastra dati → tas pats formāts kā «SH Kadastrs» pogai (apvienotajam — visas mājas)
+        const kad = await mlKadOf(db, String(req.adrese || '').trim());
+        if (!kad) throw new Error('Mājas lietā šim objektam nav kadastra datu.');
+        return { ok: true, kad };
       }
       case 'list': { const L = (await all(db, "SELECT id, nosaukums, adrese, pasutitajs, izpilditajs, sagatavots, derigs, autors, statuss, bez_pvn, ar_pvn, versija, izveidots, atjaunots, komentars, izskatija, plat, serija FROM budz_budget WHERE statuss != 'Dzēsts'")).map(meta).filter(m => canSee(u, m));
         L.sort((x, y) => String(y.atjaunots).localeCompare(String(x.atjaunots))); return { ok: true, items: L }; }

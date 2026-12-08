@@ -2,6 +2,7 @@
  * Maršruts POST /stav  { pin, action, … }.  Lomas portālā: perms.stav = admin | vaditajs | izpilditajs; portāla admins = admin, citi = skatitajs.
  * Objekti un grupas — no portāla (objects, groups); savas tabulas stav_obj, stav_visit, stav_log. Laikapstākļi — kopīgi (kv wx, sk. wx.js). */
 import * as objinfo from './objinfo.js';
+import { kadMap } from './kadstats.js';
 import { claimsOf, claimApi } from './pretenzijas.js';
 import { audit } from './audit.js';
 import { notifyStav } from './parvmail.js';
@@ -24,6 +25,15 @@ const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const hm = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? String(v) : '';
 function cleanReq(d) { d = d || {}; return { limeni: int(d.limeni, 0, 10) }; }
+/* Pazemes stāvvietas vietas un m² no Mājas lietas kadastra (kopīgā kadstats.js parkUnder — tā pati, kas Mājas lietā): tukšu vietu skaitu aizpilda, citādi lietotne rāda «Kadastrā: …» → { anorm: { m2, n } } */
+async function kadFill(db, objects) {
+  const M = await kadMap(db, objects.map(o => o.anorm)), out = {}, st = [];
+  objects.forEach(o => { const K = M[o.anorm]; if (!K || !(K.parkM2 || K.parkN)) return; out[o.anorm] = { m2: K.parkM2 || 0, n: K.parkN || 0 };
+    let d = {}; try { d = JSON.parse(o.dati || '{}') || {}; } catch (e) { return; }
+    if (!+d.vietas && K.parkN) { d.vietas = K.parkN; o.dati = JSON.stringify(d); st.push(db.prepare('UPDATE stav_obj SET dati = ? WHERE anorm = ?').bind(o.dati, o.anorm)); } });
+  for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
+  return out;
+}
 function cleanObj(d) { d = d || {}; return { reizes: int(d.reizes, 0, 52), limeni: int(d.limeni, 1, 10) || 1, vieta: str(d.vieta, 120), vietas: int(d.vietas, 0, 5000), iebrauc: str(d.iebrauc, 120) }; }   // vietas — stāvvietu skaits, iebrauc — kur iebraukt
 /* Neizbraukušo auto numuri (jaunā forma): [{ nr, vieta }] — vieta, ja zināma */
 const cleanNums = (L) => (Array.isArray(L) ? L : []).map(x => ({ nr: String((x && x.nr) || '').toUpperCase().replace(/[^0-9A-ZĀČĒĢĪĶĻŅŠŪŽ -]/g, '').trim().slice(0, 12), vieta: str(x && x.vieta, 40) })).filter(x => x.nr).slice(0, 40);
@@ -205,7 +215,8 @@ export async function api(request, env, X, fetchWx) {
       const logs = ROLE_W[role] < 2 ? [] : ((await db.prepare('SELECT laiks, teksts FROM stav_log ORDER BY id DESC LIMIT 30').all()).results || []);
       const crews = ((await db.prepare('SELECT name, kinds FROM companies WHERE active = 1').all()).results || []).filter(c => String(c.kinds).split(',').indexOf(KIND) !== -1).map(c => c.name);
       const chk = await chkList(db, KEY), threadN = await threadCounts(db, KEY, visits.map(v => v.id));
-      return out({ ok: true, checklist: chk, threadN, claims: await claimsOf(db, KEY, me), me: { name: me.name, role, company: !!me.company }, today: t, cfg: await cfgOf(db), wx: (await kv(db, 'wx')) || {}, objects, visits, calls: [], last, logs, crews,
+      const kad = await kadFill(db, objects).catch(e => { console.error('stav kad', e); return {}; });   // vietas un m² no Mājas lietas kadastra (tukšās vietas aizpilda)
+      return out({ ok: true, checklist: chk, threadN, claims: await claimsOf(db, KEY, me), me: { name: me.name, role, company: !!me.company }, today: t, cfg: await cfgOf(db), wx: (await kv(db, 'wx')) || {}, objects, visits, calls: [], last, logs, crews, kad,
         groups: (await groupsOf(db).catch(() => [])).map(g => ({ name: g.name, adreses: g.adreses })) });
     }
     if (a === 'month') {
@@ -220,6 +231,17 @@ export async function api(request, env, X, fetchWx) {
       if (GUEST) hist.forEach(noPlates);
       const ck = await chkOf(db, KEY, hist.map(h => h.id)); hist.forEach(h => { if (ck[h.id]) h.checks = ck[h.id]; });
       return out({ ok: true, hist });
+    }
+    if (a === 'kadTake') {   // admins: «Ņemt no kadastra» — platība (m²) un/vai vietu skaits no Mājas lietas kadastra (pazemes stāvvietas telpu grupas)
+      need('admin');
+      const k = anorm(b.anorm || b.adrese), K = (await kadMap(db, [k]))[k]; if (!K || !(K.parkM2 || K.parkN)) throw new Error('Mājas lietas kadastrā šim objektam nav stāvvietu datu');
+      const row = await db.prepare('SELECT o.adrese, s.qty, s.dati FROM objects o JOIN stav_obj s ON s.anorm = o.anorm WHERE o.anorm = ?').bind(k).first(); if (!row) throw new Error('Objekts nav atrasts');
+      let d = {}; try { d = JSON.parse(row.dati || '{}') || {}; } catch (e) {}
+      const ch = [], f = Array.isArray(b.f) ? b.f : ['m2', 'vietas']; let q = +row.qty || 0;
+      if (f.indexOf('m2') !== -1 && K.parkM2 && Math.round(q) !== Math.round(K.parkM2)) { ch.push(['Platība, m²', q || '', K.parkM2]); q = K.parkM2; }
+      if (f.indexOf('vietas') !== -1 && K.parkN && +d.vietas !== K.parkN) { ch.push(['Vietas', d.vietas || '', K.parkN]); d.vietas = K.parkN; }
+      if (ch.length) { await db.prepare('UPDATE stav_obj SET qty = ?, dati = ? WHERE anorm = ?').bind(q, JSON.stringify(d), k).run(); await audit(db, me.name, NAME, row.adrese, ch.map(x => [x[0] + ' (no kadastra)', String(x[1]), String(x[2])])); }
+      return out({ ok: true, qty: q, dati: d, changed: ch.length });
     }
     if (a === 'reopen') {   // «nevar» → atpakaļ maršrutā
       need('vaditajs');

@@ -13,6 +13,7 @@ import { majaAdmin } from './maja.js';
 import * as mlreq from './mlreq.js';
 import { notify, managers } from './webpush.js';
 import * as vzd from './vzd.js';
+import * as KS from './kadstats.js';
 
 export const KEY = 'ml', NAME = 'Mājas lieta';
 const ROLE_W = { admin: 3, vaditajs: 2, skatitajs: 0 };
@@ -225,16 +226,9 @@ export async function apvScript(env, ctx) {
 }
 
 /* Pazemes autostāvvietas platība no kadastra datiem (koplietošanas telpas pagrabā vai telpu grupas ar stāvvietu). 0 = nav */
-export const isPark = (x) => /auto\s*st[āa]v|st[āa]vviet|garā[žz]|garaz|auto\s*novietn|transportlīdzekļ|brauktuv|\b124[12]\b/i.test(String(x || ''));
-/* Viena loģika (tā pati kā majaslieta/index.html gPark/parkUnder): telpu grupa ir autostāvvieta pēc nosaukuma/veida, telpām grupā vai rokas atzīmes park */
-export const gPark = (g) => g.park === true || (g.park !== false && (isPark(g.nosaukums + ' ' + g.lv) || (Array.isArray(g.telpas_n) && g.telpas_n.some(isPark))));
-const overGround = (x) => /virszem|ārtelp/i.test(String(x || ''));
-function parkingM2(d) {   // tikai pazemes (Stāvvietu lietotnei): koplietošanas telpas pagrabā + telpu grupas, kas nav virszemes/ārtelpas
-  let m = 0;
-  (Array.isArray(d.telpas) ? d.telpas : []).forEach(t => { if (isPark(t.nosaukums) && !overGround(t.nosaukums) && (t.zona === 'Pagrabs' || /pazem/i.test(t.nosaukums))) m += +t.m2 || 0; });
-  (Array.isArray(d.grupas) ? d.grupas : []).forEach(g => { if (gPark(g) && !overGround(g.nosaukums)) m += +g.m2 || 0; });
-  return m;
-}
+/* Stāvvietu loģika — kopīgā kadstats.js (tā pati Mājas lietas UI, Stāvvietām, Budžetam) */
+export { isPark, gPark } from './kadstats.js';
+const parkingM2 = (d) => KS.parkUnder(d).m2;   // tikai pazemes (Stāvvietu lietotnei)
 /* Kadastrā ir pazemes stāvvieta → objekts Pazemes stāvvietās + platība (ja tur vēl nav). Ja admins pakalpojumu izslēdzis (pazemes = 0) — neaiztiek.
  * → { m2, state: 'added' | 'in' | 'off' | 'none' } */
 async function applyParking(db, k, adrese, dati) {
