@@ -47,8 +47,9 @@ async function pushCrews(env, call, txt) {
   if (names.length && await smsOn(env.DB, 'sniegs')) { const ph = ((await env.DB.prepare(`SELECT phone FROM companies WHERE active = 1 AND phone != '' AND name IN (${names.map(() => '?').join(',')})`).bind(...names).all()).results || []).map(r => r.phone);
     if (ph.length) await sendSms(env, ph, 'SH sniega tīrīšana ' + lvD(call.datums) + ': ' + txt + ' Maršruts: vaitkevix.cloud/sh/#sniegs').catch(e => console.error('sniegs sms', e)); }
 }
-async function callVisits(db, call) {
-  const objs = (await db.prepare('SELECT s.anorm, o.adrese, s.brigade, s.seq FROM sniegs_obj s JOIN objects o ON o.anorm = s.anorm WHERE s.aktivs = 1 ORDER BY s.brigade, s.seq, o.adrese').all()).results || [];
+async function callVisits(db, call, only) {   // only — maršrutu nosaukumi (ja izvēlēti), citādi visi
+  let objs = (await db.prepare('SELECT s.anorm, o.adrese, s.brigade, s.seq FROM sniegs_obj s JOIN objects o ON o.anorm = s.anorm WHERE s.aktivs = 1 ORDER BY s.brigade, s.seq, o.adrese').all()).results || [];
+  if (only && only.length) { const set = new Set(only); objs = objs.filter(o => set.has(o.brigade || '')); }
   const have = new Set(((await db.prepare('SELECT anorm FROM sniegs_visit WHERE izs = ?').bind(call.id).all()).results || []).map(r => r.anorm));
   const dati = call.veids === 'kaisisana' ? JSON.stringify({ veidi: ['Kaisīšana'] }) : '{}';
   const st = objs.filter(o => !have.has(o.anorm)).map(o => db.prepare('INSERT INTO sniegs_visit (id, izs, anorm, adrese, datums, brigade, seq, dati, izveidots) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
@@ -175,11 +176,12 @@ export async function api(request, env, X, fetchWx) {
     }
     if (a === 'callNow') {
       need('vaditajs');
-      const d = /^\d{4}-\d{2}-\d{2}$/.test(b.datums || '') ? b.datums : today(), veids = b.veids === 'kaisisana' ? 'kaisisana' : 'sniegs';
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(b.datums || '') && b.datums >= today() && b.datums <= addDays(today(), 14) ? b.datums : today(), veids = b.veids === 'kaisisana' ? 'kaisisana' : 'sniegs';
+      const only = Array.isArray(b.brigades) ? b.brigades.map(x => String(x || '').slice(0, 80)).slice(0, 200) : null;   // izvēlētie maršruti
       let c = await db.prepare("SELECT * FROM sniegs_call WHERE datums = ? AND statuss IN ('gaida', 'aktivs')").bind(d).first();
       if (!c) { c = { id: uid(), datums: d, veids }; await db.batch([db.prepare("INSERT INTO sniegs_call (id, datums, statuss, cm, avots, izveidots, apstiprinaja, veids) VALUES (?, ?, 'aktivs', ?, 'vaditajs', ?, ?, ?)").bind(c.id, d, +((((await kv(db, 'wx')) || {})[d] || {}).s || 0), nowStr(), me.name, veids), log(db, me.name + ' izsauca tīrīšanu ' + lvD(d))]); }
       else await db.batch([db.prepare("UPDATE sniegs_call SET statuss = 'aktivs', apstiprinaja = ? WHERE id = ?").bind(me.name, c.id)]);
-      const added = await callVisits(db, c); X.bg && X.bg(kaisSnow(env, d)); X.bg && X.bg(pushCrews(env, c, me.name + ' izsauca tīrīšanu — jūsu maršruts gatavs').catch(() => 0));
+      const added = await callVisits(db, c, only); if (only) await db.batch([log(db, me.name + ' izsauca ' + lvD(d) + ': ' + (only.length ? only.join(', ') : '—'))]); X.bg && X.bg(kaisSnow(env, d)); X.bg && X.bg(pushCrews(env, c, me.name + ' izsauca tīrīšanu — jūsu maršruts gatavs').catch(() => 0));
       return out({ ok: true, added });
     }
     if (a === 'optimize') {   // «Optimizēt maršrutu»: īsākā secība pa ceļiem (OSRM braukšanas laiki), saglabā seq
