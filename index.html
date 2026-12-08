@@ -717,7 +717,7 @@ button.wide{cursor:pointer}button.wide:hover{border-color:var(--line-2)}
 </style>
 <style id="sh-polish">@media (max-width:600px){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}</style>
-<link rel="stylesheet" href="ui/sh-ui.css?v=1">
+<link rel="stylesheet" href="ui/sh-ui.css?v=2">
 <style id="adm2">/* Administrēšana — Figma 21.x (2026-12-08): baltas kartītes, u-rindas, viena galvenā poga, cilnes ar zaļu svītru */
 .sheet-bg.adm-bg .sheet.adm2{background:var(--u-bg);color:var(--u-ink);font-family:var(--u-font);padding:8px 20px 0}
 .sheet.adm2 .adm-wrap{display:block;max-width:720px;margin:0 auto;min-height:100%}
@@ -738,7 +738,7 @@ button.wide{cursor:pointer}button.wide:hover{border-color:var(--line-2)}
 .sheet.adm2 .u-foot{margin-top:auto;position:sticky;bottom:0;z-index:2}
 .sheet.adm2 #aBody{display:flex;flex-direction:column;gap:14px}
 .sheet.adm2 .u-tabs{margin:0 0 2px}
-.sheet.adm2 .u-seg button{min-height:44px}
+.sheet.adm2 .u-seg button{min-height:44px;flex:1 1 0!important}.sheet.adm2 #aTabs.u-seg button{background:none!important}.sheet.adm2 #aTabs.u-seg button[aria-pressed=true]{background:var(--u-surf)!important}
 .sheet.adm2 .aempty2{text-align:center}.sheet.adm2 .aempty2 b{display:block;font:800 17px/1.3 var(--u-font)}.sheet.adm2 .aempty2 p{margin:6px 0 0;color:var(--u-ink-3);font:500 14px/1.4 var(--u-font)}
 .sheet.adm2 .u-card.pad .u-cap:first-child{padding-top:0}
 .sheet.adm2 .afld{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.sheet.adm2 .afld>span{font:800 15px/1.3 var(--u-font);color:var(--u-ink-2)}
@@ -750,6 +750,8 @@ button.wide{cursor:pointer}button.wide:hover{border-color:var(--line-2)}
 .sheet.adm2 .colors{display:flex;flex-wrap:wrap;gap:10px}
 .sheet.adm2 .colors button{width:36px;height:36px;border-radius:50%;border:3px solid var(--u-surf);box-shadow:0 0 0 1px var(--u-line);cursor:pointer}
 .sheet.adm2 .colors button.on{box-shadow:0 0 0 2px var(--u-ink)}
+.sheet.adm2 .smm button{font-size:16px}.sheet.adm2 .smm button[data-sm]{flex:0 0 56px;font-size:22px}.sheet.adm2 .smm button[aria-pressed]{cursor:default}
+.sheet.adm2 .smx{padding:0 0 14px}
 .sheet.adm2 .u-btn.sm{min-height:48px;font-size:16px;width:auto;padding:0 18px}
 /* Panelis (21.5) */
 .sheet.adm2 .u-kpi{cursor:default;text-align:left;font:inherit;color:inherit;width:100%}
@@ -1857,19 +1859,23 @@ function drawSms() {
     catch (err) { c.checked = !v; toast(netMsg(err), 'err'); } finally { c.disabled = false; } };
 }
 /* ---------- Skatīšanās režīms: ko pārvaldnieki redz bez ielogošanās (Worker guest.js, kv guest:cfg) ---------- */
-function drawGuest() {
-  if (!A.GC) { adminShell('<div class="skel"></div>', null); api('guestCfg').then(r => { A.GC = r; if (A.tab === 'guest') drawGuest(); }).catch(e => toast(netMsg(e), 'err')); return; }
-  const R = A.GC, C = R.cfg, sw = (g, k, n, d, on, dis) => `<label class="smsr"><span><b>${esc(n)}</b><small>${esc(d)}</small></span><input type="checkbox" role="switch" data-g="${g}" data-k="${esc(k)}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''} aria-label="${esc(n)}"><i aria-hidden="true"></i></label>`;
-  adminShell(`<div class="dash-h"><span>Poga «Esmu pārvaldnieks — tikai apskatīt» ielaiž bez paroles: to, kas ieslēgts, redz ikviens ar saiti. Pieteikt vai mainīt viesis nevar nekad. PIN, paroles un piekļuves kodi netiek rādīti nekad.</span></div>
-    <div class="dsec" style="margin-top:0"><div class="smsl" data-sec="on">${sw('on', 'on', 'Skatīšanās režīms', C.on ? 'Ieslēgts — poga ir ieejas lapā' : 'Izslēgts — ieiet var tikai ar PIN vai SIA paroli', C.on)}</div></div>
-    <div class="dsec"${C.on ? '' : ' style="opacity:.5"'}><h4>Lietotnes</h4><p class="copy" style="text-align:left;margin:0 0 6px">Izslēgtu lietotni viesis portālā neredz, un serveris tās datus viesim neatdod.</p>
-      <div class="smsl">${R.apps.map(([k, n]) => sw('apps', k, n, C.apps[k] ? 'Redz' : 'Neredz', C.apps[k], !C.on)).join('')}${R.locked.map(([k, n]) => sw('x', k, n, 'Tikai ar PIN (personas dati)', false, true)).join('')}</div></div>
-    <div class="dsec"${C.on ? '' : ' style="opacity:.5"'}><h4>Dati</h4><p class="copy" style="text-align:left;margin:0 0 6px">Izslēgtos datus serveris izņem no visām lietotnēm, pirms tos nosūta viesim.</p>
-      <div class="smsl">${R.data.map(x => sw('data', x.k, x.n, x.d + (x.def ? '' : ' · ieteicams izslēgt'), C.data[x.k], !C.on)).join('')}</div></div>`, null);
-  document.querySelectorAll('.smsl').forEach(el => el.onchange = async (e) => { const c = e.target.closest('[data-k]'); if (!c) return; const g = c.dataset.g, k = c.dataset.k, v = c.checked; c.disabled = true;
-    const cfg = g === 'on' ? { on: v } : { [g]: { [k]: v } };
-    try { const r = await api('guestCfgSave', { cfg }); A.GC.cfg = r.cfg; toast((v ? 'Ieslēgts' : 'Izslēgts') + ' · ' + (c.getAttribute('aria-label') || '')); drawGuest(); }
-    catch (err) { c.checked = !v; c.disabled = false; toast(netMsg(err), 'err'); } });
+function drawGuest() {   /* Figma 21.6: slēdži lietotnēm → «Saglabāt» (viena saglabāšana visām izmaiņām) */
+  if (!A.GC) { adminShell('<div class="skel"></div>', null); api('guestCfg').then(r => { A.GC = r; A.GP = null; if (A.tab === 'guest') drawGuest(); }).catch(e => toast(netMsg(e), 'err')); return; }
+  const R = A.GC, P = A.GP || (A.GP = { on: R.cfg.on, apps: Object.assign({}, R.cfg.apps), data: Object.assign({}, R.cfg.data) }), on = P.on;
+  const dirty = P.on !== R.cfg.on || Object.keys(P.apps).some(k => P.apps[k] !== R.cfg.apps[k]) || Object.keys(P.data).some(k => P.data[k] !== R.cfg.data[k]);
+  const sw = (g, k, n, d, v, dis) => `<label class="u-switch"><span class="u-t"><b>${esc(n)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span><input type="checkbox" role="switch" data-g="${g}" data-k="${esc(k)}" ${v ? 'checked' : ''} ${dis ? 'disabled' : ''} aria-label="${esc(n)}"></label>`;
+  const an = (k, n) => APPS[k] ? AN(k) : n;
+  const s = adminShell(`<div class="u-card">${sw('on', 'on', L3('Skatīšanās režīms', 'Режим просмотра', 'View-only mode'), on ? L3('Ieslēgts — poga ir ieejas lapā', 'Включён — кнопка на странице входа', 'On — the button is on the sign-in page') : L3('Izslēgts — ieiet var tikai ar PIN vai SIA paroli', 'Выключен — вход только по PIN или паролю ООО', 'Off — sign in only with a PIN or company password'), on)}</div>
+    <div class="u-card"${on ? '' : ' style="opacity:.5"'}>${R.apps.map(([k, n]) => sw('apps', k, an(k, n), '', P.apps[k], !on)).join('')}${R.locked.map(([k, n]) => sw('x', k, an(k, n), L3('Tikai ar PIN (personas dati)', 'Только с PIN (личные данные)', 'PIN only (personal data)'), false, true)).join('')}</div>
+    <div class="u-note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>${L3('Vārdi, tālruņi, kodi un cenas netiek rādīti nekad', 'Имена, телефоны, коды и цены не показываются никогда', 'Names, phones, codes and prices are never shown')}</div>
+    ${R.data.length ? `<p class="u-cap">${L3('Dati', 'Данные', 'Data')}</p><div class="u-card"${on ? '' : ' style="opacity:.5"'}>${R.data.map(x => sw('data', x.k, x.n, x.d + (x.def || LG() !== 'lv' ? '' : ' · ieteicams izslēgt'), P.data[x.k], !on)).join('')}</div>` : ''}
+    <div class="u-foot"><button class="u-btn green" id="gSave" type="button" ${dirty ? '' : 'disabled'}>${U_OK}${T_('b.save', 'Saglabāt')}</button></div>`, null, L3('Bez konta, tikai skatīšanās, visi objekti + meklētājs', 'Без аккаунта, только просмотр, все объекты + поиск', 'No account, view only, all properties + search'));
+  if (dirty) s.dataset.dirty = '1';
+  $('aBody').onchange = (e) => { const c = e.target.closest('[data-k]'); if (!c) return; const g = c.dataset.g, k = c.dataset.k;
+    if (g === 'on') P.on = c.checked; else if (P[g]) P[g][k] = c.checked; const st = s.scrollTop; drawGuest(); s.scrollTop = st; };
+  $('gSave').onclick = async (e) => { const b = e.currentTarget; b.disabled = true;
+    try { const r = await api('guestCfgSave', { cfg: { on: P.on, apps: P.apps, data: P.data } }); A.GC.cfg = r.cfg; A.GP = null; toast(L3('Saglabāts', 'Сохранено', 'Saved'), 'ok'); delete s.dataset.dirty; drawGuest(); }
+    catch (err) { toast(netMsg(err), 'err'); b.disabled = false; } };
 }
 /* ---------- I5 E-pasta pieteikumi (pieteikumi@vaitkevix.cloud → melnraksti; darbu izveido tikai «Apstiprināt») ---------- */
 const MB = { st: 'jauns' };
@@ -2101,7 +2107,7 @@ function drawPanel() {   /* Figma 21.5: 4 skaitļi, saraksts ar vienu birku → 
     ${BH && BH.n ? `<div class="u-note bad">${L3('Rezerves kopijas kļūda: ', 'Ошибка резервной копии: ', 'Backup error: ')}${esc(BH.msg || '')}</div>` : ''}
     <div class="u-card">${rows}</div>
     <p class="u-sub">${B && B.at ? esc(L3('Pēdējā kopija ', 'Последняя копия ', 'Last backup ') + dd(B.at.slice(0, 10)) + ' ' + bkT + ' · ' + B.tables + L3(' tabulas, ', ' таблиц, ', ' tables, ') + B.rows + L3(' rindas · glabājas ', ' строк · хранится ', ' rows · kept ') + B.kopijas) : L3('Kopijas vēl nav', 'Копии ещё нет', 'No backup yet')}</p>
-    <div class="u-foot"><button class="u-btn line" id="dBk" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6M4.5 11.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6"/></svg>${L3('Izveidot rezerves kopiju tagad', 'Создать резервную копию сейчас', 'Create backup now')}</button></div>`, null, day.charAt(0).toUpperCase() + day.slice(1));
+    <div class="u-foot"><button class="u-btn line" id="dBk" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6M4.5 11.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6"/></svg>${L3('Izveidot rezerves kopiju tagad', 'Создать резервную копию сейчас', 'Create backup now')}</button></div>`, null, day.charAt(0).toUpperCase() + day.slice(1));
   $('aBody').onclick = (e) => { const b = e.target.closest('[data-pd]'); if (!b) return; const k = b.dataset.pd;
     if (k === 'qc') return openQc(); if (k === 'dl') { closeSheet(); return openApp('dl'); }
     A.pd = k; drawPanel(); s.scrollTop = 0; };
@@ -2131,12 +2137,12 @@ const objByParv = (n) => A.svc && A.svc.map ? Object.values(A.svc.map).filter(x 
 const isDoer = (c) => CPERM.some(x => c.kinds.includes(x[1]));
 const A = { tab: 'home', q: '', M: null, f: {} };
 /* Administrēšana (2026-12-08, Figma 21.1–21.7): viens saraksts ar sadaļām → sadaļa atsevišķā ekrānā ar «‹ Atpakaļ». Datorā — sadaļas kreisajā kartītē, augšā portāla josla */
-const AIC = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const U_CHEV = '<svg class="u-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-const U_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-const U_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const AIC = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const U_CHEV = '<svg class="u-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const U_BACK = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const U_PLUS = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const U_SRCH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
-const U_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const U_OK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 /* Sadaļas: [atslēga, nosaukums, apraksts, cilnes] — secība kā Figma 21.1 */
 function ASECS() {
   return [
@@ -2225,9 +2231,9 @@ function adminShell(inner, addLabel, sub, title) {
     : home ? `<button class="u-back bk top" type="button" data-close>${U_BACK}${esc(T_('nav.me', 'Es'))}</button>`
     : `<button class="u-back bk${par ? '' : ' top'}" type="button" data-t="${par || 'home'}">${U_BACK}${esc(par ? ATN(par) : ATN('home'))}</button>`;
   s.innerHTML = `<div class="adm-wrap${home ? ' home' : ''}">${home ? '' : navHtml()}<div class="adm-main">${admHead(back, ttl, sb)}${tabsHtml()}
-    ${addLabel !== null ? `<label class="asrch">${U_SRCH}<input id="pq" type="search" placeholder="${esc(home ? L3('Sadaļas, cilvēki, uzņēmumi', 'Разделы, люди, компании', 'Sections, people, companies') : A.tab === 'people' ? L3('Meklēt vārdu', 'Искать имя', 'Search name') : L3('Meklēt', 'Искать', 'Search'))}" aria-label="${esc(L3('Meklēt', 'Искать', 'Search'))}" value="${esc(A.q)}" autocomplete="off"></label>` : ''}
+    ${addLabel !== null && A.tab !== 'companies' && A.tab !== 'parv' ? `<label class="asrch">${U_SRCH}<input id="pq" type="search" placeholder="${esc(home ? L3('Sadaļas, cilvēki, uzņēmumi', 'Разделы, люди, компании', 'Sections, people, companies') : A.tab === 'people' ? L3('Meklēt vārdu', 'Искать имя', 'Search name') : L3('Meklēt', 'Искать', 'Search'))}" aria-label="${esc(L3('Meklēt', 'Искать', 'Search'))}" value="${esc(A.q)}" autocomplete="off"></label>` : ''}
     <div id="aBody">${inner}</div>${addLabel ? `<div class="u-foot"><button class="u-btn" id="pAdd" type="button">${U_PLUS}${esc(addLabel)}</button></div>` : ''}</div></div>`;
-  const nav = (e) => { if (e.target.closest('[data-close]')) return closeSheet(); if (e.target.closest('[data-pd]')) { A.pd = ''; drawAdmin(); s.scrollTop = 0; return; } A.pd = ''; if (e.target.closest('[data-go]') && e.target.closest('#aNav')) { closeSheet(); return openApp('ml'); }
+  const nav = (e) => { if (e.target.closest('[data-close]')) return closeSheet(); if (e.target.closest('[data-pd]')) { A.pd = ''; drawAdmin(); s.scrollTop = 0; return; } A.pd = ''; A.GP = null; if (e.target.closest('[data-go]') && e.target.closest('#aNav')) { closeSheet(); return openApp('ml'); }
     const gb = e.target.closest('[data-g]'); if (gb && gb.closest('#aNav')) { A.tab = ASECS().find(x => x[0] === gb.dataset.g)[3][0]; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; return; }
     const b = e.target.closest('[data-t]'); if (b) { A.tab = b.dataset.t; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; } };
   if ($('aTabs')) $('aTabs').onclick = nav; if ($('aNav')) $('aNav').onclick = nav; s.querySelector('.ahd .bk').onclick = nav;
@@ -2381,16 +2387,19 @@ function drawAdmin() {
     $('pAdd').onclick = () => editGroup(-1);
     s.querySelector('.plist').onclick = (e) => { const r = e.target.closest('[data-g]'); if (r) { remember(); editGroup(+r.dataset.g); } };
   }
-  if (A.tab === 'companies' || A.tab === 'parv') {
+  if (A.tab === 'companies' || A.tab === 'parv') {   /* Figma 21.4: segmenti Izpildītāji / Pārvaldnieki, rinda = nosaukums + pilnvara + viena birka */
     if (!A.svc) { A.svc = { map: {}, names: {}, loading: 1 }; api('objSvc').then(r => { A.svc = r; if (A.tab === 'companies' || A.tab === 'parv') drawAdmin(); }).catch(() => {}); }
     const list = A.M.companies.map((c, i) => Object.assign({ i }, c)).filter(c => qm(c.name));
-    const row = (c) => `<button class="prow ${c.active ? '' : 'off'}" data-c="${c.i}"><div class="nm"><b>${esc(c.name)}</b>
-      <div class="chips">${CPERM.filter(x => c.kinds.includes(x[1])).map(x => `<span class="chip a">${APPS[x[0]].name} · ${x[2]}</span>`).join('')}${c.kinds.includes('darba_devejs') ? `<span class="chip">Pārvaldnieks · darba devējs</span>${objByParv(c.name) ? `<span class="chip a">${objByParv(c.name)} objekti</span>` : ''}` : ''}${isDoer(c) && c.pass ? '<span class="chip">🔒 ir parole</span>' : ''}</div></div>${CHEV}</button>`;
-    const doers = list.filter(isDoer), emp = list.filter(c => !isDoer(c));
-    const L = A.tab === 'parv' ? emp : doers;   // izpildītāji un pārvaldnieki — katrs savā sadaļā
-    const s = adminShell(`<div class="plist">${L.map(row).join('') || empty()}</div>`, A.tab === 'parv' ? 'Pārvaldnieks' : 'Izpildītājs');
+    const KL = { izvedejs: L3('izvedējs', 'вывозчик', 'hauler'), kurjers: L3('kurjers', 'курьер', 'courier'), traktorists: L3('traktorists', 'тракторист', 'tractor driver') };
+    const row = (c) => { const ks = CPERM.filter(x => c.kinds.includes(x[1])), pv = !isDoer(c);
+      const sub = pv ? (objByParv(c.name) ? PLN(objByParv(c.name), ['objekts', 'objekti'], ['объект', 'объекта', 'объектов'], ['property', 'properties']) : L3('Pārvaldnieks · darba devējs', 'Управляющий · работодатель', 'Manager · employer'))
+        : ks.map(x => AN(x[0]) + ' — ' + (KL[x[1]] || L3('izpildītājs', 'исполнитель', 'contractor'))).slice(0, 1).join('') + (ks.length > 1 ? ' +' + (ks.length - 1) : '');
+      const bd = !c.active ? [L3('Neaktīvs', 'Неактивен', 'Inactive'), ''] : pv ? [L3('Pārvaldnieks', 'Управляющий', 'Manager'), 'info'] : c.pass ? [L3('Parole ir', 'Пароль есть', 'Has password'), 'ok'] : [L3('Nav paroles', 'Нет пароля', 'No password'), 'warn'];
+      return `<button type="button" class="u-row${c.active ? '' : ' off'}" data-c="${c.i}"><span class="u-t"><b>${esc(c.name)}</b><small>${esc(sub)}</small></span><span class="u-badge ${bd[1]}">${esc(bd[0])}</span></button>`; };
+    const L = A.tab === 'parv' ? list.filter(c => !isDoer(c)) : list.filter(isDoer);   // izpildītāji un pārvaldnieki — katrs savā segmentā
+    const s = adminShell(`<div class="u-card">${L.map(row).join('') || `<div class="aempty2" style="padding:18px 0">${empty()}</div>`}</div>`, A.tab === 'parv' ? L3('Jauns pārvaldnieks', 'Новый управляющий', 'New manager') : L3('Jauna SIA', 'Новое ООО', 'New company'));
     $('pAdd').onclick = () => editCompany(-1);
-    s.querySelectorAll('.plist').forEach(l => l.onclick = (e) => { const r = e.target.closest('[data-c]'); if (r) { remember(); editCompany(+r.dataset.c); } });
+    s.onClick((e) => { const r = e.target.closest('#aBody [data-c]'); if (r) { remember(); editCompany(+r.dataset.c); } });
   }
   if (A.tab === 'mail') {
     if (!A.mail) { adminShell('<div class="skel"></div>', null); api('mailCfg').then(r => { A.mail = r; drawAdmin(); }).catch(e => toast(netMsg(e), 'err')); return; }
@@ -2559,13 +2568,13 @@ async function saveM(action, data, after) {
   try { A.M = Object.assign(A.M, await api(action, data)); toast('Saglabāts — atjaunojas visās lietotnēs'); if (after) after(); drawAdmin(); }
   catch (e) { toast(netMsg(e), 'err'); }
 }
-function subSheet(title, body, onSave, onDel) {
-  const s = sheet('');
-  s.innerHTML = `<div class="hd"><button class="x bk" id="sBack" aria-label="Atpakaļ" style="font-size:18px">‹</button><h3>${esc(title)}</h3>${X}</div>${body}
-    <div class="acts">${onDel ? '<button class="btn red" id="sDel" type="button">Dzēst</button>' : ''}<button class="btn" id="sSave" type="button">Saglabāt</button></div>`;
+function subSheet(title, body, onSave, onDel) {   /* detaļu ekrāns jaunajā stilā: «‹ Atpakaļ», virsraksts, saturs, apakšā Dzēst + Saglabāt */
+  const s = admPage('');
+  s.innerHTML = `<div class="adm-wrap home"><div class="adm-main">${admHead(backBtn(ATN(A.tab), 'id="sBack"'), title, '')}<div class="sbody">${body}</div>
+    <div class="acts">${onDel ? `<button class="btn red" id="sDel" type="button">${L3('Dzēst', 'Удалить', 'Delete')}</button>` : ''}<button class="btn" id="sSave" type="button">${T_('b.save', 'Saglabāt')}</button></div></div></div>`;
   $('sBack').onclick = () => { sheet(''); drawAdmin(); };
   $('sSave').onclick = onSave;
-  if (onDel) { let armed = false; $('sDel').onclick = () => { if (!armed) { armed = true; $('sDel').textContent = 'Spiediet vēlreiz, lai dzēstu'; setTimeout(() => { armed = false; if ($('sDel')) $('sDel').textContent = 'Dzēst'; }, 3000); return; } onDel(); }; }
+  if (onDel) { let armed = false; $('sDel').onclick = () => { if (!armed) { armed = true; $('sDel').textContent = L3('Spiediet vēlreiz, lai dzēstu', 'Нажмите ещё раз для удаления', 'Tap again to delete'); setTimeout(() => { armed = false; if ($('sDel')) $('sDel').textContent = L3('Dzēst', 'Удалить', 'Delete'); }, 3000); return; } onDel(); }; }
   return s;
 }
 const fld = (id, label, v, ph, type) => `<div class="f"><label for="${id}">${label}</label><input type="${type || 'text'}" id="${id}" value="${esc(v || '')}" placeholder="${esc(ph || '')}" autocomplete="off"></div>`;
@@ -2847,25 +2856,31 @@ const SU = { pl: ['Zāles pļaušana', 'm²'], logi: ['Logu mazgāšana', 'logi'
 const IMGU = 'https://vaitkevix.cloud/sh/api/img?id=';
 const ymNow = () => new Date().toISOString().slice(0, 7), ymShift = (ym, d) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + d, 1)).toISOString().slice(0, 7); };
 const ymName = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('lv-LV', { month: 'long', year: 'numeric' }); };
-async function siaMonthSheet(company, ym, back) {
-  ym = ym || ymNow(); const adm = !!company; S.smBack = back; S.smGen = (S.smGen || 0) + 1; const gen = S.smGen;
-  const s = sheet(`<div class="hd">${back ? '<button class="x bk" id="smB" aria-label="Atpakaļ" style="font-size:18px">‹</button>' : ''}<h3>${adm ? esc(company) : 'Mans mēnesis'}</h3>${X}</div>
-    <div class="afil"><button class="btn ghost" data-sm="-1" style="width:44px;height:44px;padding:0;flex:none" aria-label="Iepriekšējais mēnesis">‹</button><b style="font-weight:800">${esc(ymName(ym))}</b><button class="btn ghost" data-sm="1" style="width:44px;height:44px;padding:0;flex:none" aria-label="Nākamais mēnesis" ${ym >= ymNow() ? 'disabled' : ''}>›</button></div><div id="smOut"><div class="skel"></div></div>`);
-  if (back) $('smB').onclick = back;
+async function siaMonthSheet(company, ym, back) {   /* Figma 21.7: SIA «Mans mēnesis» — skaitļi, darbu saraksts, apakšā «Lejupielādēt CSV» */
+  ym = ym || ymNow(); const adm = !!company; if (!adm) dtSet('mon'); S.smBack = back; S.smGen = (S.smGen || 0) + 1; const gen = S.smGen;
+  const mName = (x) => new Date(+x.slice(0, 4), +x.slice(5, 7) - 1, 1).toLocaleDateString(LOC(), { month: 'long' }) + (x.slice(0, 4) === ymNow().slice(0, 4) ? '' : ' ' + x.slice(0, 4));
+  const who = adm ? company : (S.me && (S.me.company || S.me.name)) || '';
+  const s = admPage(`<div class="adm-wrap home"><div class="adm-main"><div class="hd ahd">${back ? backBtn(L3('Atpakaļ', 'Назад', 'Back'), 'id="smB"') : `<button class="u-back bk top" type="button" id="smB">${U_BACK}${esc(T_('nav.today', 'Šodien'))}</button>`}<span class="sp"></span>${X}</div>
+    <div class="u-head"><span class="u-tile" id="smTile" data-app="izv" aria-hidden="true">${gl('izv', 28)}</span><div><h1 class="u-h1" id="shT">${esc(adm ? company : L3('Mans mēnesis', 'Мой месяц', 'My month'))}</h1><p class="u-sub" style="margin:2px 0 0">${esc((adm ? L3('Mēneša darbi', 'Работы за месяц', 'Monthly jobs') : who) + ' · ' + mName(ym))}</p></div></div>
+    <div class="u-seg smm"><button type="button" data-sm="-1" aria-label="${esc(L3('Iepriekšējais mēnesis', 'Предыдущий месяц', 'Previous month'))}">‹</button><button type="button" aria-pressed="true" tabindex="-1">${esc(mName(ym))}</button><button type="button" data-sm="1" aria-label="${esc(L3('Nākamais mēnesis', 'Следующий месяц', 'Next month'))}" ${ym >= ymNow() ? 'disabled' : ''}>›</button></div>
+    <div id="smOut" style="display:flex;flex-direction:column;gap:14px"><div class="skel"></div></div></div></div>`);
+  $('smB').onclick = back || (() => closeSheet());
   s.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => siaMonthSheet(company, ymShift(ym, +b.dataset.sm), back));
-  let R; try { R = await api(adm ? 'siaMonthAdm' : 'siaMonth', { company, ym }); } catch (e) { if (gen === S.smGen && $('smOut')) $('smOut').innerHTML = `<p>${esc(netMsg(e))}</p>`; return; }
+  let R; try { R = await api(adm ? 'siaMonthAdm' : 'siaMonth', { company, ym }); } catch (e) { if (gen === S.smGen && $('smOut')) $('smOut').innerHTML = `<div class="u-note bad">${esc(netMsg(e))}</div>`; return; }
   if (gen !== S.smGen || !s.isConnected) return;   // pa to laiku pārslēgts cits mēnesis
   R.sum = R.sum || []; R.rows = R.rows || [];
-  const OK = R.okApp || {}, dd = (d) => d.split('-').reverse().slice(0, 2).join('.') + '.', okd = (o) => new Date(o.laiks).toLocaleDateString('lv-LV');
-  const st = R.sum.length && !MONTH_OFF ? `<p class="hint" style="margin:0 0 8px">${adm ? 'Saskaņo katru darbu veidu atsevišķi — tad izpildītājs var izrakstīt rēķinu par to.' : 'SELECTUM HOME saskaņo katru darbu veidu atsevišķi.'}</p>` : '';
-  const sum = R.sum.length ? `<div class="kcen" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin:0 0 12px">${R.sum.map(x => { const o = MONTH_OFF ? null : OK[x.app]; return `<div class="kc" style="flex-direction:column;align-items:flex-start;padding:10px 12px;${o ? 'background:var(--mint)' : ''}"><span>${gl(x.app, 16)}${esc((SU[x.app] || [x.app])[0])}</span><b style="font-size:22px">${x.reizes}</b><small style="width:auto">reizes · ${String(x.daudz).replace('.', ',')} ${esc((SU[x.app] || ['', ''])[1])}</small>
-      ${MONTH_OFF ? '' : `<small style="width:auto;font-weight:800;margin-top:4px;color:${o ? 'var(--ink)' : 'var(--ink-3)'}">${o ? '✓ Saskaņots ' + esc(okd(o)) + (adm && o.kas ? ' · ' + esc(o.kas) : '') : 'Nav saskaņots'}</small>
-`}${adm && !MONTH_OFF ? `<button class="btn${o ? ' ghost' : ''}" data-sok="${esc(x.app)}" data-un="${o ? 1 : ''}" style="width:auto;height:40px;padding:0 14px;margin-top:6px;font-size:13.5px">${o ? 'Atcelt' : 'Saskaņot'}</button>` : ''}</div>`; }).join('')}</div>` : '';
+  const OK = R.okApp || {}, dd = (d) => d.split('-').reverse().slice(0, 2).join('.') + '.', okd = (o) => new Date(o.laiks).toLocaleDateString(LOC());
+  const SN = (a) => APPS[a] ? AN(a) : (SU[a] || [a])[0], UN = (a) => (SU[a] || ['', ''])[1];
+  if (R.sum[0] && $('smTile')) { $('smTile').dataset.app = R.sum[0].app; $('smTile').innerHTML = gl(R.sum[0].app, 28); }
   const rows = R.rows.slice().sort((a, b) => b.datums.localeCompare(a.datums));
-  const list = rows.length ? `<div class="plist">${rows.map(r => `<div class="prow" style="cursor:default"><div class="nm"><b>${esc(r.adrese)}</b><div class="chips"><span class="chip a">${esc(dd(r.datums))}</span><span class="chip">${gl(r.app, 13)} ${esc((SU[r.app] || [r.app])[0])}</span><span class="chip">${String(r.daudz).replace('.', ',')} ${esc((SU[r.app] || ['', ''])[1])}</span>${r.kas !== R.company ? `<span class="chip">${esc(r.kas.replace(R.company + ' · ', ''))}</span>` : ''}</div>
-      ${r.piez ? `<div class="hint" style="margin-top:4px">${esc(r.piez)}</div>` : ''}${r.foto.length ? `<div class="ph" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">${r.foto.map(f => `<a href="${IMGU + encodeURIComponent(f)}&sz=w1600" target="_blank" rel="noopener"><img loading="lazy" src="${IMGU + encodeURIComponent(f)}&sz=w300" alt="Bilde" style="width:72px;height:56px;object-fit:cover;border-radius:8px"></a>`).join('')}</div>` : ''}</div></div>`).join('')}</div>`
-    : '<div class="card" style="padding:18px;text-align:center;font-weight:700;color:var(--ink-3)">Šajā mēnesī izpildītu darbu nav</div>';
-  $('smOut').innerHTML = st + sum + `<div id="smInv"></div>` + `<div class="row2" style="gap:8px;margin:0 0 12px">${rows.length ? '<button class="btn ghost" id="smCsv" style="height:44px">Lejupielādēt CSV</button>' : ''}</div>` + list;
+  const kp = (l, v, cls) => `<div class="u-kpi"><small>${esc(l)}</small><b class="${cls || ''}">${esc(String(v))}</b></div>`;
+  const allOk = R.sum.length && R.sum.every(x => OK[x.app]);
+  const kpis = R.sum.length ? `<div class="u-kpis">${R.sum.map(x => kp(SN(x.app), x.reizes) + kp(L3('Apjoms', 'Объём', 'Amount'), String(x.daudz).replace('.', ',') + ' ' + UN(x.app))).join('')}${kp(L3('Objekti', 'Объекты', 'Properties'), new Set(rows.map(r => r.adrese)).size)}${MONTH_OFF ? '' : kp(L3('Statuss', 'Статус', 'Status'), allOk ? L3('Saskaņots', 'Согласовано', 'Approved') : L3('Gaida', 'Ожидает', 'Waiting'), (allOk ? 'ok' : 'warn') + ' sm')}</div>` : '';
+  const appr = adm && !MONTH_OFF && R.sum.length ? `<div class="u-card">${R.sum.map(x => { const o = OK[x.app]; return `<div class="u-row" style="cursor:default"><span class="u-t"><b>${esc(SN(x.app))}</b><small>${o ? L3('Saskaņots ', 'Согласовано ', 'Approved ') + esc(okd(o)) + (o.kas ? ' · ' + esc(o.kas) : '') : L3('Nav saskaņots', 'Не согласовано', 'Not approved')}</small></span><button class="u-btn sm ${o ? 'line' : 'green'}" data-sok="${esc(x.app)}" data-un="${o ? 1 : ''}">${o ? L3('Atcelt', 'Отменить', 'Undo') : L3('Saskaņot', 'Согласовать', 'Approve')}</button></div>`; }).join('')}</div>` : '';
+  const list = rows.length ? `<div class="u-card" id="smList">${rows.map((r, i) => `<button type="button" class="u-row" data-ri="${i}" aria-expanded="false"><span class="u-t"><b>${esc(r.adrese)}</b><small>${esc(dd(r.datums) + ' · ' + (R.sum.length > 1 ? SN(r.app) + ' · ' : '') + (r.piez || (String(r.daudz).replace('.', ',') + ' ' + UN(r.app))) + (r.kas !== R.company ? ' · ' + r.kas.replace(R.company + ' · ', '') : ''))}</small></span>${r.foto.length ? `<span class="u-badge">${r.foto.length} ${L3('foto', 'фото', 'photo')}</span>` : U_CHEV}</button><div class="smx" hidden>${r.piez ? `<p class="u-sub" style="margin:0 0 8px">${String(r.daudz).replace('.', ',')} ${esc(UN(r.app))}</p>` : ''}${r.foto.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${r.foto.map(f => `<a href="${IMGU + encodeURIComponent(f)}&sz=w1600" target="_blank" rel="noopener"><img loading="lazy" src="${IMGU + encodeURIComponent(f)}&sz=w300" alt="${esc(L3('Bilde', 'Фото', 'Photo'))}" style="width:88px;height:68px;object-fit:cover;border-radius:10px"></a>`).join('')}</div>` : ''}</div>`).join('')}</div>`
+    : `<div class="u-card pad aempty2"><b>${L3('Šajā mēnesī izpildītu darbu nav', 'В этом месяце выполненных работ нет', 'No completed jobs this month')}</b></div>`;
+  $('smOut').innerHTML = kpis + appr + `<div id="smInv"></div>` + list + (rows.length ? `<div class="u-foot"><button class="u-btn line" id="smCsv" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v3h16v-3"/></svg>${L3('Lejupielādēt CSV', 'Скачать CSV', 'Download CSV')}</button></div>` : '');
+  if ($('smList')) $('smList').onclick = (e) => { const b = e.target.closest('[data-ri]'); if (!b) return; const x = b.nextElementSibling; if (!x.innerHTML) return; x.hidden = !x.hidden; b.setAttribute('aria-expanded', String(!x.hidden)); };
   if ($('smCsv')) $('smCsv').onclick = () => csvDl(R.company.replace(/[^\wĀ-ž-]+/g, '_') + '_' + ym + '.csv', ['Datums', 'Pakalpojums', 'Adrese', 'Daudzums', 'Vienība', 'Izpildītājs', 'Piezīme', 'Bildes'],
     rows.map(r => [r.datums, (SU[r.app] || [r.app])[0], r.adrese, +r.daudz || 0, (SU[r.app] || ['', ''])[1], r.kas, r.piez, r.foto.map(f => IMGU + f).join(' ')]));
   if (!INV_OFF && (adm || (S.me && S.me.siaAdmin))) sinvSection($('smInv'), R.company, ym, adm);
@@ -3501,7 +3516,7 @@ function editPerson(p) {   /* Figma 21.3: lietotnes ar vienu birku (pieskaroties
         <label class="afld"><span>${L3('E-pasts', 'E-mail', 'E-mail')}</span><input class="u-input" type="text" id="pMail" inputmode="email" value="${esc(p.email || '')}"></label>
         <div class="afld"><span>${L3('Krāsa', 'Цвет', 'Colour')}</span><div class="colors">${COLORS.map(c => `<button type="button" data-c="${c}" class="${c === p.color ? 'on' : ''}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div></div>
         ${isNew ? '' : `<button class="u-btn red sm" id="pDel" type="button">${L3('Dzēst cilvēku', 'Удалить человека', 'Delete person')}</button>`}</div>
-      <div class="u-foot"><div class="u-btns"><button class="u-btn line" id="pGen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>${L3('Jauns PIN', 'Новый PIN', 'New PIN')}</button><button class="u-btn green" id="pSave" type="button">${U_OK}${T_('b.save', 'Saglabāt')}</button></div></div></div></div>`;
+      <div class="u-foot"><div class="u-btns"><button class="u-btn line" id="pGen" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>${L3('Jauns PIN', 'Новый PIN', 'New PIN')}</button><button class="u-btn green" id="pSave" type="button">${U_OK}${T_('b.save', 'Saglabāt')}</button></div></div></div></div>`;
     s.scrollTop = st;
     $('pBack').onclick = () => drawAdminSheet();
     $('pGen').onclick = () => { keep(); p.pin = genPin(); draw(); toast(L3('Jauns PIN ielikts laukā — saglabājiet', 'Новый PIN в поле — сохраните', 'New PIN is in the field — save it')); };
