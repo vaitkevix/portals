@@ -59,6 +59,7 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 
 /* PIN minēšanas aizsardzība visiem API maršrutiem: neveiksmīgi PIN/paroles mēģinājumi pēc IP (kv rl:<ip>).
  * 20 kļūmes 15 min logā (birojā daudzi aiz viena IP) → 15 min bloķēts (429). Skaita tikai kļūmes; veiksme skaitītāju nenomet. */
+const RL_ON = false;   // IP bloķēšana pēc 20 nepareiziem PIN — izslēgta pēc lietotāja lēmuma (2026-12-08); ieslēgt: true
 const RL_MAX = 20, RL_WIN = 15 * 60 * 1000;
 function rlIp(request) { return (request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || '').split(',')[0].trim().slice(0, 64); }
 async function rlGet(env, ip) { if (!ip) return null; try { const v = JSON.parse((await kvGet(env.DB, 'rl:' + ip)) || 'null'); return v && Date.now() - v.t < RL_WIN ? v : null; } catch (e) { return null; } }
@@ -88,7 +89,7 @@ export default {
   async fetch(request, env, ctx) {
     if (!['GET', 'HEAD', 'POST', 'OPTIONS'].includes(request.method)) return new Response('Method Not Allowed', { status: 405, headers: CORS });
     const u0 = new URL(request.url), ip = rlIp(request);
-    const guard = request.method === 'POST' && ip && !/\/dl\/sms$/.test(u0.pathname);
+    const guard = RL_ON && request.method === 'POST' && ip && !/\/dl\/sms$/.test(u0.pathname);
     if (guard) { const v = await rlGet(env, ip); if (v && v.n >= RL_MAX)
       return new Response(JSON.stringify({ ok: false, error: 'Pārāk daudz nepareizu mēģinājumu — mēģiniet pēc 15 min', code: 'rate' }), { status: 429, headers: Object.assign({ 'Content-Type': 'application/json;charset=utf-8' }, CORS) }); }
     const res = await handleFetch(request, env, ctx);
