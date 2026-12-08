@@ -1053,7 +1053,8 @@ const ACTIONS = {
     const apst = await kvGet(X.db, 'aizv:conf:' + r.date).then(v => { try { return Object.values(JSON.parse(v || '{}')); } catch (e) { return []; } }).catch(() => []);   // B4: JĀ / NĒ no SMS
     const warn = u.role === 'brigade' ? null : await loadWarn(X, r.date, units, jobs);
     const carryN = u.role === 'admin' || u.role === 'vaditajs' ? (await carryCands(X, u).catch(() => [])).length : 0;
-    return { carryN, warn, jobs, units, crews, staff, teamLink: u.role === 'admin' && X.env.APP_URL ? X.env.APP_URL + '?k=' + await teamKey(X) : '', problems: probs, standing: stand, brigades: stand.some(x => x.melnraksts) ? await brigadeNames(X) : [], apst };
+    const unitJobs = u.role === 'vaditajs' ? (await X.jobsOn(r.date)).filter(j => j.brigade).map(j => ({ id: j.id, adrese: j.adrese, tips: j.tips, prombutne: j.prombutne, brigade: j.brigade, vaditajs: j.vaditajs, statuss: j.statuss })) : undefined;   // vadītājs cilnē Vienības redz visus vienībām iedotos darbus
+    return { carryN, warn, jobs, unitJobs, units, crews, staff, teamLink: u.role === 'admin' && X.env.APP_URL ? X.env.APP_URL + '?k=' + await teamKey(X) : '', problems: probs, standing: stand, brigades: stand.some(x => x.melnraksts) ? await brigadeNames(X) : [], apst };
   },
 
   carryList: async (X, u) => {
