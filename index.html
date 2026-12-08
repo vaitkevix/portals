@@ -391,7 +391,7 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
 .nbig .nl{font-size:12px;font-weight:800;letter-spacing:.06em;color:#9fc8b4;text-transform:uppercase}.nbig h3{margin:6px 0 4px;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
 .nbig p{margin:0 0 14px;font-size:13.5px;font-weight:600;color:#c8d7cf}.nbig .nb{display:flex;gap:8px}.nbig .nb>*{flex:1;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font:inherit;font-size:14.5px;font-weight:800;text-decoration:none;border:0;cursor:pointer}
 .nbig .go{background:#fff;color:#17201c}.nbig .dn{background:#7cc79b;color:#17201c}
-.langrow{display:flex;gap:6px;background:var(--surface-2);border-radius:12px;padding:4px;margin:0 0 12px}.langrow button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--ink-3);cursor:pointer}.langrow button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:800;box-shadow:0 1px 2px rgba(16,32,26,.1)}
+.langrow[hidden]{display:none}.langrow{display:flex;gap:6px;background:var(--surface-2);border-radius:12px;padding:4px;margin:0 0 12px}.langrow button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--ink-3);cursor:pointer}.langrow button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:800;box-shadow:0 1px 2px rgba(16,32,26,.1)}
 .bnav{display:none}
 @media(max-width:899px){.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;border:0;background:none;color:var(--ink-3);font:inherit;font-size:12px;font-weight:600;cursor:pointer}.bnav button.on{font-weight:800}
@@ -969,7 +969,8 @@ button.wide{cursor:pointer}button.wide:hover{border-color:var(--line-2)}
 .kp,.kpd{display:none}
 @media(max-width:899px){.kp{display:grid}.kpd{display:flex}.lcard.txt .kp,.lcard.txt .kpd{display:none}}
 </style>
-<script src="ui/sh-i18n.js?v=1"></script>
+<script>try{localStorage.setItem('sh_lang','lv')}catch(e){}/* tikai latviešu (lietotāja lēmums 2026-12-08); RU/EN vārdnīcas paliek ui/sh-i18n.js */</script>
+<script src="ui/sh-i18n.js?v=2"></script>
 </head>
 <body>
 
@@ -980,7 +981,7 @@ button.wide{cursor:pointer}button.wide:hover{border-color:var(--line-2)}
     <img class="lgo-l" src="icon.png?v=4" alt=""><img class="lgo-d" src="icon-dark.png?v=4" alt="">
     <h2><span class="lsh">SH | </span>Portāls</h2>
     <p class="sub" data-i18n="login.sub">Ienāciet ar savu PIN vai uzņēmuma paroli</p>
-    <div class="langrow" id="loginLang" role="group" aria-label="Valoda"></div>
+    <div class="langrow" id="loginLang" role="group" aria-label="Valoda" hidden></div>
     <input type="text" name="username" autocomplete="username" value="SH portāls" hidden>
     <input class="pin" id="pin" type="password" name="password" inputmode="numeric" autocomplete="current-password" autocapitalize="characters" placeholder="PIN" aria-label="PIN">
     <div class="kpd" id="kpDots" aria-hidden="true"></div>
@@ -1712,7 +1713,6 @@ function mMe(mode) {
   const row = (id, ic, t, right) => `<button class="m-set" type="button" data-ms="${id}"><span class="m-si">${MI(ic, 22)}</span><span class="u-t"><b>${t}</b></span>${right || M_CHEV}</button>`;
   return `<header class="m-me"><span class="m-av big" style="${me.color ? 'background:' + esc(me.color) : ''}">${esc(nm.replace(/^SIA\s+/i, '').trim()[0] || '?')}</span><span class="u-t"><b>${esc(nm)}</b><small>${esc(role + (n ? ' · ' + PLN(n, ['māja', 'mājas'], ['дом', 'дома', 'домов'], ['building', 'buildings']) : ''))}</small></span></header>
     <section class="m-card m-sets">
-      <div class="m-set"><span class="m-si">${MI(M_IC.globe, 22)}</span><span class="u-t"><b>${T_('menu.lang', 'Valoda')}</b></span><span class="u-seg m-lang" role="group" aria-label="${T_('menu.lang', 'Valoda')}">${(window.SHI ? SHI.langs : ['lv']).map(l => `<button type="button" data-lang="${l}" aria-pressed="${LG() === l}">${l.toUpperCase()}</button>`).join('')}</span></div>
       <label class="m-set"><span class="m-si">${MI(M_IC.moon, 22)}</span><span class="u-t"><b>${T_('menu.dark', 'Tumšais režīms')}</b></span><span class="u-switch m-sw"><input type="checkbox" id="mDark" ${dark ? 'checked' : ''} aria-label="${T_('menu.dark', 'Tumšais režīms')}"></span></label>
       ${me.guest ? '' : row('push', M_IC.bell, T_('menu.push', 'Paziņojumi'))}
     </section>
@@ -1869,7 +1869,6 @@ $('menuBtn').onclick = () => {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   const s = sheet(`<div class="hd"><h3>${T_('menu.title','Izvēlne')}</h3>${X}</div>
     <div class="who"><span class="dot" style="background:${esc(S.me.color || '')}"></span><div>${esc(S.me.name)}<small>${S.me.admin ? T_('menu.adminRole','Portāla administrators') : apps().map(k => (window.SHI && SHI.get() !== 'lv') ? SHI.t('app.' + k) : APPS[k].name).join(' · ')}</small></div></div>
-    <div class="langrow" role="group" aria-label="${T_('menu.lang','Valoda')}">${(window.SHI ? SHI.langs : ['lv']).map(l => `<button type="button" data-lang="${l}" aria-pressed="${(window.SHI ? SHI.get() : 'lv') === l}">${l.toUpperCase()}</button>`).join('')}</div>
     <div class="menu">
       <button data-m="tour"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg>${T_('menu.tour','Pamācība — soli pa solim')}</button>
       ${S.me.admin ? '<button data-m="adm"><span class="mii ii c-adm">' + gl('adm', 16) + '</span>' + T_('menu.admin','Administrēšana') + '</button>' : ''}

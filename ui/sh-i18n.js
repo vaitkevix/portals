@@ -49,7 +49,7 @@
       'd.today': 'Today', 'd.yesterday': 'Yesterday', 'd.tomorrow': 'Tomorrow', 'net.off': 'No internet — saved, will send by itself'
     }
   };
-  var LANGS = ['lv', 'ru', 'en'], cbs = [];
+  var LANGS = ['lv'], cbs = [];   // tikai latviešu (2026-12-08); ru/en vārdnīcas paliek, ja kādreiz vajadzēs atpakaļ
   function get() { var l = ''; try { l = localStorage.getItem('sh_lang') || ''; } catch (e) {} return LANGS.indexOf(l) >= 0 ? l : 'lv'; }
   var cur = get();
   function t(k, vars) {
