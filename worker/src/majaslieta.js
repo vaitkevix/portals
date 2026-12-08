@@ -1,4 +1,4 @@
-/* SH | Mājas lieta — viss par māju vienuviet: kadastra dati (no kadastrs.lv caur Safari pogu + AI), dokumenti (R2), darbu vēsture no visām lietotnēm. © VAITKEVIX
+/* SH | Mājas lieta — viss par māju vienuviet: kadastra dati (automātiski no VZD atvērtajiem datiem — vzd.js; detaļas no kadastrs.lv caur «Kadastrs export» pogu + AI), dokumenti (R2), darbu vēsture no visām lietotnēm. © VAITKEVIX
  * Maršruts POST /ml { pin, action, … }. Lomas portālā: perms.ml = admin | vaditajs | skatitajs; portāla admins = admin.
  * Savas tabulas ml_kad, ml_doc, ml_log. Citu lietotņu tabulas tikai lasa.
  * Objekti (agrāk portāla Administrēšana → Objekti) — rediģē tikai ml admin; saglabāšana iet caur TO PAŠU loģiku:
@@ -12,6 +12,7 @@ import { audit } from './audit.js';
 import { majaAdmin } from './maja.js';
 import * as mlreq from './mlreq.js';
 import { notify, managers } from './webpush.js';
+import * as vzd from './vzd.js';
 
 export const KEY = 'ml', NAME = 'Mājas lieta';
 const ROLE_W = { admin: 3, vaditajs: 2, skatitajs: 0 };
@@ -104,7 +105,7 @@ function matchObj(objs, adr) {
 /* ---------- Apvienotie objekti: «Aglonas 11 / Prūšu 4b», «Dumbrāja 18, 18 k-1, 18 k-2» — vairākas mājas zem vienas adreses.
  * Adrese visur paliek tāda pati; šeit tikai parāda, no kurām mājām tas sastāv. Admins var norādīt ar roku (ml_parts). */
 export { splitAddr } from './util.js';
-function partsOf(objs, manual) {   // → { anorm: [{ adrese, anorm }] } tikai apvienotajiem
+export function partsOf(objs, manual) {   // → { anorm: [{ adrese, anorm }] } tikai apvienotajiem
   const byK = {}, byA = {}; objs.forEach(o => { byK[o.anorm] = o; const k = akey(o.adrese); if (k && !byA[k]) byA[k] = o; });
   const find = (x, pfx) => byK[anorm(pfx + x)] || byK[anorm(x)] || byA[akey(x)] || null;
   const res = {};
@@ -118,7 +119,7 @@ function partsOf(objs, manual) {   // → { anorm: [{ adrese, anorm }] } tikai a
   });
   return res;
 }
-const manualParts = async (db) => { const m = {}; (await all(db, 'SELECT anorm, parts FROM ml_parts').catch(() => [])).forEach(r => m[r.anorm] = r.parts); return m; };
+export const manualParts = async (db) => { const m = {}; (await all(db, 'SELECT anorm, parts FROM ml_parts').catch(() => [])).forEach(r => m[r.anorm] = r.parts); return m; };
 
 /* ---------- Koordinātas: Mājas lieta = vienīgais avots (obj_info.lat/lng/geo_src). Lietotnes tās tikai lasa.
  * Mājai — Nominatim pēc ML adreses (≤ 1/s); apvienotajam — tā māju centrs; admins var pārvilkt kartē (geo_src 'roka' — vairs nepārrēķina). */
@@ -324,7 +325,9 @@ export async function api(request, env, X) {
       const byA = {}; objects.forEach(o => { const x = akey(o.adrese); if (x) byA[x] = o.anorm; });
       (await all(db, "SELECT adrese, datums FROM izv_task WHERE statuss != 'Dzēsts'").catch(() => [])).forEach(r => put(byA[akey(r.adrese)], iso(r.datums), 'izv'));
       (await all(db, 'SELECT adrese, datums FROM kais_task').catch(() => [])).forEach(r => put(byA[akey(r.adrese)], iso(r.datums), 'kais'));
-      return out({ ok: true, me: { name: me.name, role }, reqN, objects, last, kinds: DOC_KINDS, parts, svc: await objinfo.svcMap(db).catch(() => ({})), names: Object.fromEntries(Object.keys(objinfo.SVC).map(x => [x, objinfo.SVC[x][2]])) });
+      const vzdKand = {}; (await all(db, "SELECT anorm, COUNT(*) n FROM ml_vzd WHERE statuss = 'kand' GROUP BY anorm").catch(() => [])).forEach(r => vzdKand[r.anorm] = r.n);
+      const vi = await vzd.status(env), vzdInfo = { datums: vi.datums || '', finished: vi.finished || '', st: vi.st || '', step: vi.step || 0, of: vi.of || 0, obj: vi.obj || 0, kand: vi.kand || 0, err: (ROLE_W[role] || 0) >= 3 ? vi.err || '' : '' };
+      return out({ ok: true, me: { name: me.name, role }, reqN, vzdKand, vzdInfo, objects, last, kinds: DOC_KINDS, parts, svc: await objinfo.svcMap(db).catch(() => ({})), names: Object.fromEntries(Object.keys(objinfo.SVC).map(x => [x, objinfo.SVC[x][2]])) });
     }
     if (a === 'obj') {
       if (!k) throw new Error('Nav objekta');
@@ -358,7 +361,8 @@ export async function api(request, env, X) {
       const apk = iek.length ? await all(db, `SELECT id, iek, datums, kas, piezime, dok FROM ml_apk WHERE iek IN (${iek.map(() => '?').join(',')}) ORDER BY datums DESC LIMIT 200`, ...iek.map(x => x.id)).catch(() => []) : [];
       const skait = await all(db, 'SELECT id, veids, nr, datums, radijums, foto, kas FROM ml_skait WHERE anorm = ? AND mid = \'\' ORDER BY veids, nr, datums DESC LIMIT 600', k).catch(() => []);
       const changes = W >= 2 ? await all(db, "SELECT laiks, kas, modulis, objekts, lauks, bija, kluva FROM audit WHERE objekts = ? OR objekts = ? OR objekts LIKE ? ORDER BY id DESC LIMIT 300", o.adrese, k, o.adrese + ' ·%').catch(() => []) : [];   // G3
-      return out({ ok: true, iek, apk, skait, changes, iekVeidi: IEK_VEIDI, iekTpl: IEK_TPL, skVeidi: SK_VEIDI, obj: o, kad: kad || null, docs, hist: await history(db, k, o.adrese, pre), parts, manual: !!(man[k] && man[k] !== 'auto'), histParts, contacts, comm: W >= 2 ? comm : [], ed, maja });
+      const vzdCand = W >= 2 ? (await vzd.candList(db, k)).filter(c => c.statuss === 'kand') : [];
+      return out({ ok: true, vzdCand, iek, apk, skait, changes, iekVeidi: IEK_VEIDI, iekTpl: IEK_TPL, skVeidi: SK_VEIDI, obj: o, kad: kad || null, docs, hist: await history(db, k, o.adrese, pre), parts, manual: !!(man[k] && man[k] !== 'auto'), histParts, contacts, comm: W >= 2 ? comm : [], ed, maja });
     }
     /* ---------- I3/I4 pieteikumi par māju (iedzīvotāji, darbinieki) — vadītājs savos objektos, admins visur; kontaktu redz vadītājs+ ---------- */
     if (/^req[A-Z]/.test(a)) {
@@ -560,6 +564,13 @@ export async function api(request, env, X) {
       const st = await applyParking(db, k, o.adrese, dati);
       const ipNew = await fillIp(db, k, dati);
       return out({ ok: true, stav: st.state === 'added' || st.state === 'in' ? Math.round(st.m2) : 0, stavState: st.state, ip: ipNew });
+    }
+    if (a === 'vzdRun') { need('admin'); const s = await vzd.start(env, me.name); await log(db, me.name + ' · VZD kadastra datu atjaunošana'); return out({ ok: true, vzdInfo: s }); }
+    if (a === 'vzdStatus') { const s = await vzd.status(env); return out({ ok: true, vzdInfo: { datums: s.datums || '', finished: s.finished || '', st: s.st || '', step: s.step || 0, of: s.of || 0, obj: s.obj || 0, kand: s.kand || 0, err: (ROLE_W[role] || 0) >= 3 ? s.err || '' : '' } }); }
+    if (a === 'vzdCand') {   // { anorm, part, bnr, ok } — atrastais kadastra apzīmējums: apstiprināt / nē
+      need('vaditajs'); if (!k) throw new Error('Nav objekta');
+      const bnr = str(b.bnr, 20); if (!/^\d{14}$/.test(bnr)) throw new Error('Nederīgs kadastra apzīmējums');
+      return out(Object.assign({ ok: true }, await vzd.candSet(env, k, str(b.part, 200), bnr, !!b.ok, me.name)));
     }
     if (a === 'kadPark') {   // { anorm, i, park } — tikai atzīme; kadastra «atjaunots/kas» nemainās
       need('admin'); if (!k) throw new Error('Nav objekta');

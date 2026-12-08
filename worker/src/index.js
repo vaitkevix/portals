@@ -20,6 +20,7 @@ import * as sniegs from './sniegs.js';
 import * as darznieciba from './darznieciba.js';
 import * as stavvietas from './stavvietas.js';
 import * as majaslieta from './majaslieta.js';
+import * as vzd from './vzd.js';
 import * as darbalaiks from './darbalaiks.js';
 import { fetchWx, wxCron } from './wx.js';
 import { notify as wpNotify, managers as wpManagers } from './webpush.js';
@@ -116,7 +117,8 @@ export default {
     J('parvMail', () => parvmail.cron(env));   // C8: rītdienas darbi pārvaldniekiem
     J('rits', () => rits.cron(env));   // I1: rīta ziņa vadītājiem 07:15
     J('noshow', () => noshow.noShowCron(env));   // I2: neieradās → aizvietošanas melnraksts
-    J('orphans', () => objinfo.orphanSweep(env.DB));   // izņemtie Mājas lietas objekti → neaktīvi visās lietotnēs
+    J('orphans', () => objinfo.orphanSweep(env.DB));
+    J('vzd', () => vzd.cron(env));   // Mājas lieta: VZD kadastra atvērtie dati (ceturtdienās + «Atjaunot no VZD tagad»)   // izņemtie Mājas lietas objekti → neaktīvi visās lietotnēs
     J('mlreqClean', () => mlreq.cleanup(env.DB));   // I3: vecie limitu skaitītāji
     J('inv', () => inv.cron(env));   // I8: automātiskās kustības + zem minimuma (ik 30 min)
     J('izv', () => izvN.maybeSwitch(env));
