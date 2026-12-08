@@ -47,12 +47,78 @@ export async function allAlgas(db) {
   const o = {}; (await all(db, "SELECT anorm, algas FROM obj_info WHERE algas != '[]'").catch(() => [])).forEach(r => o[r.anorm] = pj(r.algas, [])); return o;
 }
 
+
+/* ---------- Pakalpojumu dati — labo TIKAI Mājas lietā (Objekts → Pakalpojumi). Fiziski glabājas lietotnes tabulā (*_obj),
+ * bet lietotnes saveObj šos laukus nemaina (mlKeep). Lietotnē objekts redzams tikai, ja lauki aizpildīti (svcFilled SQL). ---------- */
+const pjo = (v) => { try { const o = JSON.parse(v || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+const clampN = (v, a, b) => { const n = +String(v == null ? '' : v).replace(',', '.'); return isFinite(n) && n > 0 ? Math.min(b, Math.max(a, n)) : 0; };
+export const S_TEH = ['Traktors', 'Frontālais iekrāvējs', 'Mini traktors', 'Ar rokām'];
+export const L_KAS = ['Uzkopēja', 'Brigāde', 'Katošana', 'Alpīnisti'];
+/** SQL nosacījums lietotnes sarakstam (alias s/p): objekts parādās tikai ar aizpildītiem ML laukiem */
+export const svcFilled = { zale: (a) => a + '.m2 > 0', logi: (a) => a + '.qty > 0', pazemes: (a) => a + '.qty > 0',
+  sniegs: (a) => "COALESCE(json_extract(" + a + ".dati, '$.tehnika'), '') != ''", darz: (a) => "COALESCE(json_array_length(json_extract(" + a + ".dati, '$.zonas')), 0) > 0" };
+/** Mājas lietai: pakalpojumu lauki no *_obj → { zale: { m2, reizes }, logi: { qty, reizes, kas }, sniegs: { tehnika }, darz: { zonas, reizes }, pazemes: { m2, limeni, reizes, vieta } } */
+export async function svcData(db, k) {
+  const r = async (t) => await first(db, 'SELECT * FROM ' + t + ' WHERE anorm = ?', k).catch(() => null);
+  const pl = await r('pl_obj'), lg = await r('logi_obj'), sn = await r('sniegs_obj'), dz = await r('darz_obj'), st = await r('stav_obj');
+  const lgd = pjo(lg && lg.dati), snd = pjo(sn && sn.dati), dzd = pjo(dz && dz.dati), std = pjo(st && st.dati);
+  const perM = (iv) => iv > 0 ? Math.max(1, Math.round(30 / iv)) : 0, perY = (d, iv) => +d.reizes || (iv > 0 ? Math.max(1, Math.round(365 / iv)) : 0);
+  return {
+    zale: { m2: pl ? pl.m2 || 0 : 0, reizes: pl ? perM(pl.intervals) : 0 },
+    logi: { qty: lg ? lg.qty || 0 : 0, reizes: lg ? perY(lgd, lg.intervals) : 0, kas: lgd.kas || (lgd.tehnika === 'Alpīnisti' ? 'Alpīnisti' : '') },
+    sniegs: { tehnika: snd.tehnika || '' },
+    darz: { zonas: Array.isArray(dzd.zonas) ? dzd.zonas : [], reizes: dz ? perM(dz.intervals) : 0 },
+    pazemes: { m2: st ? st.qty || 0 : 0, limeni: +std.limeni || 0, reizes: st ? perY(std, st.intervals) : 0, vieta: std.vieta || '' },
+  };
+}
+/** Saglabā viena pakalpojuma laukus (no Mājas lietas). act — vai ieslēgt objektu lietotnē (pakalpojums tikko ieslēgts / jauns ieraksts) */
+async function svcDataSave(db, k, key, v, flagOn, turnedOn) {
+  v = v || {}; const T = SVC[key][0], row = await first(db, 'SELECT * FROM ' + T + ' WHERE anorm = ?', k).catch(() => null), d = pjo(row && row.dati);
+  const aktNew = flagOn ? 1 : 0, akt = row ? (turnedOn ? 1 : row.aktivs) : aktNew;
+  if (key === 'zale') {
+    const m2 = Math.round(clampN(v.m2, 1, 1e6) * 10) / 10, r = Math.round(clampN(v.reizes, 1, 8)), iv = r ? Math.max(1, Math.round(30 / r)) : (row ? row.intervals : 10);
+    return db.prepare('INSERT INTO pl_obj (anorm, m2, intervals, aktivs) VALUES (?, ?, ?, ?) ON CONFLICT(anorm) DO UPDATE SET m2 = excluded.m2, intervals = excluded.intervals, aktivs = excluded.aktivs').bind(k, m2, iv, akt).run();
+  }
+  const put = (q, iv) => db.prepare('INSERT INTO ' + T + ' (anorm, qty, intervals, aktivs, dati) VALUES (?, ?, ?, ?, ?) ON CONFLICT(anorm) DO UPDATE SET qty = excluded.qty, intervals = excluded.intervals, aktivs = excluded.aktivs, dati = excluded.dati')
+    .bind(k, q, iv, akt, JSON.stringify(d)).run();
+  if (key === 'logi') {
+    const r = Math.round(clampN(v.reizes, 1, 52)); d.reizes = r || undefined; d.kas = L_KAS.indexOf(v.kas) !== -1 ? v.kas : '';
+    return put(Math.round(clampN(v.qty, 1, 1e5)), r ? Math.max(1, Math.floor(365 / r)) : (row ? row.intervals : 0));
+  }
+  if (key === 'pazemes') {
+    const r = Math.round(clampN(v.reizes, 1, 52)); d.reizes = r || undefined; d.limeni = Math.round(clampN(v.limeni, 1, 10)) || undefined; d.vieta = String(v.vieta || '').trim().slice(0, 120);
+    return put(Math.round(clampN(v.m2, 1, 1e6) * 10) / 10, r ? Math.max(1, Math.floor(365 / r)) : (row ? row.intervals : 0));
+  }
+  if (key === 'darz') {
+    const r = Math.round(clampN(v.reizes, 1, 8));
+    d.zonas = (Array.isArray(v.zonas) ? v.zonas : []).map(z => ({ zona: String(z.zona || '').trim().slice(0, 60), augi: String(z.augi || '').trim().slice(0, 200), laist: String(z.laist || '').trim().slice(0, 60), piez: String(z.piez || '').trim().slice(0, 200) })).filter(z => z.zona || z.augi).slice(0, 40);
+    return put(row ? row.qty || 0 : 0, r ? Math.max(1, Math.round(30 / r)) : (row ? row.intervals : 0));
+  }
+  if (key === 'sniegs') {
+    d.tehnika = S_TEH.indexOf(v.tehnika) !== -1 ? v.tehnika : '';
+    return db.prepare('INSERT INTO sniegs_obj (anorm, aktivs, dati) VALUES (?, ?, ?) ON CONFLICT(anorm) DO UPDATE SET aktivs = excluded.aktivs, dati = excluded.dati').bind(k, akt, JSON.stringify(d)).run();
+  }
+}
+/** Lietotnes saveObj: Mājas lietas laukus nemaina — ņem esošos no DB (jaunam ierakstam — tukši, līdz aizpilda ML) */
+export async function mlKeep(db, key, k, o) {
+  const T = SVC[key][0], row = await first(db, 'SELECT * FROM ' + T + ' WHERE anorm = ?', k).catch(() => null), d = pjo(row && row.dati);
+  const od = typeof o.dati === 'string' ? pjo(o.dati) : Object.assign({}, o.dati || {});
+  if (key === 'zale') { o.m2 = row ? row.m2 : 0; o.intervals = row ? row.intervals : 10; return o; }
+  if (key === 'sniegs') { od.tehnika = d.tehnika || ''; o.dati = od; return o; }
+  o.intervals = row ? row.intervals : 0;
+  if (key === 'logi') { o.qty = row ? row.qty : 0; od.reizes = d.reizes; od.kas = d.kas || ''; }
+  if (key === 'pazemes') { o.qty = row ? row.qty : 0; od.reizes = d.reizes; od.limeni = d.limeni; od.vieta = d.vieta || ''; }
+  if (key === 'darz') { od.zonas = Array.isArray(d.zonas) ? d.zonas : []; }
+  o.dati = od; return o;
+}
+
 export async function info(db, adrese) {
   const k = anorm(adrese), out = { anorm: k };
   const oi = await first(db, 'SELECT * FROM obj_info WHERE anorm = ?', k).catch(() => null);
   out.algas = pj(oi && oi.algas, []); out.piezimes = (oi && oi.piezimes) || ''; out.pazemes = !!(oi && oi.pazemes);
   out.svc = Object.fromEntries(Object.keys(SVC).map(x => [x, !!(oi && oi[x])])); out.svcNames = Object.fromEntries(Object.keys(SVC).map(x => [x, SVC[x][2]]));
   out.ip = pj(oi && oi.ip, {}); out.parv = (oi && oi.parv) || '';
+  out.svcData = await svcData(db, k).catch(() => null);
   const pl = await first(db, 'SELECT m2 FROM pl_obj WHERE anorm = ?', k).catch(() => null), lg = await first(db, 'SELECT qty FROM logi_obj WHERE anorm = ?', k).catch(() => null);
   out.apjoms = { zale_m2: pl ? pl.m2 : null, logi: lg ? lg.qty : null };
   const d = await first(db, 'SELECT kods, vajag_uzk, vajag_set, aktivs FROM dl_obj WHERE anorm = ?', k).catch(() => null);
@@ -83,7 +149,12 @@ export async function save(db, b) {
   await db.prepare('INSERT INTO obj_info (anorm, algas, piezimes, atjaunots) VALUES (?, ?, ?, ?) ON CONFLICT(anorm) DO UPDATE SET algas = excluded.algas, piezimes = excluded.piezimes, atjaunots = excluded.atjaunots')
     .bind(k, JSON.stringify(algas), String(b.piezimes || '').trim().slice(0, 2000), now).run();
   if ('pazemes' in b && !b.svc) b.svc = { pazemes: !!b.pazemes };
+  const was = await first(db, 'SELECT * FROM obj_info WHERE anorm = ?', k).catch(() => null) || {};
   if (b.svc) for (const x of Object.keys(SVC)) if (x in b.svc) await setSvc(db, k, x, !!b.svc[x]);
+  if (b.svcData) for (const x of Object.keys(SVC)) if (b.svcData[x]) {
+    const on = b.svc && x in b.svc ? !!b.svc[x] : !!was[x];
+    await svcDataSave(db, k, x, b.svcData[x], on, on && !was[x]);
+  }
   if (b.ip) { const ip = {}; IP.forEach(x => { const n = parseInt(b.ip[x], 10); if (n >= 0 && n < 10000) ip[x] = n; }); await db.prepare('UPDATE obj_info SET ip = ? WHERE anorm = ?').bind(JSON.stringify(ip), k).run(); }
   if ('parv' in b) await db.prepare('UPDATE obj_info SET parv = ? WHERE anorm = ?').bind(String(b.parv || '').trim().slice(0, 120), k).run();
   if (b.dl) {   // Darba laiks: SMS kods un vajadzība (tā pati loģika kā Darba laika Iestatījumos)

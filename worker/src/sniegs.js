@@ -2,6 +2,7 @@
  * izpildītājs atzīmē sākumu, beigas un bildi. © VAITKEVIX, SIA
  * Maršruts POST /sniegs  { pin, action, … }.  Lomas: perms.sniegs = admin | vaditajs | izpilditajs; portāla admins = admin, citi = skatitajs; SIA ar veidu «traktorists» = izpilditajs.
  * Tabulas: sniegs_obj (traktorists, secība), sniegs_call (izsaukumi), sniegs_visit (adrese izsaukumā), sniegs_log. Laikapstākļi — kv 'wx' (wx.js). */
+import * as objinfo from './objinfo.js';
 import { claimsOf, claimApi } from './pretenzijas.js';
 import { audit } from './audit.js';
 import { chkList, chkSave, chkTake, chkOf } from './checklist.js';
@@ -113,7 +114,7 @@ export async function api(request, env, X, fetchWx) {
   try {
     if (a === 'boot') {
       const t = today();
-      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.aktivs, s.brigade, s.piezime, s.seq, s.dati, CASE WHEN i.lat != 0 THEN i.lat END lat, CASE WHEN i.lat != 0 THEN i.lng END lng FROM objects o LEFT JOIN sniegs_obj s ON s.anorm = o.anorm JOIN obj_info i ON i.anorm = o.anorm AND i.sniegs = 1 ORDER BY o.ord').all()).results || [];
+      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.aktivs, s.brigade, s.piezime, s.seq, s.dati, CASE WHEN i.lat != 0 THEN i.lat END lat, CASE WHEN i.lat != 0 THEN i.lng END lng FROM objects o JOIN sniegs_obj s ON s.anorm = o.anorm AND ' + objinfo.svcFilled.sniegs('s') + ' JOIN obj_info i ON i.anorm = o.anorm AND i.sniegs = 1 ORDER BY o.ord').all()).results || [];
       if (ROLE_W[role] < 1) objects.forEach(o => { o.piekluve = ''; });
       const ice = {}; { const wx = (await kv(db, 'wx')) || {}; Object.keys(wx).forEach(d => { const r = iceRisk(wx, d); if (r) ice[d] = r; }); }
       const calls = (await db.prepare('SELECT * FROM sniegs_call ORDER BY datums DESC, izveidots DESC LIMIT 12').all()).results || [];
@@ -142,6 +143,7 @@ export async function api(request, env, X, fetchWx) {
       const list = (Array.isArray(b.objs) ? b.objs : [b]).slice(0, 500), st = [];
       for (const o of list) {
         const k = anorm(o.adrese || o.anorm); if (!k) continue;
+        await objinfo.mlKeep(db, 'sniegs', k, o);   // pakalpojuma laukus labo tikai Mājas lietā
         st.push(db.prepare('INSERT INTO obj_info (anorm, sniegs) VALUES (?, 1) ON CONFLICT(anorm) DO UPDATE SET sniegs = 1').bind(k));   // grafikā = pakalpojums ieslēgts
         const act = !(o.aktivs === false || o.aktivs === 0), br = String(o.brigade || '').slice(0, 80), seq = Math.max(0, Math.min(9999, Math.round(+o.seq || 0)));
         st.push(db.prepare('INSERT INTO sniegs_obj (anorm, aktivs, brigade, piezime, seq, dati) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(anorm) DO UPDATE SET aktivs = excluded.aktivs, brigade = excluded.brigade, piezime = excluded.piezime, seq = excluded.seq, dati = excluded.dati')

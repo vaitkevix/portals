@@ -1,6 +1,7 @@
 /* SH | Dārzniecība — grafiks pēc intervāla (slodze, sezona, lietus), izpilde ar bildi. © VAITKEVIX, SIA
  * Maršruts POST /darz  { pin, action, … }.  Lomas portālā: perms.darz = admin | vaditajs | izpilditajs; portāla admins = admin, citi = skatitajs.
  * Objekti un grupas — no portāla (objects, groups); savas tabulas darz_obj, darz_visit, darz_log. Laikapstākļi — kopīgi (kv wx, sk. wx.js). */
+import * as objinfo from './objinfo.js';
 import { claimsOf, claimApi } from './pretenzijas.js';
 import { audit } from './audit.js';
 import { chkList, chkSave, chkTake, chkOf } from './checklist.js';
@@ -141,7 +142,7 @@ export async function api(request, env, X, fetchWx) {
   try {
     if (a === 'boot') {
       const t = today(), from = b.from || addDays(t, -7), to = b.to || addDays(t, 21);
-      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.qty, s.intervals, s.aktivs, s.brigade, s.piezime, s.veidi, s.dati, s.lat, s.lng FROM objects o LEFT JOIN darz_obj s ON s.anorm = o.anorm JOIN obj_info i ON i.anorm = o.anorm AND i.darz = 1 ORDER BY o.ord').all()).results || [];
+      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.qty, s.intervals, s.aktivs, s.brigade, s.piezime, s.veidi, s.dati, s.lat, s.lng FROM objects o JOIN darz_obj s ON s.anorm = o.anorm AND ' + objinfo.svcFilled.darz('s') + ' JOIN obj_info i ON i.anorm = o.anorm AND i.darz = 1 ORDER BY o.ord').all()).results || [];
       if (ROLE_W[role] < 1) objects.forEach(o => { o.piekluve = ''; });
       let visits = (await db.prepare("SELECT * FROM darz_visit WHERE (datums >= ? AND datums <= ?) OR (avots = 'pieteikums' AND statuss = 'plan') ORDER BY datums, steidzami DESC, prio DESC, adrese").bind(from, to).all()).results || [];
       if (me.company) visits = visits.filter(v => !v.brigade || v.brigade === me.name);   // SIA redz savus darbus
@@ -175,6 +176,7 @@ export async function api(request, env, X, fetchWx) {
       const list = (Array.isArray(b.objs) ? b.objs : [b]).slice(0, 500), st = [], C = await cfgOf(db);
       for (const o of list) {
         const k = anorm(o.adrese || o.anorm); if (!k) continue;
+        await objinfo.mlKeep(db, 'darz', k, o);   // pakalpojuma laukus labo tikai Mājas lietā
         st.push(db.prepare('INSERT INTO obj_info (anorm, darz) VALUES (?, 1) ON CONFLICT(anorm) DO UPDATE SET darz = 1').bind(k));   // grafikā = pakalpojums ieslēgts
         const act = !(o.aktivs === false || o.aktivs === 0), br = String(o.brigade || '').slice(0, 80);
         st.push(db.prepare('INSERT INTO darz_obj (anorm, qty, intervals, aktivs, brigade, piezime, veidi, dati) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(anorm) DO UPDATE SET qty = excluded.qty, intervals = excluded.intervals, aktivs = excluded.aktivs, brigade = excluded.brigade, piezime = excluded.piezime, veidi = excluded.veidi, dati = excluded.dati')

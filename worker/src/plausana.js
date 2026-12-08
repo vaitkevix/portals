@@ -1,6 +1,7 @@
 /* SH | Zāles pļaušana — grafiks, kas veidojas pats (intervāls, slodze, lietus, nepaspētie), izpilde ar bildi. © VAITKEVIX, SIA
  * Maršruts POST /pl  { pin, action, … }.  Lomas portālā: perms.pl = admin | vaditajs | izpilditajs.
  * Objekti un grupas — no portāla (tabulas objects, groups); pļaušanai savas tabulas pl_obj, pl_visit, pl_log. */
+import * as objinfo from './objinfo.js';
 import { claimsOf, claimApi } from './pretenzijas.js';
 import { personByPin, companyBy } from './portal.js';
 import { assertOpen } from './util.js';
@@ -155,7 +156,7 @@ export async function plausana(request, env, X) {
   try {
     if (a === 'boot') {
       const t = today(), from = b.from || addDays(t, -7), to = b.to || addDays(t, 14);
-      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, p.m2, p.intervals, p.aktivs, p.brigade, p.piezime, p.lat, p.lng FROM objects o LEFT JOIN pl_obj p ON p.anorm = o.anorm JOIN obj_info i ON i.anorm = o.anorm AND i.zale = 1 ORDER BY o.ord').all()).results || [];
+      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, p.m2, p.intervals, p.aktivs, p.brigade, p.piezime, p.lat, p.lng FROM objects o JOIN pl_obj p ON p.anorm = o.anorm AND ' + objinfo.svcFilled.zale('p') + ' JOIN obj_info i ON i.anorm = o.anorm AND i.zale = 1 ORDER BY o.ord').all()).results || [];
       if (ROLE_W[role] < 1) objects.forEach(o => { o.piekluve = ''; });   // vārtu / atslēgu kodi — tikai izpildītājam un vadītājam
       let visits = (await db.prepare("SELECT * FROM pl_visit WHERE (datums >= ? AND datums <= ?) OR (avots = 'pieteikums' AND statuss = 'plan') ORDER BY datums, steidzami DESC, prio DESC, adrese").bind(from, to).all()).results || [];
       if (me.company) visits = visits.filter(v => !v.brigade || v.brigade === me.name);   // SIA redz savus darbus
@@ -183,6 +184,7 @@ export async function plausana(request, env, X) {
       const list = (Array.isArray(b.objs) ? b.objs : [b]).slice(0, 500), st = [], aud = [];
       for (const o of list) {
         const k = anorm(o.adrese || o.anorm); if (!k) continue;
+        await objinfo.mlKeep(db, 'zale', k, o);   // pakalpojuma laukus labo tikai Mājas lietā
         const was = await db.prepare('SELECT p.m2, p.intervals, p.aktivs, p.brigade, o.adrese FROM pl_obj p JOIN objects o ON o.anorm = p.anorm WHERE p.anorm = ?').bind(k).first();
         if (was) { const ch = [['m²', was.m2, Math.max(0, +o.m2 || 0)], ['Intervāls', was.intervals, Math.round(+o.intervals || 10)], ['Brigāde', was.brigade, String(o.brigade || '')], ['Aktīvs', was.aktivs ? 'jā' : 'nē', o.aktivs === false || o.aktivs === 0 ? 'nē' : 'jā']].filter(x => String(x[1]) !== String(x[2]));
           if (ch.length) aud.push([was.adrese, ch]); }
