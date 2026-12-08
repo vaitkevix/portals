@@ -369,7 +369,7 @@ async function finish(env, run) {
 const isoWeek = () => { const d = new Date(today() + 'T12:00:00Z'), w = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - w + 3); const y = d.getUTCFullYear(), j = new Date(Date.UTC(y, 0, 4)); return y + '-W' + String(1 + Math.round(((d - j) / 864e5 - 3 + ((j.getUTCDay() + 6) % 7)) / 7)).padStart(2, '0'); };
 
 /** Cron (*\/5): ceturtdienās no 01:00 sāk (VZD datus publicē trešdienās), tad pa solim katrā izsaukumā */
-/* Bezmaksas Workers plānā CPU ~10 ms (praksē nogalina pie ~2 s) — Rīgas XML atspiešana tur neiet un nogalinātu VISUS */5 darbus.
+/* Bezmaksas Workers plānā CPU ~10 ms (praksē nogalina pie ~2 s) — Rīgas XML atspiešana tur neiet un nogalinātu VISUS ik-5-min. darbus.
  * Tāpēc soļi Workerī tikai, ja var VZD_SYNC = "on" (Workers Paid + [limits] cpu_ms = 60000). Citādi dati nāk no ārēja palaidēja (tas pats kods, scripts). */
 export const enabled = (env) => String(env.VZD_SYNC || '') === 'on';
 export async function cron(env) {
