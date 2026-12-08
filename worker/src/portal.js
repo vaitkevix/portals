@@ -189,7 +189,7 @@ async function dash(env, me) {
     } catch (e) { /* tabula vēl nav — izlaiž */ }
   }
   /* Darba laiks: objekti pa adresēm (SMS) — cik pilnībā darbā, kur trūkst */
-  if (!me.company && (P.dl || P.portal === 'admin')) { try { const x = await dlSummary(env.DB, td); out.dl = Object.assign({ today: 0, done: 0, late: 0, cant: 0, urgent: 0, days: {}, next: [] }, x); } catch (e) { /* tabulas vēl nav */ } }
+  if (!me.company && (P.dl || P.portal === 'admin')) { try { const x = await dlSummary(env.DB, td); out.dl = Object.assign({ today: 0, done: 0, late: 0, cant: 0, urgent: 0, days: {}, next: [] }, x); if (P.dl === 'skatitajs' && P.portal !== 'admin' && x.who) x.who.forEach(w => delete w.tel); } catch (e) { /* tabulas vēl nav */ } }
   /* Vadītāja panelis: mani objekti šodien (Darba laiks, aizvietošana, grafiki, izvešana, kaisāmmateriāls) */
   if (!me.company) { try { out.mine = await mineToday(env, me, td); } catch (e) { /* tabulas vēl nav */ } }
   /* Sākuma ekrāns «Jāizdara tagad»: gaida apstiprinājumu (Darba laiks SMS, Personāls), atvērtās pretenzijas, neapmaksātie izpildītāju rēķini */

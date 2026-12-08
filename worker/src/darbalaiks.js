@@ -138,7 +138,22 @@ export async function summary(db, d) {
   const A = await asgMap(db), st = O.map(o => objState(o, S, A)), tr = st.filter(x => x.trukst);
   return { datums: d, objekti: O.length, kartiba: st.filter(x => !x.trukst && !x.bez).length, trukst: tr.length, bez: st.filter(x => x.bez && !x.trukst).length,
     atzimejas: new Set(S.map(s => s.phone || s.vards)).size, darba: S.filter(s => !s.beidz).length,
-    truksAdr: tr.slice(0, 6).map(x => ({ a: x.adrese, u: x.uzk.statuss, s: x.set.statuss })), darbaDiena: dow(d) <= 5 };
+    truksAdr: tr.slice(0, 6).map(x => ({ a: x.adrese, u: x.uzk.statuss, s: x.set.statuss })), darbaDiena: dow(d) <= 5, who: await whoList(db, d, O, S, tr) };
+}
+/* «Darbā tagad» (portāla kartīte): vispirms trūkstošie (piesaistītie, nav atzīmējušies; SLIMS/ATV no dl:pending), tad šodienas sesijas. Līdz 40. */
+async function whoList(db, d, O, S, tr) {
+  const W = [], seen = new Set(), adr = {}; O.forEach(o => adr[o.anorm] = o.adrese);
+  try {
+    const abs = {}; ((await kv(db, 'dl:pending')) || []).forEach(p => { if ((p.tips === 'slims' || p.tips === 'atv') && p.phone && p.no && (p.lidz ? p.no <= d && d <= p.lidz : p.no === d)) abs[p.phone] = p.tips; });
+    if (tr.length) {
+      const asg = await allAssign(db), nm = {}; (await all(db, 'SELECT phone, vards FROM dl_worker WHERE aktivs = 1')).forEach(w => nm[w.phone] = w.vards);
+      tr.forEach(x => ['uzk', 'set'].forEach(k => { if (!x['vajag_' + k] || x[k].statuss !== 'nav') return;
+        asg.forEach(a => { if (a.anorm !== x.anorm || !fits(a.amats, k)) return; const key = a.phone + '|' + x.anorm; if (seen.has(key)) return; seen.add(key);
+          W.push({ v: nm[a.phone] || '', a: x.adrese, t: '', s: abs[a.phone] || 'nav', tel: a.phone }); }); }));
+    }
+  } catch (e) { /* izlaiž */ }
+  S.forEach(s => W.push({ v: s.vards || '', a: adr[s.anorm] || s.anorm, t: s.sak || '', s: s.beidz ? 'beidza' : 'darba', tel: s.phone || '' }));
+  return W.slice(0, 40);
 }
 
 /* ---------- SMS sūtīšana (sms-gate.app Cloud) ---------- */
