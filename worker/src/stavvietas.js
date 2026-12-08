@@ -1,6 +1,7 @@
 /* SH | Pazemes stāvvietu mazgāšana — grafiks pēc intervāla (slodze, sezona, iedzīvotāju paziņošana iepriekš), izpilde ar bildi. © VAITKEVIX, SIA
  * Maršruts POST /stav  { pin, action, … }.  Lomas portālā: perms.stav = admin | vaditajs | izpilditajs; portāla admins = admin, citi = skatitajs.
  * Objekti un grupas — no portāla (objects, groups); savas tabulas stav_obj, stav_visit, stav_log. Laikapstākļi — kopīgi (kv wx, sk. wx.js). */
+import * as objinfo from './objinfo.js';
 import { claimsOf, claimApi } from './pretenzijas.js';
 import { audit } from './audit.js';
 import { notifyStav } from './parvmail.js';
@@ -14,7 +15,7 @@ import { today, addDays, dow, nowStr, uid, anorm, lvD, kv, kvSet, geoQuery, CORS
 
 export const KEY = 'stav', NAME = 'Pazemes stāvvietu mazgāšana', KIND = 'stav_mazg';
 const WEATHER = [], MAX_INT = 400;
-export const DEF_CFG = {"interval": 365, "maxQty": 6000, "season": ["01-01", "12-31"], "workdays": [1, 2, 3, 4, 5], "rainMm": 99, "wetDays": 0, "frostC": -50, "noticeDays": 5, "photoReq": true, "veidi": ["Grīda nomazgāta", "Notekas iztīrītas", "Sienas / kolonnas", "Atkritumi savākti"], "photoBefore": true, "repeatDays": 7, "laiksNo": "08:00", "laiksLidz": "16:00", "zina": "Cienījamie iedzīvotāji! {datums} no {no} līdz {lidz} notiks pazemes stāvvietas mazgāšana. Lūdzam līdz {no} izbraukt ar automašīnām no stāvvietas. Paldies par sapratni! SIA SELECTUM HOME"};
+export const DEF_CFG = {"interval": 365, "maxQty": 6000, "season": ["01-01", "12-31"], "workdays": [1, 2, 3, 4, 5], "rainMm": 99, "wetDays": 0, "frostC": -50, "noticeDays": 5, "photoReq": true, "veidi": ["Grīda nomazgāta", "Notekas iztīrītas", "Sienas / kolonnas", "Atkritumi savākti"], "photoBefore": true, "repeatDays": 7, "laiksNo": "08:00", "laiksLidz": "16:00", "geoKm": 3, "geoDays": 10, "zina": "Cienījamie iedzīvotāji! {datums} no {no} līdz {lidz} notiks pazemes stāvvietas mazgāšana. Lūdzam līdz {no} izbraukt ar automašīnām no stāvvietas. Paldies par sapratni! SIA SELECTUM HOME"};
 
 /* ---------- Stāvvietu specifika ---------- */
 export const NOTEKAS = ['Kārtībā', 'Aizsērējušas', 'Ūdens uz grīdas'];
@@ -42,6 +43,8 @@ export function nextDay(from, cfg, wx) {
   return from;
 }
 
+/* Attālums km (taisnē) */
+export const km = (p, q) => { const r = Math.PI / 180, a = Math.sin((q[0] - p[0]) * r / 2) ** 2 + Math.cos(p[0] * r) * Math.cos(q[0] * r) * Math.sin((q[1] - p[1]) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(a)); };
 /* ---------- Grafika aprēķins (tīra funkcija) ----------
  * objs: [{anorm, adrese, qty, intervals, brigade}], visits: [{id, anorm, datums, statuss, prio}] → { moves, adds } */
 export function plan(objs, visits, cfg, wx, t) {
@@ -49,9 +52,22 @@ export function plan(objs, visits, cfg, wx, t) {
   const inSeason = (d) => { const md = d.slice(5); return C.season[0] <= C.season[1] ? md >= C.season[0] && md <= C.season[1] : md >= C.season[0] || md <= C.season[1]; };
   const okDay = (d) => C.workdays.indexOf(dow(d)) !== -1 && !badWx(C, wx, d);
   const qOf = {}; objs.forEach(o => qOf[o.anorm] = +o.qty || 0);
-  const load = {}; const addLoad = (d, a) => { load[d] = (load[d] || 0) + (qOf[a] || 0); }; const subLoad = (d, a) => { load[d] = (load[d] || 0) - (qOf[a] || 0); };
+  const pos = {}, brOf = {}; objs.forEach(o => { if (+o.lat && +o.lng) pos[o.anorm] = [+o.lat, +o.lng]; brOf[o.anorm] = o.brigade || ''; });
+  const load = {}, onDay = {};   // onDay[d] = [anorm…] — maršruti: tuvas stāvvietas vienā dienā
+  const addLoad = (d, a) => { load[d] = (load[d] || 0) + (qOf[a] || 0); (onDay[d] = onDay[d] || []).push(a); };
+  const subLoad = (d, a) => { load[d] = (load[d] || 0) - (qOf[a] || 0); const L = onDay[d] || [], i = L.indexOf(a); if (i !== -1) L.splice(i, 1); };
   const firstDay = (from, need) => { let d = from; for (let i = 0; i < 90; i++, d = addDays(d, 1)) if (okDay(d) && (load[d] || 0) + need <= C.maxQty) return d;
     d = from; for (let i = 0; i < 90; i++, d = addDays(d, 1)) if (okDay(d)) return d; return from; };
+  /* Maršruti: no termiņa līdz +geoDays izvēlas dienu, kurā tās pašas brigādes stāvvieta ir tuvāk par geoKm (katra vēlāka diena = +0,3 km sods) */
+  const geoDay = (from, need, a) => {
+    const p = pos[a], K = +C.geoKm || 0, W = Math.round(+C.geoDays || 0); if (!p || !K || !W) return firstDay(from, need);
+    let best = null, bs = 1e9, d = from, k = 0;
+    for (let i = 0; i < 120 && k <= W; i++, d = addDays(d, 1)) { if (!okDay(d) || (load[d] || 0) + need > C.maxQty) continue;
+      let m = K, far = 0; (onDay[d] || []).forEach(b => { const q = pos[b]; if (!q || (brOf[b] || '') !== (brOf[a] || '')) return; const x = km(p, q); if (x < m) m = x; else far = 2; });
+      if (m >= K) m = K + far;   // diena ar tālām stāvvietām — sliktāka par tukšu dienu (jauns rajons)
+      const sc = m + 0.3 * k; if (sc < bs) { bs = sc; best = d; } k++; }
+    return best || firstDay(from, need);
+  };
   const moves = [], adds = [];
   const plans = visits.filter(v => v.statuss === 'plan');
   plans.filter(v => v.datums >= t).forEach(v => addLoad(v.datums, v.anorm));   // jau plānotie — slodze pirms pārcelšanas
@@ -75,7 +91,7 @@ export function plan(objs, visits, cfg, wx, t) {
       if (!inSeason(from)) { const y = +from.slice(0, 4), s = y + '-' + C.season[0]; from = from < s ? s : (y + 1) + '-' + C.season[0]; }
       if (n && (perYear[o.anorm + '|' + from.slice(0, 4)] || 0) >= n) from = (+from.slice(0, 4) + 1) + '-' + C.season[0];   // šī gada reizes izsmeltas
       if (from > addDays(t, 400)) return;
-      const d = firstDay(from, +o.qty); adds.push({ anorm: o.anorm, adrese: o.adrese, datums: d, brigade: o.brigade || '' }); addLoad(d, o.anorm);
+      const d = geoDay(from, +o.qty, o.anorm); adds.push({ anorm: o.anorm, adrese: o.adrese, datums: d, brigade: o.brigade || '' }); addLoad(d, o.anorm);
       perYear[o.anorm + '|' + d.slice(0, 4)] = (perYear[o.anorm + '|' + d.slice(0, 4)] || 0) + 1;
     });
   return { moves, adds };
@@ -83,15 +99,32 @@ export function plan(objs, visits, cfg, wx, t) {
 
 export async function schedule(db) {
   const C = await cfgOf(db), t = today(), wx = (await kv(db, 'wx')) || {};
-  const objs = (await db.prepare('SELECT s.anorm, o.adrese, s.qty, s.intervals, s.brigade, s.dati FROM stav_obj s JOIN objects o ON o.anorm = s.anorm WHERE s.aktivs = 1').all()).results || [];
+  const objs = (await db.prepare('SELECT s.anorm, o.adrese, s.qty, s.intervals, s.brigade, s.dati, CASE WHEN i.lat IS NOT NULL AND i.lat != 0 THEN i.lat ELSE s.lat END lat, CASE WHEN i.lat IS NOT NULL AND i.lat != 0 THEN i.lng ELSE s.lng END lng FROM stav_obj s JOIN objects o ON o.anorm = s.anorm LEFT JOIN obj_info i ON i.anorm = s.anorm WHERE s.aktivs = 1').all()).results || [];
   const visits = (await db.prepare("SELECT id, anorm, datums, statuss, prio, avots FROM stav_visit WHERE statuss = 'plan' OR (statuss = 'done' AND datums >= ?)").bind(addDays(t, -800)).all()).results || [];
   const r = plan(objs, visits, C, wx, t), st = [];
   const adrOf = {}; objs.forEach(o => adrOf[o.anorm] = o.adrese); const vOf = {}; visits.forEach(v => vOf[v.id] = v);
-  r.moves.forEach(m => { st.push(db.prepare("UPDATE stav_visit SET datums = ?, prio = 1, parcelts = parcelts + 1, pazinots = '' WHERE id = ?").bind(m.datums, m.id));
+  r.moves.forEach(m => { st.push(db.prepare("UPDATE stav_visit SET datums = ?, prio = 1, parcelts = parcelts + 1, pazinots = '', seq = 0 WHERE id = ?").bind(m.datums, m.id));
     st.push(log(db, (adrOf[(vOf[m.id] || {}).anorm] || 'Adrese') + ' → ' + lvD(m.datums) + ' (' + m.why + ')')); });
   r.adds.forEach(a => st.push(db.prepare('INSERT INTO stav_visit (id, anorm, adrese, datums, brigade, izveidots) VALUES (?, ?, ?, ?, ?, ?)').bind(uid(), a.anorm, a.adrese, a.datums, a.brigade, nowStr())));
   for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
   return { moved: r.moves.length, added: r.adds.length };
+}
+
+/* «Sakārtot maršrutus»: esošos automātiskos izbraukumus, kas vēl nav paziņošanas logā un nav paziņoti, pārliek pa dienām tā,
+ * lai tuvas stāvvietas būtu vienā dienā. Neko nedzēš — tikai maina datumu tiem pašiem ierakstiem. */
+export async function regroup(db) {
+  const C = await cfgOf(db), t = today(), wx = (await kv(db, 'wx')) || {}, lim = addDays(t, (C.noticeDays || 0) + 2), M = (await kv(db, 'stav:mailed')) || {};
+  const objs = (await db.prepare('SELECT s.anorm, o.adrese, s.qty, s.intervals, s.brigade, s.dati, CASE WHEN i.lat IS NOT NULL AND i.lat != 0 THEN i.lat ELSE s.lat END lat, CASE WHEN i.lat IS NOT NULL AND i.lat != 0 THEN i.lng ELSE s.lng END lng FROM stav_obj s JOIN objects o ON o.anorm = s.anorm LEFT JOIN obj_info i ON i.anorm = s.anorm WHERE s.aktivs = 1').all()).results || [];
+  const visits = (await db.prepare("SELECT id, anorm, datums, statuss, prio, avots, pazinots, sakums FROM stav_visit WHERE statuss = 'plan' OR (statuss = 'done' AND datums >= ?)").bind(addDays(t, -800)).all()).results || [];
+  const free = visits.filter(v => v.statuss === 'plan' && v.avots !== 'pieteikums' && !v.prio && !v.pazinots && !v.sakums && v.datums > lim && !M[v.id]);
+  const fid = new Set(free.map(v => v.id)), r = plan(objs, visits.filter(v => !fid.has(v.id)), C, wx, t), to = {};
+  r.adds.forEach(a => { if (!to[a.anorm]) to[a.anorm] = a.datums; });
+  const adrOf = {}; objs.forEach(o => adrOf[o.anorm] = o.adrese);
+  const st = [], ch = free.filter(v => to[v.anorm] && to[v.anorm] !== v.datums);
+  ch.forEach(v => st.push(db.prepare("UPDATE stav_visit SET datums = ?, seq = 0 WHERE id = ? AND statuss = 'plan'").bind(to[v.anorm], v.id)));
+  if (ch.length) st.push(log(db, 'Maršruti sakārtoti: ' + ch.length + ' izbraukumi pārlikti pa rajoniem'));
+  for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
+  return { regrouped: ch.length, checked: free.length };
 }
 
 /* Koordinātas: no citām lietotnēm (tā pati adrese), tad Nominatim (≤ 1/s) */
@@ -155,7 +188,7 @@ export async function api(request, env, X, fetchWx) {
   try {
     if (a === 'boot') {
       const t = today(), from = b.from || addDays(t, -7), to = b.to || addDays(t, 21);
-      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.qty, s.intervals, s.aktivs, s.brigade, s.piezime, s.veidi, s.dati, s.lat, s.lng FROM objects o LEFT JOIN stav_obj s ON s.anorm = o.anorm JOIN obj_info i ON i.anorm = o.anorm AND i.pazemes = 1 ORDER BY o.ord').all()).results || [];   // tikai objekti ar pazemes stāvvietu (Administrēšana → Objekti)
+      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.qty, s.intervals, s.aktivs, s.brigade, s.piezime, s.veidi, s.dati, CASE WHEN i.lat IS NOT NULL AND i.lat != 0 THEN i.lat ELSE s.lat END lat, CASE WHEN i.lat IS NOT NULL AND i.lat != 0 THEN i.lng ELSE s.lng END lng FROM objects o JOIN stav_obj s ON s.anorm = o.anorm AND ' + objinfo.svcFilled.pazemes('s') + ' JOIN obj_info i ON i.anorm = o.anorm AND i.pazemes = 1 ORDER BY o.ord').all()).results || [];   // tikai objekti ar pazemes stāvvietu (Administrēšana → Objekti)
       if (ROLE_W[role] < 1) objects.forEach(o => { o.piekluve = ''; });
       let visits = (await db.prepare("SELECT * FROM stav_visit WHERE (datums >= ? AND datums <= ?) OR (avots = 'pieteikums' AND statuss = 'plan') ORDER BY datums, steidzami DESC, prio DESC, adrese").bind(from, to).all()).results || [];
       if (me.company) visits = visits.filter(v => !v.brigade || v.brigade === me.name);   // SIA redz savus darbus
@@ -168,7 +201,7 @@ export async function api(request, env, X, fetchWx) {
     }
     if (a === 'month') {
       const ym = String(b.ym || today().slice(0, 7)).slice(0, 7);
-      const visits = (await db.prepare('SELECT id, anorm, adrese, datums, statuss, prio, parcelts, foto, izpilditajs, laiks, iemesls, pazinots, avots, steidzami, brigade FROM stav_visit WHERE substr(datums, 1, 7) = ? ORDER BY datums').bind(ym).all()).results || [];
+      const visits = (await db.prepare('SELECT id, anorm, adrese, datums, statuss, prio, parcelts, foto, izpilditajs, laiks, iemesls, pazinots, avots, steidzami, brigade, seq FROM stav_visit WHERE substr(datums, 1, 7) = ? ORDER BY datums').bind(ym).all()).results || [];
       return out({ ok: true, visits: me.company ? visits.filter(v => !v.brigade || v.brigade === me.name) : visits });
     }
     if (a === 'obj') {
@@ -182,6 +215,16 @@ export async function api(request, env, X, fetchWx) {
       await db.prepare("UPDATE stav_visit SET statuss = 'plan', iemesls = '' WHERE id = ? AND statuss = 'cant'").bind(String(b.id || '')).run();
       return out({ ok: true });
     }
+    if (a === 'reorder') {   // maršruta secība dienā vienai brigādei: order = [id…]; tukšs = atpakaļ automātiski
+      need('vaditajs');
+      const d = String(b.datums || ''), br = String(b.brigade || '').slice(0, 80); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('Nav datuma');
+      const L = (Array.isArray(b.order) ? b.order : []).map(String).slice(0, 200), st = [db.prepare('UPDATE stav_visit SET seq = 0 WHERE datums = ? AND brigade = ?').bind(d, br)];
+      L.forEach((id, i) => st.push(db.prepare('UPDATE stav_visit SET seq = ? WHERE id = ? AND datums = ? AND brigade = ?').bind(i + 1, id, d, br)));
+      await db.batch(st);
+      await audit(db, me.name, NAME, 'Maršruts ' + lvD(d) + ' · ' + (br || 'bez brigādes'), ['Secība', '', L.length ? L.length + ' adreses ar roku' : 'automātiski']);
+      return out({ ok: true });
+    }
+    if (a === 'regroup') { need('vaditajs'); await fetchWx(db).catch(() => 0); const g = await regroup(db); return out(Object.assign({ ok: true }, g, await schedule(db))); }
     if (a === 'geo') { need('vaditajs'); return out(Object.assign({ ok: true }, await geocode(db, 12))); }
     if (a === 'saveObj') {
       need('vaditajs');
@@ -189,12 +232,13 @@ export async function api(request, env, X, fetchWx) {
       const list = (Array.isArray(b.objs) ? b.objs : [b]).slice(0, 500), st = [], C = await cfgOf(db);
       for (const o of list) {
         const k = anorm(o.adrese || o.anorm); if (!k) continue;
+        await objinfo.mlKeep(db, 'pazemes', k, o);   // pakalpojuma laukus labo tikai Mājas lietā
         const act = !(o.aktivs === false || o.aktivs === 0), br = String(o.brigade || '').slice(0, 80);
         st.push(db.prepare('INSERT INTO obj_info (anorm, pazemes) VALUES (?, 1) ON CONFLICT(anorm) DO UPDATE SET pazemes = 1').bind(k));   // grafikā = ir pazemes stāvvieta
         st.push(db.prepare('INSERT INTO stav_obj (anorm, qty, intervals, aktivs, brigade, piezime, veidi, dati) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(anorm) DO UPDATE SET qty = excluded.qty, intervals = excluded.intervals, aktivs = excluded.aktivs, brigade = excluded.brigade, piezime = excluded.piezime, veidi = excluded.veidi, dati = excluded.dati')
           .bind(k, Math.max(0, Math.min(1e6, +o.qty || 0)), Math.max(1, Math.min(MAX_INT, Math.round(+o.intervals || C.interval))), act ? 1 : 0, br, String(o.piezime || '').slice(0, 300),
             (Array.isArray(o.veidi) ? o.veidi : String(o.veidi || '').split(',')).map(x => String(x).trim()).filter(x => (C.veidi || []).indexOf(x) !== -1).join(','), JSON.stringify(cleanObj(o.dati))));
-        st.push(act ? db.prepare("UPDATE stav_visit SET brigade = ? WHERE anorm = ? AND statuss = 'plan'").bind(br, k) : db.prepare("DELETE FROM stav_visit WHERE anorm = ? AND statuss = 'plan' AND avots != 'pieteikums'").bind(k));
+        st.push(act ? db.prepare("UPDATE stav_visit SET seq = CASE WHEN brigade = ? THEN seq ELSE 0 END, brigade = ? WHERE anorm = ? AND statuss = 'plan'").bind(br, br, k) : db.prepare("DELETE FROM stav_visit WHERE anorm = ? AND statuss = 'plan' AND avots != 'pieteikums'").bind(k));
       }
       for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
       for (const o of list.slice(0, 50)) { const w = OLD[anorm(o.adrese || o.anorm)]; if (!w) continue;   // G3
@@ -218,8 +262,8 @@ export async function api(request, env, X, fetchWx) {
       const v = await db.prepare('SELECT * FROM stav_visit WHERE id = ?').bind(String(b.id || '')).first(); if (!v || v.statuss === 'done') throw new Error('Nav atrasts vai jau izpildīts');
       if (/^\d{4}-\d{2}-\d{2}$/.test(b.datums || '') && b.datums < today() && b.datums !== v.datums) throw new Error('Datums nevar būt pagātnē');
       const d = /^\d{4}-\d{2}-\d{2}$/.test(b.datums || '') ? b.datums : v.datums, hmv = (x, y) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x || '')) ? x : y;
-      await db.batch([db.prepare('UPDATE stav_visit SET datums = ?, laiks_no = ?, laiks_lidz = ?, brigade = ?, apraksts = ?, steidzami = ? WHERE id = ?')
-        .bind(d, hmv(b.laiksNo, v.laiks_no), hmv(b.laiksLidz, v.laiks_lidz), b.brigade != null ? String(b.brigade).slice(0, 80) : v.brigade, b.apraksts != null ? String(b.apraksts).slice(0, 500) : v.apraksts, b.steidzami != null ? (b.steidzami ? 1 : 0) : v.steidzami, v.id)]);
+      await db.batch([db.prepare('UPDATE stav_visit SET datums = ?, laiks_no = ?, laiks_lidz = ?, brigade = ?, apraksts = ?, steidzami = ?, seq = CASE WHEN datums = ? AND brigade = ? THEN seq ELSE 0 END WHERE id = ?')
+        .bind(d, hmv(b.laiksNo, v.laiks_no), hmv(b.laiksLidz, v.laiks_lidz), b.brigade != null ? String(b.brigade).slice(0, 80) : v.brigade, b.apraksts != null ? String(b.apraksts).slice(0, 500) : v.apraksts, b.steidzami != null ? (b.steidzami ? 1 : 0) : v.steidzami, d, b.brigade != null ? String(b.brigade).slice(0, 80) : v.brigade, v.id)]);
       { const n = await db.prepare('SELECT * FROM stav_visit WHERE id = ?').bind(v.id).first() || v;   // G3 kas ko mainīja
         await audit(db, me.name, NAME, v.adrese, [['Datums', v.datums, n.datums], ['Laiks', (v.laiks_no || '') + '–' + (v.laiks_lidz || ''), (n.laiks_no || '') + '–' + (n.laiks_lidz || '')], ['Izpildītājs', v.brigade, n.brigade], ['Apraksts', v.apraksts, n.apraksts], ['Steidzami', v.steidzami ? 'jā' : 'nē', n.steidzami ? 'jā' : 'nē']].filter(x => String(x[1]) !== String(x[2])));
         if (n.datums !== v.datums || n.laiks_no !== v.laiks_no) {   // F-stav(1): pārcelts → e-pasts pārvaldniekam un mājas lapa (planOf) atjaunojas pati
@@ -277,7 +321,7 @@ export async function api(request, env, X, fetchWx) {
       } else {
         const why = String(b.iemesls || 'Nepaspēja').slice(0, 60), C = await cfgOf(db), wx = (await kv(db, 'wx')) || {};
         const d = nextDay(addDays(v.datums > today() ? v.datums : today(), 1), C, wx);
-        await db.batch([db.prepare('UPDATE stav_visit SET datums = ?, prio = 1, parcelts = parcelts + 1, iemesls = ?, izpilditajs = ?, pazinots = \'\' WHERE id = ?').bind(d, why, (me.who || me.name), v.id),
+        await db.batch([db.prepare('UPDATE stav_visit SET datums = ?, prio = 1, parcelts = parcelts + 1, iemesls = ?, izpilditajs = ?, pazinots = \'\', seq = 0 WHERE id = ?').bind(d, why, (me.who || me.name), v.id),
           log(db, v.adrese + ' → ' + lvD(d) + ' (' + why.toLowerCase() + ', ' + me.name + ')')]);
         await audit(db, me.who || me.name, NAME, v.adrese, ['Datums (nevar: ' + why + ')', v.datums, d]);
         push(X, env, async () => notify(env, (await managers(env, KEY)).filter(n => n !== me.name), { title: NAME + ' · nevar', body: v.adrese + ': ' + why + ' (' + me.name + ') → ' + lvD(d), url: '/sh/#stav' }));
@@ -291,8 +335,8 @@ export async function api(request, env, X, fetchWx) {
       ['laiksNo', 'laiksLidz'].forEach(k => { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(c[k] || ''))) n[k] = c[k]; });
       if (typeof c.zina === 'string' && c.zina.trim()) n.zina = c.zina.trim().slice(0, 800);
       if (typeof c.zinaRu === 'string' && c.zinaRu.trim()) n.zinaRu = c.zinaRu.trim().slice(0, 800);   // E9: paziņojums krieviski
-      num('rainMm', 0, 99); num('repeatDays', 1, 60); num('wetDays', 0, 3); num('maxQty', 1, 1e6); num('interval', 1, MAX_INT); num('frostC', -50, 20); num('noticeDays', 0, 30);
-      ['wetDays', 'interval', 'noticeDays'].forEach(k => n[k] = Math.round(n[k]));
+      num('rainMm', 0, 99); num('repeatDays', 1, 60); num('wetDays', 0, 3); num('maxQty', 1, 1e6); num('interval', 1, MAX_INT); num('frostC', -50, 20); num('noticeDays', 0, 30); num('geoKm', 0, 50); num('geoDays', 0, 30);
+      ['wetDays', 'interval', 'noticeDays', 'geoDays'].forEach(k => n[k] = Math.round(n[k]));
       if (typeof c.photoReq === 'boolean') n.photoReq = c.photoReq;
       if (Array.isArray(c.workdays) && c.workdays.length) n.workdays = c.workdays.map(Number).filter(x => x >= 1 && x <= 7);
       if (Array.isArray(c.season) && /^\d\d-\d\d$/.test(c.season[0]) && /^\d\d-\d\d$/.test(c.season[1])) n.season = c.season;
