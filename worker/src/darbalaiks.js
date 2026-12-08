@@ -527,6 +527,18 @@ async function boot(db, d, role) {
     r[k].ppl = ph.map(p => { const x = mine.filter(s => (s.phone || s.vards) === p); return !x.length ? (abOf(p) ? 'promb' : 'nav') : x.some(s => !s.beidz) ? 'darba' : 'beidza'; });
     if (role >= 2) r[k].pn = ph.map(p => Wn[p] || (/^\+?\d+$/.test(p) ? '' : p));   // vārdi (paralēli ppl) — jaunajam sarakstam «J. Ozols · nav atnācis»
     if (r[k].statuss === 'nav' && r[k].ppl.length && r[k].ppl.every(x => x === 'promb')) r[k].promb = true; }));
+  /* Pa cilvēkam (lietotnes saraksts): katrs piesaistītais + katrs šodien atzīmējies; statuss pēc tālruņa, ne lomas.
+     s: darba | beidza | nav | slims | atv | cits; sms=1 — «SLIMS» vēl gaida apstiprinājumu. Vārdus/tālruņus viesim nedod. */
+  const PEND = ((await kv(db, 'dl:pending')) || []).filter(q => q.tips === 'slims' && (!q.no || q.no <= d) && (!q.lidz || q.lidz >= d));
+  st.forEach(r => { const mine = S.filter(s => s.anorm === r.anorm), isPh = (p) => /^\+?\d+$/.test(p);
+    const keys = [...new Set(AS.filter(w => w.anorm === r.anorm).map(w => w.phone).concat(mine.map(s => s.phone || s.vards)))];
+    r.ppl = keys.map(p => { const x = mine.filter(s => (s.phone || s.vards) === p), as = AS.find(w => w.anorm === r.anorm && w.phone === p);
+      const ab = x.length ? '' : abOf(p), pend = !x.length && !ab && PEND.some(q => q.phone === p), open = x.filter(z => !z.beidz);
+      const o = { amats: as ? as.amats : (x[0] && x[0].amats) || '', s: x.length ? (open.length ? 'darba' : 'beidza') : ab ? (ab === 'A' ? 'atv' : ab === 'B' || ab === 'S' ? 'slims' : 'cits') : pend ? 'slims' : 'nav',
+        sak: x.length ? (open.length ? open[0].sak : x[0].sak) : '', beidz: x.length && !open.length ? x[x.length - 1].beidz : '' };
+      if (pend) o.sms = 1;
+      if (role >= 2) { o.v = Wn[p] || (isPh(p) ? '' : p); o.phone = isPh(p) ? p : ''; }
+      return o; }); });
   /* Šodien prombūtnē (piesaistītie aktīvie darbinieki): slimības lapa, atvaļinājums u.c. — ar ierakstu, lai var slēgt */
   const AL = await absList(db, d, d), asPh = new Set(AS.map(w => w.phone));
   const promb = role >= 2 ? (await all(db, 'SELECT phone, vards FROM dl_worker WHERE aktivs = 1')).filter(w => asPh.has(w.phone) && abOf(w.phone)).map(w => { const k = abOf(w.phone), rec = AL.find(x => x.vkey === absKey(w.vards));
