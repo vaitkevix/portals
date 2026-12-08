@@ -160,13 +160,19 @@ export async function sendSms(env, to, text, anorm) {
   let st = 'nav vārtejas';
   for (let i = 0; i < list.length; i += 50) {
     const part = list.slice(i, i + 50);
+    let gid = '';
     if (env.SMS_USER && env.SMS_PASS) {
-      try { const r = await fetch(SMS_API + '/messages', { method: 'POST', headers: { Authorization: gwAuth(env), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ textMessage: { text: String(text).slice(0, 640) }, phoneNumbers: part, ttl: 3600 }) });
-        st = r.ok ? 'nosūtīts' : 'kļūda ' + r.status; if (!r.ok) console.error('sms', r.status, (await r.text()).slice(0, 200)); }
-      catch (e) { st = 'kļūda'; console.error('sms', e); }
+      for (let t = 0; t < 4; t++) {   // 429 = vārteja «pārāk bieži» → mēģina vēlreiz (2, 5, 10 s)
+        try { const r = await fetch(SMS_API + '/messages', { method: 'POST', headers: { Authorization: gwAuth(env), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ textMessage: { text: String(text).slice(0, 640) }, phoneNumbers: part, ttl: 3600 }) });
+          if (r.ok) { st = 'rindā'; try { gid = String((await r.json()).id || ''); } catch (e) {} break; }   // telefons vēl nav aizsūtījis — statusu atjauno webhook sms:sent/delivered/failed
+          st = 'kļūda ' + r.status; console.error('sms', r.status, (await r.text()).slice(0, 200));
+          if ((r.status !== 429 && r.status < 500) || t === 3) break;
+          const ra = +r.headers.get('Retry-After'); await new Promise(z => setTimeout(z, Math.min(15, ra > 0 ? ra : [2, 5, 10][t]) * 1000)); }
+        catch (e) { st = 'kļūda'; console.error('sms', e); if (t === 3) break; await new Promise(z => setTimeout(z, 2000)); }
+      }
     }
-    for (const p of part) await logSms(db, 'izej', p, anorm, text, st);
+    for (const p of part) await logSms(db, 'izej', p, anorm, text, st, gid);
   }
   return list.length;
 }
@@ -370,6 +376,17 @@ export async function hook(request, env, X, url) {
   }
   let b = {}; try { b = JSON.parse(raw); } catch (e) { return new Response('bad json', { status: 400 }); }
   const db = env.DB;
+  const evOut = { 'sms:sent': 'nosūtīts', 'sms:delivered': 'piegādāts', 'sms:failed': 'kļūda: telefons nenosūtīja' };
+  if (evOut[b.event]) {   // izejošās SMS liktenis no telefona
+    const p = b.payload || {}, mid = String(p.messageId || ''), ph = normPhone(p.phoneNumber || '');
+    let st = evOut[b.event]; if (b.event === 'sms:failed' && p.reason) st += ' (' + String(p.reason).slice(0, 80) + ')';
+    if (mid) await db.prepare("UPDATE dl_sms SET statuss = ? WHERE msg_id = ? AND virziens = 'izej'" + (ph ? ' AND phone = ?' : '') + (b.event === 'sms:sent' ? " AND statuss = 'rindā'" : '')).bind(...[st, mid].concat(ph ? [ph] : [])).run();
+    return out({ ok: true }); }
+  if (X && X.bg && env.SMS_USER && env.SMS_PASS && (await kv(db, 'dl:hookEv')) !== '2') {   // vienreiz piereģistrē izejošo SMS statusu webhookus
+    await kvSet(db, 'dl:hookEv', '2').run();
+    const u = new URL(request.url), i = u.pathname.indexOf('/dl'), base = u.origin + (i > 0 ? u.pathname.slice(0, i) : '');
+    X.bg((async () => { for (const ev of Object.keys(evOut)) { const r = await fetch(SMS_API + '/webhooks', { method: 'POST', headers: { Authorization: gwAuth(env), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: base + '/dl/sms?key=' + encodeURIComponent(env.DL_HOOK_KEY), event: ev }) }); console.log('dl hook', ev, r.status); } })().catch(e => console.error('dl hookEv', e))); }
   if (b.event === 'system:ping') { await kvSet(db, 'dl:ping', { laiks: nowStr(), health: (b.payload && b.payload.health) || {} }).run(); return out({ ok: true }); }
   if (b.event !== 'sms:received') return out({ ok: true, skip: b.event || '' });
   const p = b.payload || {}, phone = normPhone(p.sender || p.phoneNumber), text = String(p.message || '').slice(0, 300), msgId = String(p.messageId || b.id || '');
@@ -735,7 +752,7 @@ export async function api(request, env, X) {
         const old = await (await fetch(SMS_API + '/webhooks', { headers: { Authorization: gwAuth(env) } })).json();
         for (const w of (Array.isArray(old) ? old : [])) if (/\/dl\/sms/.test(w.url || '') && w.id) await fetch(SMS_API + '/webhooks/' + encodeURIComponent(w.id), { method: 'DELETE', headers: { Authorization: gwAuth(env) } });
       } catch (e) { console.error('webhooks', e); }
-      for (const ev of ['sms:received', 'system:ping']) { const r = await fetch(SMS_API + '/webhooks', { method: 'POST', headers: { Authorization: gwAuth(env), 'Content-Type': 'application/json' },
+      for (const ev of ['sms:received', 'system:ping', 'sms:sent', 'sms:delivered', 'sms:failed']) { const r = await fetch(SMS_API + '/webhooks', { method: 'POST', headers: { Authorization: gwAuth(env), 'Content-Type': 'application/json' },
           body: JSON.stringify({ url: base + '/dl/sms?key=' + encodeURIComponent(env.DL_HOOK_KEY), event: ev }) }); res.push(ev + ': ' + r.status); }
       return out({ ok: true, rezultats: res }); }
     return out({ ok: false, error: 'Nezināma darbība' });
