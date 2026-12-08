@@ -29,7 +29,7 @@ export function iceRisk(wx, d) { const x = wx[d] || {}, p = wx[addDays(d, -1)] |
   if (x.t >= -2 && x.t <= 1 && (x.r || 0) >= 0.3) return 'nokrišņi ap 0° (' + deg(x.t) + ')';
   if (x.t < 0 && (p.r || 0) >= 0.5 && (p.t == null || p.t > 0)) return 'lietus → sals (' + deg(x.t) + ')';
   return ''; }
-function cleanObj(d) { d = d || {}; return { tehnika: TEHNIKA.indexOf(d.tehnika) !== -1 ? d.tehnika : 'Traktors' }; }
+function cleanObj(d) { d = d || {}; const h = Math.round(Math.max(0, Math.min(48, +String(d.stundas == null ? '' : d.stundas).replace(',', '.') || 0)) * 4) / 4; const o = { tehnika: TEHNIKA.indexOf(d.tehnika) !== -1 ? d.tehnika : 'Traktors' }; if (h) o.stundas = h; return o; }   // stundas — pie 15 cm sniega (labo Sniegā)
 function cleanDone(d) { d = d || {}; return { zona: !!d.zona, tehnika: TEHNIKA.indexOf(d.tehnika) !== -1 ? d.tehnika : '', kaisits: KAISA.indexOf(d.kaisits) !== -1 ? d.kaisits : 'Nav', kg: int(d.kg, 0, 99999), kravas: int(d.kravas, 0, 999) }; }
 
 async function cfgOf(db) { return Object.assign({}, DEF_CFG, (await kv(db, 'sniegs:cfg')) || {}); }
