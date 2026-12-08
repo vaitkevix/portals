@@ -11,6 +11,7 @@ import { allAlgas } from './objinfo.js';
 import * as PC from './perscard.js';
 import * as AB from './prombutnes.js';
 import { audit } from './audit.js';
+import { aiCall, aiLimit } from './ai.js';
 
 const TAB = { hire: 'Personāls · Pieņemšana', vac: 'Personāls · Atvaļinājumi', users: '⚙ Personāls Lietotāji', lists: '⚙ Personāls Saraksti', set: '⚙ Personāls Iestatījumi' };
 const HIRE_HEADERS = ['ID', 'Iesniegts', 'Iesniedza', 'Vārds, Uzvārds', 'Personas kods', 'Deklarētā adrese', 'Telefons', 'E-pasts', 'Invaliditāte', 'Pensionārs', 'Veselības pārbaude',
@@ -35,7 +36,7 @@ const BEGIN_TIME = ['Kodu kalkulators', 'Aplikācija viedtālrunī'];
 const STATUSES = ['Jauns', 'Apstrādē', 'Apstiprināts', 'Noraidīts'];
 const INVAL = ['NĒ', '1. grupa', '2. grupa', '3. grupa'];
 const OBJ_SEP = '; ', AM_SEP = ' — ';
-const READS = ['login', 'records', 'calendar', 'days', 'pay', 'employee', 'mailSet', 'docGet', 'gdprExport', 'absList', 'mgrPay'], WRITES = ['absSave', 'absDel', 'hire', 'vacation', 'change', 'bonus', 'status', 'delete', 'saveMailSet', 'resend', 'checkSet', 'docUpload', 'docSet', 'gdprAnon', 'endJob'];
+const READS = ['login', 'records', 'calendar', 'days', 'pay', 'employee', 'mailSet', 'docGet', 'gdprExport', 'absList', 'mgrPay', 'myEmps'], WRITES = ['absSave', 'absDel', 'hire', 'vacation', 'change', 'bonus', 'status', 'delete', 'saveMailSet', 'resend', 'checkSet', 'docUpload', 'docSet', 'gdprAnon', 'endJob', 'aiBonus', 'ovpPhoto'];
 
 const all = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).all()).results || [];
 const kvGet = async (db, k) => { const r = await db.prepare('SELECT v FROM kv WHERE k = ?').bind(k).first(); return r ? r.v : null; };
@@ -65,7 +66,7 @@ function objEntry(o, withAlga) {
 const noAlga = (v) => splitObj(v).map(e => objEntry(objPair(e), false)).join(OBJ_SEP);
 const objAlgaSum = (v) => Math.round(splitObj(v).reduce((s, e) => s + (objPair(e).alga || 0), 0) * 100) / 100;
 const eur = (n) => (Math.round(n * 100) / 100).toString().replace('.', ',') + ' EUR';
-function parseObj(v, hire) {
+function parseObj(v, hire, keepAlga) {
   const byName = {}, order = [];
   splitObj(v).forEach(e => {
     const p = objPair(e), name = p.name.replace(/[;—]/g, ',').trim();
@@ -82,7 +83,7 @@ function parseObj(v, hire) {
     const noA = order.filter(k => !(byName[k].alga > 0)).map(k => byName[k].name);
     if (noA.length) throw new Error('Norādiet algu objektam: ' + noA.join(', '));
   }
-  return order.map(k => objEntry(byName[k], hire)).join(OBJ_SEP);
+  return order.map(k => objEntry(byName[k], hire || (keepAlga && byName[k].alga > 0))).join(OBJ_SEP);
 }
 
 /* ---------- datumi (UTC «kalendāra» datumi; laiks — Rīga) ---------- */
@@ -261,15 +262,23 @@ async function submitHire(env, user, f) {
   const banka = req('banka', 'Banka');
   const iban = normIBAN(req('iban', 'IBAN'));
   const piez = String(f.piezimes || '').trim();
+  // Dokumentu bildes (2026-12-08): OVP — ja nav bildes, «Gaida OVP»; invaliditāte — obligāti kartiņa + personas dokuments
+  const docs = (Array.isArray(f.docs) ? f.docs : []).filter(d => d && /^data:image\//.test(String(d.data || ''))).slice(0, 4);
+  const hasDoc = (t) => docs.some(d => d.tips === t);
+  if (inval !== 'NĒ' && f.docs !== undefined && (!hasDoc('Invaliditātes apliecība') || !hasDoc('Pase / ID karte'))) throw new Error('Invaliditātei pievienojiet bildes: invaliditātes kartiņa un personas dokuments.');
+  const ovp = f.docs === undefined ? '' : hasDoc('Veselības pārbaude') ? 'ok' : 'gaida';   // vecā lietotnes versija (bez docs) — kā līdz šim
 
   const dup = (await all(db, "SELECT id, sakums FROM pers_hire WHERE pk = ? AND statuss NOT IN ('Noraidīts', 'Dzēsts')", pk)).find(r => { const d = toDate(r.sakums); return d && d.getTime() === sakums.getTime(); });
   if (dup) throw new Error('Šis darbinieks ar šo datumu jau ir pieteikts (' + dup.id + ').');
   const id = await nextId(db, 'P');
   await insert(db, 'pers_hire', HIRE_COLS, [id, stamp(), user.name, vards, pk, adrese, tel, epasts, inval, pens, vesel, sia, objekts, amats, dmy(sakums), String(alga), banka, iban, piez, 'Jauns', '', '', bt]);
+  if (ovp) await db.prepare('UPDATE pers_hire SET ovp = ? WHERE id = ?').bind(ovp, id).run();
+  const docErr = [];
+  for (const d of docs) { try { await PC.docPut(env, user, { vards, tips: d.tips, name: (d.tips || 'Dokuments') + ' ' + vards + '.jpg', data: d.data }); } catch (e) { docErr.push(d.tips + ': ' + (e.message || e)); } }
 
-  const mailErr = await mailHire(env, { id, by: user.name, vards, pk, adrese, tel, epasts, inval, pens, vesel, sia, objekts, amats, sakums: dmy(sakums), alga, banka, iban, piez, bt });
+  const mailErr = await mailHire(env, { id, by: user.name, vards, pk, adrese, tel, epasts, inval, pens, vesel: vesel + (ovp === 'gaida' ? ' · gaida OVP bildi' : ovp === 'ok' ? ' · bilde pievienota' : ''), sia, objekts, amats, sakums: dmy(sakums), alga, banka, iban, piez, bt });
   if (mailErr) await db.prepare('UPDATE pers_hire SET mail_err = ? WHERE id = ?').bind(mailErr, id).run();
-  return { id, mailErr };
+  return { id, mailErr, ovp, docErr: docErr.join('; ') };
 }
 
 function previewDays(no, lidz) { const a = parseDate(no), b = parseDate(lidz); return b < a ? null : countDays(a, b); }
@@ -377,7 +386,7 @@ async function employee(db, user, vards) {
   const name = String(vards || '').trim(), k = name.toLowerCase(); if (!name) throw new Error('Nav darbinieka');
   const mine = (r) => String(r.vards || r.darbinieks || '').trim().toLowerCase() === k;
   const H = (await rowsOf(db, 'hire')).filter(mine), G = (await rowsOf(db, 'chg')).filter(mine), V = (await rowsOf(db, 'vac')).filter(mine), B = (await rowsOf(db, 'bonus')).filter(mine);
-  if (user.role !== 'admin' && !H.concat(G, V, B).some(r => r.iesniedza === user.name)) throw new Error('Nav piekļuves šim darbiniekam');
+  if (user.role !== 'admin' && !H.concat(G, V, B).some(r => r.iesniedza === user.name) && !(await myEmployees(db, user))[nmK(name)]) throw new Error('Nav piekļuves šim darbiniekam');
   const admin = user.role === 'admin' && !user.viewer, h = H.filter(r => r.statuss !== 'Noraidīts').slice(-1)[0] || {};
   const cur = { sia: h.sia || '', objekts: noAlga(h.objekts || ''), amats: h.amats || '', alga: Number(String(h.alga || '').replace(',', '.')) || 0, slodze: '', sakums: h.sakums || '', beidz: '',
     tel: h.tel || '', epasts: h.epasts || '', adrese: admin ? h.adrese || '' : '', pk: admin ? h.pk || '' : '', banka: h.banka || '', iban: admin ? h.iban || '' : '', inval: h.inval || '', pens: h.pens || '' };
@@ -386,6 +395,10 @@ async function employee(db, user, vards) {
     if (g.slodze) cur.slodze = g.slodze + (g.stundas ? ' · ' + g.stundas + ' h/ned.' : ''); if (g.tel) cur.tel = g.tel; if (g.epasts) cur.epasts = g.epasts;
     if (g.adrese && admin) cur.adrese = g.adrese; if (g.banka) cur.banka = g.banka; if (g.iban && admin) cur.iban = g.iban; if (g.inval) cur.inval = g.inval; if (g.pens) cur.pens = g.pens;
     if (g.beigu_datums) cur.beidz = g.beigu_datums; });
+  { let src = h.objekts || ''; G.filter(g => g.statuss === 'Apstiprināts' && g.objekts).forEach(g => { src = g.objekts; });   // objekti ar amatu un algu (grozījumiem pa objektiem)
+    const hAlg = {}; splitObj(h.objekts || '').map(objPair).forEach(o => { if (o.alga > 0) hAlg[o.name.toLowerCase()] = o.alga; });
+    cur.obj = splitObj(src).map(objPair).map(o => ({ name: o.name, amati: o.amati, alga: user.viewer ? null : (o.alga != null ? o.alga : hAlg[o.name.toLowerCase()] || null) })); }
+  cur.ovp = h.ovp || ''; cur.statuss = h.statuss || ''; cur.id = h.id || '';
   if (user.viewer) { cur.alga = 0; cur.banka = ''; }
   // Darba laiks: darbinieks pēc tālruņa vai vārda; šī un iepriekšējā mēneša stundas
   const ph = dlPhone(cur.tel), w = (ph && await db.prepare('SELECT * FROM dl_worker WHERE phone = ?').bind(ph).first()) || await db.prepare('SELECT * FROM dl_worker WHERE lower(trim(vards)) = ?').bind(k).first();
@@ -512,7 +525,8 @@ async function submitChange(env, user, f) {
   const t = (k) => String(f[k] == null ? '' : f[k]).trim();
   const v = { sia: '', objekts: '', amats: '', alga: '', slodze: '', stundas: '', adrese: '', tel: '', epasts: '', banka: '', iban: '', inval: '', pens: '', beigu_datums: '', iemesls: '' };
   if (has(0)) {
-    v.sia = t('sia'); v.objekts = f.objekts ? parseObj(f.objekts, false) : ''; v.amats = v.objekts ? objAmati(v.objekts).join(', ') : '';
+    v.sia = t('sia'); v.objekts = f.objekts ? parseObj(f.objekts, false, !!f.poObj) : ''; v.amats = v.objekts ? objAmati(v.objekts).join(', ') : '';
+    if (f.poObj && v.objekts && !has(1)) { const L = splitObj(v.objekts).map(objPair); if (L.length && L.every(o => o.alga > 0)) v.alga = String(objAlgaSum(v.objekts)); }   // grozījumi pa objektiem: kopējā alga = objektu algu summa
     if (!v.sia && !v.objekts) throw new Error('Norādiet jauno SIA vai objektu un amatu.');
   }
   if (has(1)) {
@@ -587,7 +601,7 @@ async function mailChange(env, d) {
 
 const SENS_RE = /personas kods|adrese|banka|iban|alga|summa|likme/i;
 async function getRecords(db, user, type) {
-  const headers = { hire: HIRE_HEADERS.concat(['Darba laiks']), vac: VAC_HEADERS.concat(['Strādās atvaļinājuma laikā']), chg: CHG_HEADERS.concat(['Darba laiks']), bonus: BONUS_HEADERS }[type], cols = { hire: HIRE_COLS.concat(['dl_sync']), vac: VAC_COLS.concat(['strada']), chg: CHG_COLS.concat(['dl_sync']), bonus: BONUS_COLS }[type];
+  const headers = { hire: HIRE_HEADERS.concat(['Darba laiks', 'OVP']), vac: VAC_HEADERS.concat(['Strādās atvaļinājuma laikā']), chg: CHG_HEADERS.concat(['Darba laiks']), bonus: BONUS_HEADERS }[type], cols = { hire: HIRE_COLS.concat(['dl_sync', 'ovp']), vac: VAC_COLS.concat(['strada']), chg: CHG_COLS.concat(['dl_sync']), bonus: BONUS_COLS }[type];
   let rows = (await rowsOf(db, type)).filter(r => r.id);
   if (user.role !== 'admin') rows = rows.filter(r => r.iesniedza === user.name);
   rows.reverse();
@@ -795,6 +809,48 @@ async function mgrPay(db, user, men) {
 }
 const dmyOverlap = (r, a, b) => { const x = toDate(r.no), y = toDate(r.lidz); return x && y && iso(x) <= b && iso(y) >= a; };
 
+/* ---------- 2026-12-08 Portāls v2: «Mani darbinieki», OVP bilde, piemaksas teksts ar AI. © VAITKEVIX ---------- */
+/** Vadītāja (adminam — visi) darbinieki sarakstam: amats, objekti, birka Gaida OVP / Jauns / Atvaļ. / Beidz */
+async function myEmps(db, user) {
+  const M = await myEmployees(db, user), t = todayIso(), dIso = (s) => { const d = toDate(s); return d ? iso(d) : ''; }, dd = (s) => String(s || '').slice(0, 6);
+  const H = {}; (await rowsOf(db, 'hire')).filter(r => r.vards && r.statuss !== 'Noraidīts').forEach(r => { H[nmK(r.vards)] = r; });
+  const G = {}; (await rowsOf(db, 'chg')).filter(r => r.statuss === 'Apstiprināts' && r.darbinieks).forEach(r => { const k = nmK(r.darbinieks), x = G[k] || (G[k] = {}); if (r.objekts) { x.objekts = r.objekts; x.amats = r.amats; } if (r.sia) x.sia = r.sia; if (r.beigu_datums) x.beidz = r.beigu_datums; });
+  const V = {}; (await rowsOf(db, 'vac')).filter(r => r.statuss === 'Apstiprināts' && r.darbinieks).forEach(r => { const a = dIso(r.no), b = dIso(r.lidz); if (a && b && a <= t && t <= b) V[nmK(r.darbinieks)] = r; });
+  const E = {}; (await all(db, "SELECT vkey, pedeja FROM pers_end WHERE atcelts = ''").catch(() => [])).forEach(r => { E[r.vkey] = r.pedeja; });
+  const out = [];
+  Object.keys(M).forEach(k => {
+    const h = H[k] || {}, g = G[k] || {}, end = E[k] || dIso(g.beidz);
+    if (end && end < t) return;   // darba attiecības beigušās
+    const objekts = g.objekts || h.objekts || '', amats = g.amats || h.amats || '';
+    let b = '', bd = '';
+    if (h.ovp === 'gaida') b = 'ovp';
+    else if (h.statuss === 'Jauns' || h.statuss === 'Apstrādē' || (h.sakums && dIso(h.sakums) > t)) { b = 'jauns'; bd = dd(h.sakums); }
+    else if (V[k]) { b = 'atv'; bd = dd(V[k].lidz); }
+    else if (end) { b = 'beidz'; bd = end.slice(8) + '.' + end.slice(5, 7) + '.'; }
+    out.push({ vards: M[k].vards, amats, sia: g.sia || h.sia || '', objekti: objNames(objekts), no: h.statuss && b === 'jauns' ? dd(h.sakums) : '', b, bd });
+  });
+  out.sort((a, b) => a.vards.localeCompare(b.vards, 'lv'));
+  return { list: out };
+}
+/** OVP bilde vēlāk (vadītājs saviem darbiniekiem, admins visiem) → «Gaida OVP» pazūd */
+async function ovpPhoto(env, user, b) {
+  const v = String(b.vards || '').trim(); if (!v) throw new Error('Nav darbinieka');
+  if (user.role !== 'admin' && !(await myEmployees(env.DB, user))[nmK(v)]) throw new Error('Nav piekļuves šim darbiniekam');
+  if (!/^data:image\//.test(String(b.data || ''))) throw new Error('Pievienojiet bildi');
+  await PC.docPut(env, user, { vards: v, tips: 'Veselības pārbaude', name: 'OVP ' + v + '.jpg', data: b.data });
+  return { ok: true };
+}
+const BONUS_AI_SYS = 'Tu palīdzi apsaimniekošanas uzņēmuma darbu vadītājam uzrakstīt īsu piemaksas pamatojumu personāla vadītājai latviešu valodā. ' +
+  'Pārraksti vadītāja tekstu skaidrā, pieklājīgā, lietišķā latviešu valodā ar pareizu gramatiku un garumzīmēm. Saglabā visus faktus (datumus, adreses, apjomus, summas), neko neizdomā. ' +
+  'Ja teksts ir tukšs vai ļoti īss, uzraksti 1 teikumu tikai no dotā iemesla un darbinieka, bez izdomātām detaļām. Garums: 1–3 teikumi, līdz 300 rakstzīmēm. Atbildē TIKAI gatavais teksts, bez pēdiņām.';
+async function aiBonus(env, user, b) {
+  await aiLimit(env.DB, 'pers', 200);
+  const prompt = 'Iemesls: ' + String(b.iemesls || '—').slice(0, 80) + '\nDarbinieks: ' + String(b.darbinieks || '—').slice(0, 80) + (b.objekts ? '\nObjekts: ' + String(b.objekts).slice(0, 120) : '') +
+    (b.summa ? '\nSumma: ' + String(b.summa).slice(0, 12) + ' EUR' : '') + '\n\nVadītāja teksts:\n' + (String(b.text || '').trim() ? String(b.text).slice(0, 1000) : '(tukšs)');
+  const text = await aiCall(env, BONUS_AI_SYS, prompt, 600);
+  return { text: String(text || '').trim().replace(/^["„“]|["”“]$/g, '').slice(0, 600) };
+}
+
 export async function api(env, req) {
   const db = env.DB;
   try {
@@ -823,6 +879,9 @@ export async function api(env, req) {
     else if (action === 'absSave') { await AB.absSave(env, user, req.form || {}); out = await absOut(db, user, req); }
     else if (action === 'absDel') { await AB.absDel(db, user, req.id); out = await absOut(db, user, req); }
     else if (action === 'mgrPay') out = await mgrPay(db, user, req.menesis);
+    else if (action === 'myEmps') out = await myEmps(db, user);
+    else if (action === 'aiBonus') out = await aiBonus(env, user, req);
+    else if (action === 'ovpPhoto') out = await ovpPhoto(env, user, req);
     else if (action === 'days') out = { days: previewDays(req.no, req.lidz) };
     else if (action === 'records') out = { hire: await getRecords(db, user, 'hire'), vac: await getRecords(db, user, 'vac'), chg: await getRecords(db, user, 'chg'), bonus: await getRecords(db, user, 'bonus') };
     else if (action === 'mailSet') out = await mailSet(db, user);

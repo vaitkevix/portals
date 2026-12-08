@@ -6,7 +6,7 @@ const vk = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 const isoD = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
 const nowS = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Riga', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).replace(',', '');
-export const DOC_TIPI = ['Darba līgums', 'Pase / ID karte', 'Uzturēšanās atļauja', 'Veselības pārbaude', 'Apliecība / sertifikāts', 'Instruktāžas žurnāls', 'Cits'];
+export const DOC_TIPI = ['Darba līgums', 'Pase / ID karte', 'Uzturēšanās atļauja', 'Veselības pārbaude', 'Invaliditātes apliecība', 'Apliecība / sertifikāts', 'Instruktāžas žurnāls', 'Cits'];
 export const CHECK = {
   pien: [['atslegas', 'Atslēgas izsniegtas'], ['apgerbs', 'Darba apģērbs izsniegts'], ['instr', 'Darba aizsardzības instruktāža'], ['parbaude', 'Pārbaudes laika beigas']],
   atl: [['atslegas', 'Atslēgas atdotas'], ['apgerbs', 'Darba apģērbs atdots'], ['norekins', 'Gala norēķins'], ['dl', 'Izslēgts no Darba laika']],
@@ -35,6 +35,10 @@ export async function checkSet(db, user, b) {
 }
 export async function docUpload(env, user, b) {
   if (!canEdit(user)) throw new Error('Pievienot var tikai administrators');
+  return docPut(env, user, b);
+}
+/** Dokumenta saglabāšana R2 + pers_doc (bez tiesību pārbaudes — to dara izsaucējs: docUpload, pieņemšana, OVP bilde). OVP → pers_hire.ovp = 'ok' */
+export async function docPut(env, user, b) {
   const v = str(b.vards, 120); if (!v) throw new Error('Nav darbinieka');
   const m = /^data:([\w.+/-]+);base64,(.+)$/s.exec(String(b.data || '')); if (!m) throw new Error('Nederīgs fails');
   const ct = m[1].toLowerCase(); if (!DOC_CT[ct]) throw new Error('Var pievienot PDF, bildes vai Word failus');
@@ -45,6 +49,7 @@ export async function docUpload(env, user, b) {
   await env.FOTO.put(id, bin, { httpMetadata: { contentType: ct }, customMetadata: { app: 'pers', name: nos } });
   await env.DB.prepare('INSERT INTO pers_doc (id, vkey, vards, tips, nosaukums, derigs, r2, ct, izmers, pievienoja, laiks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, vk(v), v, tips, nos, isoD(b.derigs), id, ct, bin.length, user.name, nowS()).run();
   await audit(env.DB, user.name, 'Personāls', v, ['Dokuments', '', tips + ' · ' + nos + (isoD(b.derigs) ? ' · derīgs līdz ' + b.derigs : '')]);
+  if (tips === 'Veselības pārbaude') await env.DB.prepare("UPDATE pers_hire SET ovp = 'ok' WHERE lower(trim(vards)) = ? AND ovp = 'gaida'").bind(vk(v)).run().catch(() => {});
   return card(env.DB, v);
 }
 export async function docSet(db, user, b) {   // derīguma maiņa vai noņemšana (paslēpj; fails R2 paliek)
