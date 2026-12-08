@@ -164,6 +164,11 @@ async function dash(env, me) {
     const c = await env.DB.prepare("SELECT COUNT(*) n, SUM(steidzami) u, SUM(CASE WHEN lower(pasutitajs) LIKE ? THEN 1 ELSE 0 END) m FROM izv_task WHERE statuss = 'Neizpildīts'").bind(me.name.toLowerCase() + '%').first();
     const top = (await env.DB.prepare("SELECT adrese a, steidzami u, termins d FROM izv_task WHERE statuss = 'Neizpildīts' ORDER BY steidzami DESC, row LIMIT 3").all()).results || [];
     out.izv = { open: (c && c.n) || 0, urgent: (c && c.u) || 0, mine: P.izv === 'pieteicejs' ? (c && c.m) || 0 : null, top: top.map(x => ({ a: x.a, u: !!x.u, d: x.d || '' })) };
+    try {   // telefona kartīte «Izvešana šodien»: izvesti šodien (izpildits «dd.mm.gggg hh:mm») un kavēti (termiņš «dd.mm.gggg» pagājis)
+      const dmy = td.slice(8, 10) + '.' + td.slice(5, 7) + '.' + td.slice(0, 4);
+      const x = await env.DB.prepare("SELECT SUM(CASE WHEN statuss = 'Izpildīts' AND izpildits LIKE ? THEN 1 ELSE 0 END) dt, SUM(CASE WHEN statuss = 'Neizpildīts' AND termins LIKE '__.__.____' AND substr(termins, 7, 4) || '-' || substr(termins, 4, 2) || '-' || substr(termins, 1, 2) < ? THEN 1 ELSE 0 END) late FROM izv_task WHERE statuss IN ('Izpildīts', 'Neizpildīts')").bind(dmy + '%', td).first();
+      out.izv.dt = (x && x.dt) || 0; out.izv.late = (x && x.late) || 0;
+    } catch (e) { /* nav obligāti */ }
   }
   if (P.kais) {
     const c = await env.DB.prepare("SELECT COUNT(*) n FROM kais_task WHERE statuss NOT IN ('Piegādāts', 'Atcelts')").first();
@@ -225,6 +230,34 @@ async function mineToday(env, me, td) {
   return { n: list.length, problem: list.filter(o => o.i).length, trukst: list.filter(o => o.dl && o.dl.t).length, darbi: list.reduce((n, o) => n + o.aizv[0] + Object.values(o.g).reduce((m, g) => m + g[0], 0), 0), list };
 }
 
+/* Viesa (pārvaldnieka) telefona sākums — tikai viesim atļautās lietotnes (kv guest:cfg); bildes tikai, ja slēdzis «Bildes» ieslēgts. Vārdi, piezīmes netiek atdoti. */
+async function guestHome(env) {
+  const db = env.DB, cfg = await guestCfg(db); if (!cfg.on) return { on: false };
+  const fmt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Riga' }), td = fmt.format(new Date()), w0 = fmt.format(new Date(Date.now() - 6 * 864e5)), old = fmt.format(new Date(Date.now() - 120 * 864e5));
+  const ids = (s) => String(s || '').split(/[\s,]+/).map(x => { const m = /[?&]id=([\w-]{20,80})/.exec(x) || /\/d\/([\w-]{20,80})/.exec(x); return m ? m[1] : /^[\w-]{20,80}$/.test(x) ? x : ''; }).filter(Boolean);
+  const T = [['pl', 'pl_visit'], ['logi', 'logi_visit'], ['sniegs', 'sniegs_visit'], ['darz', 'darz_visit'], ['stav', 'stav_visit']].filter(([k]) => cfg.apps[k]);
+  let tot = 0, done = 0, late = 0; const rec = [];
+  for (const [k, tb] of T) {
+    try {
+      const c = await db.prepare(`SELECT SUM(CASE WHEN datums >= ? AND datums <= ? THEN 1 ELSE 0 END) n, SUM(CASE WHEN datums >= ? AND datums <= ? AND statuss = 'done' THEN 1 ELSE 0 END) d, SUM(CASE WHEN datums < ? AND datums >= ? AND statuss = 'plan' THEN 1 ELSE 0 END) l FROM ${tb}`).bind(w0, td, w0, td, td, old).first();
+      tot += (c && c.n) || 0; done += (c && c.d) || 0; late += (c && c.l) || 0;
+      const r = (await db.prepare(`SELECT adrese, datums, foto FROM ${tb} WHERE statuss = 'done' AND datums <= ? ORDER BY datums DESC LIMIT 8`).bind(td).all()).results || [];
+      r.forEach(x => { const f = ids(x.foto); rec.push({ k, a: x.adrese, d: x.datums, n: f.length, f: cfg.data.foto ? f[0] || '' : '' }); });
+    } catch (e) { /* tabulas vēl nav */ }
+  }
+  if (cfg.apps.izv) {
+    try {
+      const r = (await db.prepare("SELECT adrese, izpildits, foto_pec FROM izv_task WHERE statuss = 'Izpildīts' ORDER BY row DESC LIMIT 8").all()).results || [];
+      r.forEach(x => { const m = /^(\d{2})\.(\d{2})\.(\d{4})/.exec(x.izpildits || ''), f = ids(x.foto_pec); if (m) rec.push({ k: 'izv', a: x.adrese, d: m[3] + '-' + m[2] + '-' + m[1], n: f.length, f: cfg.data.foto ? f[0] || '' : '' }); });
+      const l = await db.prepare("SELECT COUNT(*) n FROM izv_task WHERE statuss = 'Neizpildīts' AND termins LIKE '__.__.____' AND substr(termins, 7, 4) || '-' || substr(termins, 4, 2) || '-' || substr(termins, 1, 2) < ?").bind(td).first();
+      late += (l && l.n) || 0;
+    } catch (e) { /* nav obligāti */ }
+  }
+  rec.sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  const objs = ((await db.prepare('SELECT adrese FROM objects ORDER BY adrese').all().catch(() => ({ results: [] }))).results || []).map(o => o.adrese);
+  return { on: true, week: { tot, done, pct: tot ? Math.round(done / tot * 100) : null }, late, recent: rec.slice(0, 12), objects: objs };
+}
+
 export async function portal(request, env, ctx, hooks) {
   if (request.method === 'OPTIONS') return new Response(null, { headers: P_CORS });
   if (request.method !== 'POST') return pj({ ok: true, app: 'SH | Portāls' });
@@ -232,6 +265,7 @@ export async function portal(request, env, ctx, hooks) {
   try {
     if (a === 'login' || a === 'check') await ensureSeed(env.DB);
     if (a === 'lists') return pj(Object.assign({ ok: true }, await hooks.lists()));
+    if (a === 'guestHome') return pj(Object.assign({ ok: true }, await guestHome(env)));   // pārvaldnieka (viesa) telefona sākums: % šonedēļ, kavēti, pēdējie darbi
     if (a === 'guest') return pj(Object.assign({ ok: true }, await guestPublic(env.DB)));   // skatīšanās režīms: kuras lietotnes viesim (publiski)
     if (a === 'login') {
       const me = await personByPin(env.DB, b.pin) || await companyBy(env.DB, 'pass', b.pin);
