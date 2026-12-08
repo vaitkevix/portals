@@ -1301,7 +1301,7 @@ const SEC_DESC = { export: 'Lejupielādējiet datus Excel failā — pārskatam 
 /* Objekti pārcelti uz Mājas lietu (2026-11-24): cilne paslēpta, kods paliek (atgriezt — izņemt 'objects' no ADM_HIDE) */
 /* Rēķinu izrakstīšana pagaidām izslēgta (2026-12-01, lietotāja lēmums): paslēpts UI, kods un dati paliek. Ieslēgt — INV_OFF = false */
 const INV_OFF = true, MONTH_OFF = true;   // MONTH_OFF: «Mēneša noslēgums» (saskaņošana, slēgšana) arī paslēpts
-/* Pieteikumi (kreq, mbox, maja) un Noliktava (inv, season) paslēpti 2026-12-08 (lietotāja lēmums): kods un dati paliek. Atgriezt — REQ_OFF = false */
+/* Pieteikumi (kreq, mbox, maja) un Noliktava (inv, season) izņemti 2026-12-08 (lietotāja lēmums): Worker atslēdz arī publiskās lapas, dati dzēsti pēc kopijas (R2 backup/pieteikumi-noliktava-2026-12-08.sql.gz) */
 const REQ_OFF = true;
 const ADM_HIDE = ['objects'].concat(REQ_OFF ? ['kreq', 'mbox', 'maja', 'inv', 'season'] : [], INV_OFF ? ['invoices', 'sinv', 'clients', 'reports'] : [], MONTH_OFF ? ['month', 'close'] : []);   // INV_OFF: arī «Klienti un rēķini» (2026-12-01)
 const LK = { types: 'Darbu veidi (Aizvietošana)', materiali: 'Materiāli (Kaisāmmateriāls)', bankas: 'Bankas', atv_veidi: 'Atvaļinājuma veidi', amati: 'Amati', tel_kodi: 'Tālruņa kodi' };

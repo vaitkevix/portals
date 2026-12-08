@@ -111,7 +111,7 @@ async function viewPost(request, env) {
   const c = await clientOf(db, b.k);
   if (!c) { await new Promise(r => setTimeout(r, 500)); return out({ ok: false, error: 'Saite vairs nav derīga' }, 404); }
   try {
-    if (b.action === 'req') return out(await clientRequest(env, request, c, b));
+    if (b.action === 'req') return out({ ok: false, error: 'Darbu pieteikšana šeit vairs nav pieejama — sazinieties ar SELECTUM HOME' });   // izņemts 2026-12-08
     if (b.action === 'inv' || b.action === 'invOne') {
       if (!c.view_pin) return out({ ok: false, error: 'Rēķinu skatīšana nav ieslēgta — sazinieties ar SELECTUM HOME' });
       const pk = 'vp:' + b.k;

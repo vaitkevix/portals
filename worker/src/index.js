@@ -98,7 +98,7 @@ export default {
   },
 
   /** I5: Cloudflare Email Routing → pieteikumi@vaitkevix.cloud → melnraksts (mail_draft). Kļūda nekad neatraida vēstuli. */
-  async email(message, env, ctx) { try { await mailbox.receive(message, env, ctx); } catch (e) { console.error('mailbox', e); } },
+  async email(message, env, ctx) { if (REQ_OFF) { try { message.setReject('Pieteikumi pa e-pastu vairs netiek pieņemti. Lūdzu, sazinieties ar SELECTUM HOME pa tālruni.'); } catch (e) {} return; } try { await mailbox.receive(message, env, ctx); } catch (e) { console.error('mailbox', e); } },
 
   /** Cron: lietotāji, darbu veidi un objekti no Google tabulas */
   async scheduled(event, env, ctx) {
@@ -132,6 +132,8 @@ export default {
   }
 };
 
+/* Pieteikumi (klientu papilddarbi, e-pasts, iedzīvotāju QR lapas) un Noliktava izņemti 2026-12-08 (lietotāja lēmums); dati dzēsti pēc kopijas R2 backup/pieteikumi-noliktava-2026-12-08.sql.gz */
+const REQ_OFF = true;
 let envRef = null;
 async function handleFetch(request, env, ctx) {
     envRef = env;
@@ -152,7 +154,7 @@ async function handleFetch(request, env, ctx) {
     if (url.pathname === '/img' || url.pathname.endsWith('/img')) return img(url, ctx, env);
     if (url.pathname === '/skait' || url.pathname.endsWith('/api/skait')) return skaitApi(request, env, url);   // skaitītāju nolasīšana (AI no bildes)
     if (url.pathname === '/view') return viewApi(request, env, url);   // skats klientam (sh/skats.html)
-    if (url.pathname === '/maja') return majaApi(request, env, url, ctx);   // mājas darbi iedzīvotājiem (sh/maja.html)
+    if (url.pathname === '/maja') return REQ_OFF ? json({ ok: false, error: 'Šī lapa vairs netiek uzturēta. Lūdzu, sazinieties ar pārvaldnieku.' }) : majaApi(request, env, url, ctx);   // mājas darbi iedzīvotājiem (sh/maja.html)
     // vaitkevix.cloud/shaizvietosana, /shizvesana → lietotnes (GitHub Pages); …/api → šis API
     for (const base in SITES) {
       if (url.pathname === base) return Response.redirect(url.origin + base + '/' + url.search, 301);

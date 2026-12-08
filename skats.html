@@ -164,7 +164,7 @@ input,textarea{font:inherit;color:inherit}
     document.documentElement.lang = lang;
     document.querySelectorAll('.lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.l === lang); b.setAttribute('aria-pressed', b.dataset.l === lang); });
     $('prev').setAttribute('aria-label', L().prev); $('next').setAttribute('aria-label', L().next); $('print').textContent = L().print; $('obj').setAttribute('aria-label', L().rObj); $('lbx').setAttribute('aria-label', L().close);
-    var tabs = [['done', L().tDone], ['plan', L().tPlan], ['req', L().tReq]]; if (D && D.pin) tabs.push(['inv', L().tInv]);
+    var tabs = [['done', L().tDone], ['plan', L().tPlan]];   // «Pieteikt darbu» izņemts 2026-12-08 if (D && D.pin) tabs.push(['inv', L().tInv]);
     $('tabs').innerHTML = tabs.map(function (t) { return '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (tab === t[0]) + '" class="' + (tab === t[0] ? 'on' : '') + '">' + esc(t[1]) + '</button>'; }).join('');
     $('bar').hidden = tab !== 'done';
     if (D) { $('cl').textContent = D.client; document.title = D.client + ' · ' + L().title; $('sub').textContent = L().sub(D.objekti.length) + ' · SELECTUM HOME';
