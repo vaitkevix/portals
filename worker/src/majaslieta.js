@@ -326,7 +326,7 @@ export async function api(request, env, X) {
       (await all(db, "SELECT adrese, datums FROM izv_task WHERE statuss != 'Dzēsts'").catch(() => [])).forEach(r => put(byA[akey(r.adrese)], iso(r.datums), 'izv'));
       (await all(db, 'SELECT adrese, datums FROM kais_task').catch(() => [])).forEach(r => put(byA[akey(r.adrese)], iso(r.datums), 'kais'));
       const vzdKand = {}; (await all(db, "SELECT anorm, COUNT(*) n FROM ml_vzd WHERE statuss = 'kand' GROUP BY anorm").catch(() => [])).forEach(r => vzdKand[r.anorm] = r.n);
-      const vi = await vzd.status(env), vzdInfo = { datums: vi.datums || '', finished: vi.finished || '', st: vi.st || '', step: vi.step || 0, of: vi.of || 0, obj: vi.obj || 0, kand: vi.kand || 0, err: (ROLE_W[role] || 0) >= 3 ? vi.err || '' : '' };
+      const vi = await vzd.status(env), vzdInfo = { datums: vi.datums || '', finished: vi.finished || '', st: vi.st || '', step: vi.step || 0, of: vi.of || 0, obj: vi.obj || 0, kand: vi.kand || 0, off: !vzd.enabled(env), err: (ROLE_W[role] || 0) >= 3 ? vi.err || '' : '' };
       return out({ ok: true, me: { name: me.name, role }, reqN, vzdKand, vzdInfo, objects, last, kinds: DOC_KINDS, parts, svc: await objinfo.svcMap(db).catch(() => ({})), names: Object.fromEntries(Object.keys(objinfo.SVC).map(x => [x, objinfo.SVC[x][2]])) });
     }
     if (a === 'obj') {
@@ -566,7 +566,7 @@ export async function api(request, env, X) {
       return out({ ok: true, stav: st.state === 'added' || st.state === 'in' ? Math.round(st.m2) : 0, stavState: st.state, ip: ipNew });
     }
     if (a === 'vzdRun') { need('admin'); const s = await vzd.start(env, me.name); await log(db, me.name + ' · VZD kadastra datu atjaunošana'); return out({ ok: true, vzdInfo: s }); }
-    if (a === 'vzdStatus') { const s = await vzd.status(env); return out({ ok: true, vzdInfo: { datums: s.datums || '', finished: s.finished || '', st: s.st || '', step: s.step || 0, of: s.of || 0, obj: s.obj || 0, kand: s.kand || 0, err: (ROLE_W[role] || 0) >= 3 ? s.err || '' : '' } }); }
+    if (a === 'vzdStatus') { const s = await vzd.status(env); return out({ ok: true, vzdInfo: { datums: s.datums || '', finished: s.finished || '', st: s.st || '', step: s.step || 0, of: s.of || 0, obj: s.obj || 0, kand: s.kand || 0, off: !vzd.enabled(env), err: (ROLE_W[role] || 0) >= 3 ? s.err || '' : '' } }); }
     if (a === 'vzdCand') {   // { anorm, part, bnr, ok } — atrastais kadastra apzīmējums: apstiprināt / nē
       need('vaditajs'); if (!k) throw new Error('Nav objekta');
       const bnr = str(b.bnr, 20); if (!/^\d{14}$/.test(bnr)) throw new Error('Nederīgs kadastra apzīmējums');

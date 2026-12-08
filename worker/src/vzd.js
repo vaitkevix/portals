@@ -184,6 +184,7 @@ async function urls() {   // resursu adreses no data.gov.lv (ja mainītas), cit�
 }
 /** Sākt jaunu sinhronizāciju (admins vai nedēļas grafiks) */
 export async function start(env, kas) {
+  if (!enabled(env)) throw new Error('Automātiskā VZD atjaunošana Workerī nav ieslēgta (vajag Cloudflare Workers Paid plānu). Dati tiek atjaunoti ar ārēju palaidēju.');
   const cur = await status(env);
   if (cur.st === 'run' && Date.now() - Date.parse(cur.t || 0) < 3 * 3600e3) return cur;
   const run = { id: Date.now().toString(36), kas: kas || 'grafiks', started: nowStr(), urls: await urls(), dirs: {}, i: 0, steps: [], addr: {}, cand: {}, bld: {}, grp: {}, par: {}, val: {}, prep: {} };
@@ -368,8 +369,11 @@ async function finish(env, run) {
 const isoWeek = () => { const d = new Date(today() + 'T12:00:00Z'), w = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - w + 3); const y = d.getUTCFullYear(), j = new Date(Date.UTC(y, 0, 4)); return y + '-W' + String(1 + Math.round(((d - j) / 864e5 - 3 + ((j.getUTCDay() + 6) % 7)) / 7)).padStart(2, '0'); };
 
 /** Cron (*\/5): ceturtdienās no 01:00 sāk (VZD datus publicē trešdienās), tad pa solim katrā izsaukumā */
+/* Bezmaksas Workers plānā CPU ~10 ms (praksē nogalina pie ~2 s) — Rīgas XML atspiešana tur neiet un nogalinātu VISUS */5 darbus.
+ * Tāpēc soļi Workerī tikai, ja var VZD_SYNC = "on" (Workers Paid + [limits] cpu_ms = 60000). Citādi dati nāk no ārēja palaidēja (tas pats kods, scripts). */
+export const enabled = (env) => String(env.VZD_SYNC || '') === 'on';
 export async function cron(env) {
-  if (!env.FOTO) return;
+  if (!env.FOTO || !enabled(env)) return;
   const s = await status(env);
   if (s.st === 'run') {
     try { const t0 = Date.now(); for (let i = 0; i < 4 && Date.now() - t0 < 15000; i++) if (!await step(env)) break; }   // solis ~1–3 s CPU (mērīts: Rīgas vērtības 1,1 milj. ierakstu ≈ 2,4 s)
