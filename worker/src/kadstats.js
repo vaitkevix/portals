@@ -14,12 +14,13 @@ function factory() {
     return Object.values(o).map(t => Object.assign(t, { m2: Math.round(t.m2 * 10) / 10 })).sort((a, b) => b.m2 - a.m2);
   }
   const telpasOf = (d) => Array.isArray(d.telpas) ? d.telpas : parseTelpas(d.citi && d.citi['Koplietošanas telpas']);
-  /* Pazemes autostāvvieta (Stāvvietu lietotnei): koplietošanas telpas pagrabā + telpu grupas, kas nav virszemes/ārtelpas */
+  /* Pazemes autostāvvieta (Stāvvietu lietotnei): koplietošanas telpas pagrabā + telpu grupas, kas nav virszemes/ārtelpas.
+   * n — vietu skaits TIKAI, ja katra vieta/boksis kadastrā ir atsevišķa telpu grupa (≤ 40 m²) un zāļu nav; citādi 0 (kadastrā vietu skaita nav) */
   function parkUnder(d) {
-    d = d || {}; let m2 = 0, n = 0;
-    (Array.isArray(d.telpas) ? d.telpas : []).forEach(t => { if (isPark(t.nosaukums) && !overGround(t.nosaukums) && (t.zona === 'Pagrabs' || /pazem/i.test(t.nosaukums))) { m2 += +t.m2 || 0; n += +t.skaits || 1; } });
-    (Array.isArray(d.grupas) ? d.grupas : []).forEach(g => { if (gPark(g) && !overGround(g.nosaukums)) { m2 += +g.m2 || 0; n++; } });
-    return { m2: r1(m2), n };
+    d = d || {}; let m2 = 0, box = 0, hall = 0;
+    (Array.isArray(d.telpas) ? d.telpas : []).forEach(t => { if (isPark(t.nosaukums) && !overGround(t.nosaukums) && (t.zona === 'Pagrabs' || /pazem/i.test(t.nosaukums))) { m2 += +t.m2 || 0; hall++; } });
+    (Array.isArray(d.grupas) ? d.grupas : []).forEach(g => { if (gPark(g) && !overGround(g.nosaukums)) { m2 += +g.m2 || 0; if (+g.m2 > 0 && +g.m2 <= 40) box++; else hall++; } });
+    return { m2: r1(m2), n: hall ? 0 : box };
   }
   /* Vienas mājas kadastra dati → skaitļi. ip = Mājas lietas «Ēkas dati» (obj_info.ip: kapnu, lifti — ar roku vai no kadastra) */
   function stats(d, ip) {
