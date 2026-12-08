@@ -718,6 +718,103 @@ button.wide{cursor:pointer}button.wide:hover{border-color:var(--line-2)}
 <style id="sh-polish">@media (max-width:600px){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}</style>
 <link rel="stylesheet" href="ui/sh-ui.css?v=1">
+<style id="adm2">/* Administrēšana — Figma 21.x (2026-12-08): baltas kartītes, u-rindas, viena galvenā poga, cilnes ar zaļu svītru */
+.sheet-bg.adm-bg .sheet.adm2{background:var(--u-bg);color:var(--u-ink);font-family:var(--u-font);padding:8px 20px 0}
+.sheet.adm2 .adm-wrap{display:block;max-width:720px;margin:0 auto;min-height:100%}
+.sheet.adm2 .adm-main{display:flex;flex-direction:column;gap:14px;min-height:calc(100dvh - 8px);max-width:none}
+.sheet.adm2 .ahd{display:flex;align-items:center;gap:8px;margin:0;min-height:44px;position:static;background:none;padding:0}
+.sheet.adm2 .ahd .sp{flex:1}.sheet.adm2 .ahd .x{display:none}
+.sheet.adm2 .u-back{display:inline-flex!important;font-size:17px}
+.sheet.adm2 .aph{display:block;margin:0}.sheet.adm2 .aph .u-h1{font-size:28px;overflow-wrap:anywhere}.sheet.adm2 .aph .u-sub{margin-top:4px}
+.sheet.adm2 .anav{display:none}
+.sheet.adm2 .asrch{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border-radius:12px;background:var(--u-surf);border:1px solid var(--u-line);color:var(--u-ink-3);cursor:text}
+.sheet.adm2 .asrch input{flex:1;min-width:0;border:0;background:none;outline:none;font:600 16px/1.2 var(--u-font);color:var(--u-ink);height:50px;padding:0}
+.sheet.adm2 .asrch:focus-within{border-color:var(--u-brand);box-shadow:0 0 0 1px var(--u-brand)}
+.sheet.adm2 .u-card .u-row{min-height:74px;padding:12px 0}
+.sheet.adm2 .u-row .u-badge{margin-left:4px}
+.sheet.adm2 .u-row.off b{color:var(--u-ink-3)}
+.sheet.adm2 .u-foot{margin-top:auto;position:sticky;bottom:0;z-index:2}
+.sheet.adm2 #aBody{display:flex;flex-direction:column;gap:14px}
+.sheet.adm2 .u-tabs{margin:0 0 2px}
+.sheet.adm2 .u-seg button{min-height:44px}
+.sheet.adm2 .aempty2{text-align:center}.sheet.adm2 .aempty2 b{display:block;font:800 17px/1.3 var(--u-font)}.sheet.adm2 .aempty2 p{margin:6px 0 0;color:var(--u-ink-3);font:500 14px/1.4 var(--u-font)}
+.sheet.adm2 .u-card.pad .u-cap:first-child{padding-top:0}
+.sheet.adm2 .afld{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.sheet.adm2 .afld>span{font:800 15px/1.3 var(--u-font);color:var(--u-ink-2)}
+.sheet.adm2 .afld .row{display:flex;gap:8px}.sheet.adm2 .afld .row .u-input{flex:1;min-width:0}
+.sheet.adm2 .arole{padding:0 0 14px}
+.sheet.adm2 .arole .u-seg{flex-wrap:wrap}
+.sheet.adm2 .arole .u-seg button{flex:1 1 auto}
+.sheet.adm2 .arole small{display:block;margin:8px 0 0;font:500 13px/1.35 var(--u-font);color:var(--u-ink-3)}
+.sheet.adm2 .colors{display:flex;flex-wrap:wrap;gap:10px}
+.sheet.adm2 .colors button{width:36px;height:36px;border-radius:50%;border:3px solid var(--u-surf);box-shadow:0 0 0 1px var(--u-line);cursor:pointer}
+.sheet.adm2 .colors button.on{box-shadow:0 0 0 2px var(--u-ink)}
+.sheet.adm2 .u-btn.sm{min-height:48px;font-size:16px;width:auto;padding:0 18px}
+/* Panelis (21.5) */
+.sheet.adm2 .u-kpi{cursor:default;text-align:left;font:inherit;color:inherit;width:100%}
+.sheet.adm2 button.u-kpi{cursor:pointer}
+.sheet.adm2 .u-kpi b{font-size:28px}.sheet.adm2 .u-kpi b.sm{font-size:24px}
+.sheet.adm2 .pdl{display:flex;flex-direction:column}
+.sheet.adm2 .pdl>div{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--u-line)}.sheet.adm2 .pdl>div:first-child{border-top:0}
+.sheet.adm2 .pdl .a{flex:1;min-width:0;font:800 16px/1.3 var(--u-font)}.sheet.adm2 .pdl .a small{display:block;margin-top:3px;font:500 13.5px/1.35 var(--u-font);color:var(--u-ink-3)}
+.sheet.adm2 .pdl .d{flex:none;font:600 14px/1.3 var(--u-font);color:var(--u-ink-3)}
+.sheet.adm2 .dbars{background:none}
+/* Vecie elementi citās cilnēs — tajā pašā stilā */
+.sheet.adm2 .plist{display:flex;flex-direction:column;gap:0;background:var(--u-surf);border:1px solid var(--u-line);border-radius:var(--u-r-card);padding:0 16px}
+.sheet.adm2 .plist:empty{display:none}
+.sheet.adm2 .plist>.prow{border:0!important;border-top:1px solid var(--u-line)!important;border-radius:0;background:none!important;padding:14px 0;min-height:64px}
+.sheet.adm2 .plist>.prow:first-child{border-top:0!important}
+.sheet.adm2 .prow .nm b{font:800 17px/1.3 var(--u-font)}
+.sheet.adm2 .dsec,.sheet.adm2 .perm,.sheet.adm2 .card{background:var(--u-surf)!important;border:1px solid var(--u-line);border-radius:var(--u-r-card);padding:14px 16px;margin:0}
+.sheet.adm2 .dsec h4,.sheet.adm2 .perm .pt{font:800 17px/1.3 var(--u-font)}
+.sheet.adm2 .dash-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:12px 14px;border-radius:12px;background:var(--u-info-bg);color:var(--u-info);font:700 15px/1.35 var(--u-font)}
+.sheet.adm2 .dash-h .bad{color:var(--u-bad)}
+.sheet.adm2 .seg{display:flex;flex-wrap:wrap;gap:0;background:var(--u-seg);border-radius:12px;padding:4px}
+.sheet.adm2 .seg button{flex:1 1 auto;min-height:44px;border:0;background:none;border-radius:10px;font:600 15px/1.1 var(--u-font);color:var(--u-ink-3)}
+.sheet.adm2 .seg button.on{background:var(--u-surf);color:var(--u-ink);font-weight:800;box-shadow:0 1px 2px rgba(16,32,26,.08)}
+.sheet.adm2 .btn{border-radius:12px;font-family:var(--u-font);font-weight:800}
+.sheet.adm2 .btn:not(.ghost):not(.red){background:var(--u-brand);color:#fff}
+.sheet.adm2 .btn.ghost{background:var(--u-surf)!important;border:1px solid var(--u-line);color:var(--u-ink)}
+.sheet.adm2 .btn.red{background:var(--u-bad-bg);color:var(--u-bad)}
+.sheet.adm2 .chip{border-radius:8px;font:800 12px/16px var(--u-font);padding:4px 10px;background:var(--u-mut-bg);color:var(--u-mut)}
+.sheet.adm2 .chip.a{background:var(--u-ok-bg);color:var(--u-ok)}
+.sheet.adm2 .afil select,.sheet.adm2 .afil input,.sheet.adm2 .f input,.sheet.adm2 .f select,.sheet.adm2 .f textarea,.sheet.adm2 .minp,.sheet.adm2 .fsel{border-radius:12px!important;border:1px solid var(--u-line);background:var(--u-surf)!important;color:var(--u-ink);font-family:var(--u-font);font-weight:700;min-height:48px}
+.sheet.adm2 .f label,.sheet.adm2 .mfld>label{font:800 15px/1.3 var(--u-font);color:var(--u-ink-2)}
+.sheet.adm2 .tog{background:var(--u-surf);border:1px solid var(--u-line);border-radius:12px;font-weight:800}
+.sheet.adm2 .acts{position:sticky;bottom:0;padding:12px 0 calc(8px + var(--u-safe-b));background:linear-gradient(transparent,var(--u-bg) 30%);display:flex;gap:10px;margin-top:auto}
+.sheet.adm2 .acts .btn{flex:1;min-height:60px;font-size:18px}
+.sheet.adm2 .smsl{display:flex;flex-direction:column}
+.sheet.adm2 .smsr{background:none!important;border:0;border-top:1px solid var(--u-line);border-radius:0;padding:14px 0}.sheet.adm2 .smsr:first-child{border-top:0}
+.sheet.adm2 .smsr b{font:800 16px/1.3 var(--u-font)}
+.sheet.adm2 .ah2{font:800 13px/1.3 var(--u-font);color:var(--u-ink-3);margin:4px 0 -6px}
+.sheet.adm2 .agrp{display:block;background:var(--u-surf);border:1px solid var(--u-line);border-radius:var(--u-r-card);padding:0 16px}
+.sheet.adm2 .agrp>button{width:100%;border:0;border-top:1px solid var(--u-line);border-radius:0;background:none;min-height:74px;padding:12px 0}.sheet.adm2 .agrp>button:first-child{border-top:0}
+.sheet.adm2 .agrp .agi{display:none}
+.sheet.adm2 .agrp .tx b{font:800 17px/1.3 var(--u-font)}.sheet.adm2 .agrp .tx small{font:500 14px/1.35 var(--u-font);margin-top:4px}
+.sheet.adm2 p.copy,.sheet.adm2 .hint{color:var(--u-ink-3)}
+.sheet.adm2 details.ahow{background:var(--u-surf);border:1px solid var(--u-line);border-radius:var(--u-r-card);padding:12px 16px}
+@media(min-width:900px){
+  body:has(#vHome:not([hidden])) .sheet-bg.adm-bg{top:76px}
+  body:has(#vHome:not([hidden])) .sheet-bg.adm-bg .sheet.adm2{height:calc(100dvh - 76px)}
+  .sheet-bg.adm-bg .sheet.adm2{padding:24px 40px 0}
+  .sheet.adm2 .adm-wrap{max-width:1240px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:32px;align-items:start}
+  .sheet.adm2 .adm-wrap.home{display:block;max-width:720px}
+  .sheet.adm2 .adm-main{min-height:calc(100dvh - 100px)}
+  .sheet.adm2 .anav{display:block;position:sticky;top:0;padding:4px 12px;margin-top:4px}
+  .sheet.adm2 .anav .u-row{min-height:0;padding:12px 10px;margin:0 -10px;border-radius:10px;border-top-color:transparent;width:calc(100% + 20px)}
+  .sheet.adm2 .anav .u-row+.u-row{border-top:1px solid var(--u-line);border-radius:0}
+  .sheet.adm2 .anav .u-row b{font-size:16px}.sheet.adm2 .anav .u-row small{font-size:13px}
+  .sheet.adm2 .anav .u-row.on b{color:var(--u-brand)}.sheet.adm2 .anav .u-row.on{box-shadow:inset 3px 0 0 var(--u-brand)}
+  .sheet.adm2 .anav .u-row:hover b{color:var(--u-brand)}
+  .sheet.adm2 .anav .u-row>span{flex:none}.sheet.adm2 .anav .u-row>.u-t{flex:1}.sheet.adm2 .anav .u-row .u-chev{width:20px;height:20px}
+  .sheet.adm2 .ahd .bk.top{display:none!important}
+  .sheet.adm2 .ahd:not(:has(.bk:not(.top))){display:none}
+  .sheet.adm2 .u-foot{flex-direction:row;justify-content:flex-end}.sheet.adm2 .u-foot>.u-btn,.sheet.adm2 .u-foot>.u-btns{width:auto;min-width:280px}
+  .sheet.adm2 .acts{justify-content:flex-end}.sheet.adm2 .acts .btn{flex:0 0 220px}
+  .sheet.adm2 .u-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .sheet.adm2 .plist{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}
+  .sheet.adm2 .plist>.prow:nth-child(2){border-top:0!important}
+}
+</style>
 <style id="m-phone">/* Telefons <900 px — Figma «Portāls v2» (40:2, 40:111, 38:154, 38:318, 39:418, 39:117, 39:337, 38:5). Datorā #mv nav redzams. */
 .mv{display:none}
 @media(max-width:899px){
@@ -1250,11 +1347,10 @@ function homeDesk(D, mode) {
     : [['home', T_('nav.today', 'Šodien'), () => scrollTo({ top: 0, behavior: 'smooth' })],
       mode === 'sia' ? ['mon', T_('nav.month', 'Mēnesis'), () => siaMonthSheet()] : apps().includes('ml') ? ['obj', T_('nav.objects', 'Objekti'), () => openApp('ml')] : null,
       ['apps', T_('nav.apps', 'Lietotnes'), () => $('dApps').scrollIntoView({ behavior: 'smooth', block: 'start' })],
-      me.admin ? ['rep', L3('Atskaites', 'Отчёты', 'Reports'), () => openAdmin('panel')] : null,
       me.admin ? ['adm', T_('menu.admin', 'Administrēšana'), () => openAdmin()] : null].filter(Boolean);
   $('dTabs').setAttribute('aria-label', T_('nav.main', 'Galvenā izvēlne'));
-  $('dTabs').innerHTML = T.map(([id, l], i) => `<button type="button" data-dt="${i}" class="${i ? '' : 'on'}"${i ? '' : ' aria-current="page"'}>${esc(l)}</button>`).join('');
-  $('dTabs').onclick = (e) => { const b = e.target.closest('[data-dt]'); if (b) T[+b.dataset.dt][2](); };
+  $('dTabs').innerHTML = T.map(([id, l], i) => `<button type="button" data-dt="${i}" data-id="${id}" class="${i ? '' : 'on'}"${i ? '' : ' aria-current="page"'}>${esc(l)}</button>`).join('');
+  $('dTabs').onclick = (e) => { const b = e.target.closest('[data-dt]'); if (!b) return; const t = T[+b.dataset.dt]; if (t[0] !== 'adm' && $('sheetBg')) closeSheet(); t[2](); };
   $('dBrand').querySelector('b').textContent = L3('Portāls', 'Портал', 'Portal');
   $('dBrand').onclick = T[0][2]; $('dBrand').setAttribute('aria-label', L3('Portāls — sākums', 'Портал — главная', 'Portal — home'));
   $('dBell').hidden = !!me.guest; $('dBell').title = T_('menu.push', 'Paziņojumi'); $('dBell').setAttribute('aria-label', T_('menu.push', 'Paziņojumi')); $('dBell').onclick = () => pushSheet();
@@ -1697,7 +1793,7 @@ function sheet(html) { const had = $('sheetBg'); if (had) had.remove(); else S.s
   if (!(history.state && history.state.sheet)) history.pushState(Object.assign({}, history.state, { sheet: 1 }), '');
   setTimeout(() => { if (sh.isConnected && !sh.contains(document.activeElement)) sh.focus({ preventScroll: true }); }, 30);
   return sh; }
-function closeSheet(fromPop) { const b = $('sheetBg'); if (!b) return; b.remove();
+function closeSheet(fromPop) { const b = $('sheetBg'); if (!b) return; b.remove(); dtSet('');
   if (!fromPop && history.state && history.state.sheet) history.replaceState(Object.assign({}, history.state, { sheet: 0 }), '');
   const f = S.sheetFrom; S.sheetFrom = null; if (f && f.isConnected && f.focus) f.focus({ preventScroll: true });
   if (S.tourLater && $('vApp').hidden) setTimeout(maybeTour, 600); }
@@ -1989,7 +2085,7 @@ function drawPanel() {
   $('dBk').onclick = async (e) => { const b = e.target; b.disabled = true; b.textContent = 'Veido…'; try { await api('backupNow'); toast('Rezerves kopija izveidota'); A.D.stale = 1; drawPanel(); } catch (err) { toast(netMsg(err), 'err'); b.disabled = false; b.textContent = 'Izveidot tagad'; } };
 }
 /* ---------- Administrēšana: cilvēki un pilnvaras + pamatdati (viens saraksts visām lietotnēm) ---------- */
-const TABS = [['export', 'Eksports'], ['month', 'Saskaņošana'], ['close', 'Slēgt mēnesi'], ['panel', 'Kopskats'], ['people', 'Lietotāji'], ['objects', 'Objekti'], ['groups', 'Objektu grupas'], ['clients', 'Klienti'], ['reports', 'Izpildes akti'], ['invoices', 'Rēķini klientiem'], ['sinv', 'Rēķini no SIA'], ['companies', 'SIA'], ['parv', 'Pārvaldnieki'], ['kreq', 'Papilddarbi no klientiem'], ['maja', 'Iedzīvotāju lapas'], ['season', 'Ziemas krājumi'], ['inv', 'Noliktava un tehnika'], ['lists', 'Izvēļu saraksti'], ['mail', 'E-pasts'], ['mbox', 'Pieteikumi pa e-pastu'], ['sms', 'SMS'], ['guest', 'Skatīšanās režīms'], ['audit', 'Izmaiņu vēsture'], ['review', 'Dubultās adreses']];
+const TABS = [['export', 'Eksports'], ['month', 'Saskaņošana'], ['close', 'Slēgt mēnesi'], ['panel', 'Kopskats'], ['people', 'Lietotāji'], ['objects', 'Objekti'], ['groups', 'Objektu grupas'], ['clients', 'Klienti'], ['reports', 'Izpildes akti'], ['invoices', 'Rēķini klientiem'], ['sinv', 'Rēķini no SIA'], ['companies', 'SIA'], ['parv', 'Pārvaldnieki'], ['kreq', 'Papilddarbi no klientiem'], ['maja', 'Iedzīvotāju lapas'], ['season', 'Ziemas krājumi'], ['inv', 'Noliktava un tehnika'], ['lists', 'Izvēļu saraksti'], ['mail', 'E-pasts'], ['mbox', 'Pieteikumi pa e-pastu'], ['sms', 'SMS'], ['guest', 'Skatīšanās režīms'], ['audit', 'Izmaiņu vēsture'], ['review', 'Dubultās adreses'], ['sys', 'Iestatījumi']];
 /* Viens teikums katrai sadaļai — kas tā ir (rāda lapas augšā) */
 const SEC_DESC = { export: 'Lejupielādējiet datus Excel failā — pārskatam vai ielādei Horizon.', month: 'Katru mēnesi: pārbaudiet izpildītāju (SIA) darbus un saskaņojiet tos.', close: 'Kad viss saskaņots — aizslēdziet mēnesi, lai neviens vairs nemaina darbus.',
   panel: 'Kopējais skats: cik izdarīts, kas nokavēts, līgumi, apkopes un rezerves kopija.', people: 'Visi, kas var ieiet portālā ar PIN, un ko katrs drīkst katrā lietotnē.', groups: 'Objektu grupas (piem. pēc rajona), lai vienā reizē piešķirtu darbus.',
@@ -2011,65 +2107,107 @@ const CPERM = [['izv', 'izvedejs', 'Izvedējs'], ['kais', 'kurjers', 'Kurjers'],
 const objByParv = (n) => A.svc && A.svc.map ? Object.values(A.svc.map).filter(x => x.parv === n).length : 0;
 const isDoer = (c) => CPERM.some(x => c.kinds.includes(x[1]));
 const A = { tab: 'home', q: '', M: null, f: {} };
-/* Administrēšanas grupas (sānjosla datorā, flīzes telefonā) */
+/* Administrēšana (2026-12-08, Figma 21.1–21.7): viens saraksts ar sadaļām → sadaļa atsevišķā ekrānā ar «‹ Atpakaļ». Datorā — sadaļas kreisajā kartītē, augšā portāla josla */
 const AIC = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const AGR = [
-  ['month', 'Mēneša noslēgums', AIC('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 15l2.5 2.5 4.5-5"/>'), ['month', 'close'], 'Saskaņot darbus, slēgt mēnesi', 'rose'],
-  ['money', 'Klienti un rēķini', AIC('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>'), ['clients', 'reports', 'invoices'], INV_OFF ? 'Cenas un izpildes akti' : 'Cenas, akti, rēķini klientiem', 'mint'],
-  ['sia', 'SIA', AIC('<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'), ['companies', 'sinv'], INV_OFF ? 'SIA, kas izved, kaisa, pļauj' : 'SIA, viņu cenas un rēķini', 'sand'],
-  ['pv', 'Pārvaldnieki', AIC('<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 10h.01M15 10h.01"/>'), ['parv'], 'Kas pārvalda mājas', 'mint'],
-  ['ppl', 'Lietotāji', AIC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'), ['people', 'groups'], 'Kas var ieiet un ko drīkst', 'sky'],
-  ['req', 'Pieteikumi', AIC('<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9.5h8M8 12.5h5"/>'), ['kreq', 'mbox', 'maja'], 'No klientiem, e-pasta, QR lapām', 'lilac'],
-  ['exp', 'Eksports', AIC('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2.5h16V17"/>'), ['export'], 'Excel un Horizon', 'sky'],
-  ['sys', 'Iestatījumi', AIC('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'), ['lists', 'mail', 'sms', 'guest', 'review', 'audit'], 'Saraksti, e-pasts, SMS, vēsture', 'peach']];
-AGR.unshift(['dash', 'Kopskats', AIC('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'), ['panel'], 'Izpilde, nokavētie, rezerves kopija', 'sky']);
-AGR.splice(AGR.findIndex(g => g[0] === 'sys'), 0, ['stock', 'Noliktava', AIC('<path d="M3 9 12 4l9 5v11H3z"/><path d="M8 20v-6h8v6"/>'), ['inv', 'season'], 'Tehnika, materiāli, ziemas krājumi', 'sand']);
-if (INV_OFF) AGR.splice(AGR.findIndex(g => g[0] === 'money'), 1);
-if (REQ_OFF) ['req', 'stock'].forEach(k => AGR.splice(AGR.findIndex(g => g[0] === k), 1));
-if (MONTH_OFF) AGR.splice(AGR.findIndex(g => g[0] === 'month'), 1);
-const ATN = (k) => k === 'home' ? 'Sākums' : ((TABS.find(t => t[0] === k) || [])[1] || k);
+const U_CHEV = '<svg class="u-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const U_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const U_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const U_SRCH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const U_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+/* Sadaļas: [atslēga, nosaukums, apraksts, cilnes] — secība kā Figma 21.1 */
+function ASECS() {
+  return [
+    ['people', L3('Cilvēki', 'Люди', 'People'), L3('Lietotāji, PIN un piekļuve', 'Пользователи, PIN и доступ', 'Users, PIN and access'), ['people']],
+    ['sia', 'SIA', L3('Izpildītāji un pārvaldnieki', 'Исполнители и управляющие', 'Contractors and managers'), INV_OFF ? ['companies', 'parv'] : ['companies', 'parv', 'sinv']],
+    REQ_OFF ? null : ['req', L3('Pieteikumi', 'Заявки', 'Requests'), L3('E-pasts, iedzīvotāju lapas', 'E-mail, страницы жильцов', 'E-mail, resident pages'), ['kreq', 'mbox', 'maja']],
+    ['panel', L3('Panelis', 'Панель', 'Dashboard'), L3('Nokavētie, rezerves kopija', 'Просроченные, резервная копия', 'Overdue, backup'), ['panel']],
+    MONTH_OFF ? null : ['month', L3('Mēneša noslēgums', 'Закрытие месяца', 'Month close'), L3('Saskaņot darbus, slēgt mēnesi', 'Согласовать работы, закрыть месяц', 'Approve jobs, close the month'), ['month', 'close']],
+    ['guest', L3('Pārvaldnieku skats', 'Вид для управляющих', 'Managers’ view'), L3('Ko redz bez konta', 'Что видно без аккаунта', 'What is visible without an account'), ['guest']],
+    ['export', L3('Eksports', 'Экспорт', 'Export'), L3('Grāmatvedībai', 'Для бухгалтерии', 'For accounting'), INV_OFF ? ['export', 'reports'] : ['export']],
+    INV_OFF ? null : ['money', L3('Klienti un rēķini', 'Клиенты и счета', 'Clients and invoices'), L3('Cenas, akti, rēķini klientiem', 'Цены, акты, счета клиентам', 'Prices, reports, client invoices'), ['clients', 'reports', 'invoices']],
+    REQ_OFF ? null : ['stock', L3('Noliktava', 'Склад', 'Stock'), L3('Tehnika, materiāli, ziemas krājumi', 'Техника, материалы, зимние запасы', 'Machinery, materials, winter stock'), ['inv', 'season']],
+    ['sys', L3('Iestatījumi', 'Настройки', 'Settings'), L3('Saraksti, e-pasts, SMS', 'Списки, e-mail, SMS', 'Lists, e-mail, SMS'), ['sys', 'lists', 'groups', 'mail', 'sms', 'review', 'audit']]
+  ].filter(Boolean);
+}
+/* Apakšlapas: atpakaļ uz sadaļas sākumu (ne uz Administrēšanu) */
+const APAR = { lists: 'sys', groups: 'sys', mail: 'sys', sms: 'sys', review: 'sys', audit: 'sys' };
+if (INV_OFF) APAR.reports = 'export';
+const ASYS = ['lists', 'groups', 'mail', 'sms', 'review', 'audit'];
+/* Cilņu nosaukumi LV/RU/EN */
+const ATN = (k) => ({ home: T_('menu.admin', 'Administrēšana'), sys: L3('Iestatījumi', 'Настройки', 'Settings'), export: L3('Eksports', 'Экспорт', 'Export'), month: L3('Saskaņošana', 'Согласование', 'Approval'), close: L3('Slēgt mēnesi', 'Закрыть месяц', 'Close month'),
+  panel: L3('Panelis', 'Панель', 'Dashboard'), people: L3('Cilvēki', 'Люди', 'People'), objects: L3('Objekti', 'Объекты', 'Properties'), groups: L3('Objektu grupas', 'Группы объектов', 'Property groups'), clients: L3('Klienti', 'Клиенты', 'Clients'),
+  reports: INV_OFF ? L3('Mēneša darbi', 'Работы за месяц', 'Monthly jobs') : L3('Izpildes akti', 'Акты выполнения', 'Completion reports'), invoices: L3('Rēķini klientiem', 'Счета клиентам', 'Client invoices'), sinv: L3('Izpildītāju rēķini', 'Счета исполнителей', 'Contractor invoices'),
+  companies: L3('Izpildītāji', 'Исполнители', 'Contractors'), parv: L3('Pārvaldnieki', 'Управляющие', 'Managers'), kreq: L3('Papilddarbi', 'Доп. работы', 'Extra jobs'), mbox: L3('Pa e-pastu', 'По e-mail', 'By e-mail'), maja: L3('Iedzīvotāju lapas', 'Страницы жильцов', 'Resident pages'),
+  season: L3('Ziemas krājumi', 'Зимние запасы', 'Winter stock'), inv: L3('Noliktava un tehnika', 'Склад и техника', 'Stock and machinery'), lists: L3('Izvēļu saraksti', 'Списки выбора', 'Pick lists'), mail: L3('E-pasts', 'E-mail', 'E-mail'), sms: 'SMS',
+  guest: L3('Ko redz pārvaldnieki', 'Что видят управляющие', 'What managers see'), audit: L3('Izmaiņu vēsture', 'История изменений', 'Change history'), review: L3('Dubultās adreses', 'Двойные адреса', 'Duplicate addresses') })[k] || ((TABS.find(t => t[0] === k) || [])[1] || k);
+const ADESC = (k) => ({ export: L3('Lejupielādējiet datus Excel failā — pārskatam vai ielādei Horizon.', 'Скачайте данные в Excel — для обзора или загрузки в Horizon.', 'Download data as Excel — for review or import into Horizon.'),
+  groups: L3('Objektu grupas (piem. pēc rajona), lai vienā reizē piešķirtu darbus.', 'Группы объектов (напр. по району), чтобы назначать работы сразу.', 'Property groups (e.g. by district) to assign jobs at once.'),
+  lists: L3('Izvēlnes, ko lieto lietotnēs (darbu veidi, bankas, amati u.c.).', 'Списки, которые используют приложения (виды работ, банки, должности и др.).', 'Lists used in the apps (job types, banks, positions etc.).'),
+  mail: L3('No kuras adreses un kam sistēma sūta e-pastus.', 'С какого адреса и кому система отправляет e-mail.', 'Which address the system sends e-mails from and to whom.'),
+  sms: L3('SMS telefons un kādos gadījumos sūtīt SMS.', 'SMS-телефон и в каких случаях отправлять SMS.', 'SMS phone and when to send SMS.'),
+  audit: L3('Kas, kad un ko mainīja.', 'Кто, когда и что изменил.', 'Who changed what and when.'),
+  review: L3('Līdzīgas adreses, kas varētu būt viens objekts — apvienot vai atstāt.', 'Похожие адреса, которые могут быть одним объектом — объединить или оставить.', 'Similar addresses that may be one property — merge or keep.'),
+  reports: INV_OFF ? L3('Datums, adrese, darbs, daudzums, izpildītājs — par mēnesi.', 'Дата, адрес, работа, количество, исполнитель — за месяц.', 'Date, address, job, quantity, contractor — for a month.') : SEC_DESC.reports })[k] || (LG() === 'lv' ? SEC_DESC[k] || '' : '');
 function admBadge(k) {
   const T = (S.dash || {}).todo || {};
   if (k === 'month') return A.MS0 ? A.MS0.wait : 0;
   return k === 'sinv' ? (T.sinvKave || 0) : k === 'kreq' ? (T.kreq || 0) : k === 'mbox' ? (T.mbox || 0) : k === 'close' ? (T.closeYm ? 1 : 0) : k === 'review' ? (A.M && A.M.review || []).length : 0;
 }
-const abd = (n) => n ? `<span class="abd">${n}</span>` : '';
-const grpOf = (k) => AGR.find(g => g[3].indexOf(k) !== -1);
+const abd = (n) => n ? `<span class="u-badge warn">${n}</span>` : '';
+const secOf = (k) => ASECS().find(g => g[3].indexOf(k) !== -1);
+const grpOf = secOf;
 const grpBadge = (g) => g[3].filter(k => ADM_HIDE.indexOf(k) === -1).reduce((n, k) => n + admBadge(k), 0);
-function navHtml() {
-  const cur = grpOf(A.tab);
-  return `<nav class="anav" id="aNav" aria-label="Administrēšana"><button type="button" data-t="home" class="${A.tab === 'home' ? 'on' : ''}" ${A.tab === 'home' ? 'aria-current="page"' : ''}><span class="agi">${AIC('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>')}</span><span>Sākums</span></button>`
-    + AGR.map(g => `<button type="button" data-g="${g[0]}" class="${cur === g ? 'on' : ''}" ${cur === g ? 'aria-current="page"' : ''}><span class="agi" style="background:var(--${g[5]})">${g[2]}</span><span>${g[1]}</span>${abd(grpBadge(g))}</button>`).join('')
-    + `<button type="button" data-go="ml" class="ext"><span class="agi">${AIC('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>')}</span><span>Objekti (Mājas lieta) ↗</span></button></nav>`;
+/* Sadaļu saraksts (telefonā sākumā, datorā kreisajā kartītē) */
+function secRows(cur) { cur = cur && cur[0];
+  return ASECS().map(g => `<button type="button" class="u-row${cur === g[0] ? ' on' : ''}" data-g="${g[0]}"${cur === g[0] ? ' aria-current="page"' : ''}><span class="u-t"><b>${esc(g[1])}</b><small>${esc(g[2])}</small></span>${grpBadge(g) ? abd(grpBadge(g)) : U_CHEV}</button>`).join('')
+    + `<button type="button" class="u-row" data-go="ml"><span class="u-t"><b>${L3('Objekti', 'Объекты', 'Properties')} ↗</b><small>${L3('Mājas lietā', 'В «Деле дома»', 'In Building file')}</small></span>${U_CHEV}</button>`;
 }
+function navHtml() { return `<nav class="anav u-card" id="aNav" aria-label="${esc(T_('menu.admin', 'Administrēšana'))}">${secRows(secOf(A.tab))}</nav>`; }
+/* Portāla augšējā josla datorā: aktīvā cilne */
+function dtSet(id) { const T = $('dTabs'); if (!T) return; T.querySelectorAll('[data-id]').forEach((b, i) => { const on = b.dataset.id === id || (!id && i === 0); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
 async function openAdmin(tab) {
   if (ADM_HIDE.indexOf(A.tab) !== -1) A.tab = 'home';
   if (tab && ADM_HIDE.indexOf(tab) !== -1) { closeSheet(); return openApp('ml'); }
-  if (!tab && A.tab !== 'home') { A.tab = 'home'; A.q = ''; A.f = {}; }   // bez norādes — sākums ar iesūtni
+  if (!tab && A.tab !== 'home') { A.tab = 'home'; A.q = ''; A.f = {}; }   // bez norādes — sākums
   if (tab && tab !== A.tab) { A.tab = tab; A.q = ''; A.f = {}; }
-  A.MS0 = null; A.MS1 = null; A.MSM = null; A.MS0L = A.MS1L = A.MSML = ''; A.D = null; A.K = null; A.KR = null; A.SINV = null; A.MJ = null; A.SZ = null; A.parv = null; A.INV = null; A.INVM = null; A.MB = null; A.rits = null;   // klientu pieteikumi un mājas lapas — svaigi katru reizi
-  const s = sheet(`<div class="hd"><h3>Administrēšana</h3>${X}</div><div class="skel"></div>`);
+  A.MS0 = null; A.MS1 = null; A.MSM = null; A.MS0L = A.MS1L = A.MSML = ''; A.D = null; A.K = null; A.KR = null; A.SINV = null; A.MJ = null; A.SZ = null; A.parv = null; A.INV = null; A.INVM = null; A.MB = null; A.rits = null; A.pd = '';
+  dtSet('adm');
+  adminShell('<div class="skel"></div>', null);
   try { const [r, m] = await Promise.all([api('people'), api('master')]); S.people = r.people; S.roles = r.roles; A.M = m; drawAdmin(); }
-  catch (e) { s.innerHTML = `<div class="hd"><h3>Administrēšana</h3>${X}</div><p>${esc(netMsg(e))}</p>`; }
+  catch (e) { adminShell(`<div class="u-note bad">${esc(netMsg(e))}</div>`, null); }
 }
 function tabsHtml() {
-  if (A.tab === 'home') return '';
-  const g = grpOf(A.tab), ks = g ? g[3].filter(k => ADM_HIDE.indexOf(k) === -1) : [A.tab];
-  return ks.length > 1 ? `<div class="seg" id="aTabs" role="tablist" style="margin:0 0 12px">${ks.map(k => `<button type="button" role="tab" aria-selected="${A.tab === k}" data-t="${k}" class="${A.tab === k ? 'on' : ''}">${ATN(k)}${admBadge(k) ? ' · ' + admBadge(k) : ''}</button>`).join('')}</div>` : '';
+  if (A.tab === 'home' || APAR[A.tab]) return '';
+  const g = secOf(A.tab), ks = g ? g[3].filter(k => ADM_HIDE.indexOf(k) === -1 && !APAR[k] && k !== 'sys') : [A.tab];
+  if (ks.length < 2) return '';
+  if (g[0] === 'sia') return `<div class="u-seg" id="aTabs" role="tablist">${ks.map(k => `<button type="button" role="tab" aria-pressed="${A.tab === k}" aria-selected="${A.tab === k}" data-t="${k}">${esc(ATN(k))}${admBadge(k) ? ' · ' + admBadge(k) : ''}</button>`).join('')}</div>`;
+  return `<div class="u-tabs" id="aTabs" role="tablist">${ks.map(k => `<button type="button" role="tab" aria-selected="${A.tab === k}" data-t="${k}">${esc(ATN(k))}${admBadge(k) ? ' · ' + admBadge(k) : ''}</button>`).join('')}</div>`;
 }
 HTMLElement.prototype.onClick = function (f) { (this._clk || (this._clk = [])).push(f); this.addEventListener('click', f); };
-function adminShell(inner, addLabel) {
-  const bg = $('sheetBg') || (sheet(''), $('sheetBg')); const s = bg.firstChild; s.classList.add('adm'); bg.classList.add('adm-bg');
+/* Pilnekrāna lapa administrēšanai (arī detaļām: cilvēks, SIA, grupa …) */
+function admPage(html) { const s = sheet(html); s.classList.add('adm', 'adm2'); s.parentNode.classList.add('adm-bg'); return s; }
+/* Galva: «‹ Atpakaļ» + liels virsraksts + pelēka rinda */
+const admHead = (back, title, sub, id) => `<div class="hd ahd">${back}<span class="sp"></span>${X}</div><div class="aph"><h1 class="u-h1" id="${id || 'shT'}">${esc(title)}</h1>${sub ? `<p class="u-sub">${esc(sub)}</p>` : ''}</div>`;
+const backBtn = (lbl, attr) => `<button class="u-back bk" type="button" ${attr || 'data-back'}>${U_BACK}${esc(lbl)}</button>`;
+function adminShell(inner, addLabel, sub, title) {
+  const bg = $('sheetBg') && $('sheetBg').firstChild.classList.contains('adm2') ? $('sheetBg') : (admPage(''), $('sheetBg')); const s = bg.firstChild;
   (s._clk || []).forEach(f => s.removeEventListener('click', f)); s._clk = [];   // pārzīmējot — bez dubultiem apstrādātājiem
   if (A.onlyList && $('aBody') && s.dataset.tab === A.tab) { $('aBody').innerHTML = inner; return s; }   // meklējot pārzīmē tikai sarakstu
   s.dataset.tab = A.tab; delete s.dataset.dirty;
-  const g = grpOf(A.tab), home = A.tab === 'home';
-  s.innerHTML = `<div class="adm-head"><div class="hd">${home ? '' : `<button class="x bk" type="button" data-t="${A.tab === 'reports' && INV_OFF ? 'export' : 'home'}" aria-label="Atpakaļ" style="font-size:18px">‹</button>`}<h3>${home ? 'Administrēšana' : esc(g ? g[1] : ATN(A.tab))}</h3>${X}</div></div><div class="adm-wrap">${navHtml()}<div class="adm-main"><div class="adm-head2">${home ? '' : `<div class="aph"><h2>${esc(ATN(A.tab))}</h2>${SEC_DESC[A.tab] ? `<p>${esc(SEC_DESC[A.tab])}</p>` : ''}</div>`}${tabsHtml()}
-    ${addLabel !== null ? `<div class="adm-top"><input id="pq" type="search" placeholder="${home ? 'Meklēt cilvēku, uzņēmumu vai sadaļu' : 'Meklēt'}" aria-label="Meklēt" value="${esc(A.q)}" autocomplete="off">${addLabel ? `<button class="btn" id="pAdd">+ ${addLabel}</button>` : ''}</div>` : ''}</div><div id="aBody">${inner}</div></div></div>`;
-  const nav = (e) => { if (e.target.closest('[data-go]')) { closeSheet(); return openApp('ml'); } const gb = e.target.closest('[data-g]'); if (gb && gb.closest('#aNav')) { A.tab = AGR.find(x => x[0] === gb.dataset.g)[3][0]; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; return; }
+  const home = A.tab === 'home', par = APAR[A.tab], g = secOf(A.tab);
+  const multi = g && g[3].filter(k => ADM_HIDE.indexOf(k) === -1 && !APAR[k] && k !== 'sys').length > 1 && !par;
+  const ttl = title || (home ? ATN('home') : multi ? g[1] : ATN(A.tab));
+  const sb = sub != null ? sub : home ? '' : multi && g[0] === 'sia' ? g[2] : ADESC(A.tab);
+  const back = home ? `<button class="u-back bk top" type="button" data-close>${U_BACK}${esc(T_('nav.me', 'Es'))}</button>`
+    : `<button class="u-back bk${par ? '' : ' top'}" type="button" data-t="${par || 'home'}">${U_BACK}${esc(par ? ATN(par) : ATN('home'))}</button>`;
+  s.innerHTML = `<div class="adm-wrap${home ? ' home' : ''}">${home ? '' : navHtml()}<div class="adm-main">${admHead(back, ttl, sb)}${tabsHtml()}
+    ${addLabel !== null ? `<label class="asrch">${U_SRCH}<input id="pq" type="search" placeholder="${esc(home ? L3('Sadaļas, cilvēki, uzņēmumi', 'Разделы, люди, компании', 'Sections, people, companies') : A.tab === 'people' ? L3('Meklēt vārdu', 'Искать имя', 'Search name') : L3('Meklēt', 'Искать', 'Search'))}" aria-label="${esc(L3('Meklēt', 'Искать', 'Search'))}" value="${esc(A.q)}" autocomplete="off"></label>` : ''}
+    <div id="aBody">${inner}</div>${addLabel ? `<div class="u-foot"><button class="u-btn" id="pAdd" type="button">${U_PLUS}${esc(addLabel)}</button></div>` : ''}</div></div>`;
+  const nav = (e) => { if (e.target.closest('[data-close]')) return closeSheet(); if (e.target.closest('[data-go]') && e.target.closest('#aNav')) { closeSheet(); return openApp('ml'); }
+    const gb = e.target.closest('[data-g]'); if (gb && gb.closest('#aNav')) { A.tab = ASECS().find(x => x[0] === gb.dataset.g)[3][0]; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; return; }
     const b = e.target.closest('[data-t]'); if (b) { A.tab = b.dataset.t; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; } };
-  if ($('aTabs')) $('aTabs').onclick = nav; $('aNav').onclick = nav; { const hb = s.querySelector('.hd .bk'); if (hb) hb.onclick = nav; }
-  { const on = document.querySelector('#aTabs .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }   // aktīvā cilne redzama arī telefonā
+  if ($('aTabs')) $('aTabs').onclick = nav; if ($('aNav')) $('aNav').onclick = nav; s.querySelector('.ahd .bk').onclick = nav;
+  { const on = document.querySelector('#aTabs [aria-selected=true]'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   let tm = 0; const inp = $('pq'); if (inp) inp.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { A.q = inp.value; A.onlyList = true; drawAdmin(); A.onlyList = false; }, 120); };
   if (A.st) { s.scrollTop = A.st; A.st = 0; }
   return s;
@@ -2087,63 +2225,33 @@ function stepsOf(M) { const waits = M.sia.reduce((n, c) => n + c.apps.filter(a =
 function msLoad(ym, key, after) { if (A[key + 'L'] === ym) return; A[key + 'L'] = ym;
   api('monthStatus', { ym }).then(r => { const x = stepsOf(r); A[key] = Object.assign(r, { wait: x.waits, steps: x.st }); A[key + 'L'] = ''; after(); }).catch(() => { A[key + 'L'] = ''; }); }
 const UNIT = (k) => k === 'aizv' ? 'darbi' : (SU[k] || ['', ''])[1];
-/* Sākums: 4 lielās kartītes (kas gaida jūs) + mēnesī izdarītais + sadaļas */
+/* Sākums (Figma 21.1): meklētājs + sadaļu saraksts vienā kartītē */
 function drawAdmHome() {
-  const T = (S.dash || {}).todo || {}, q = A.q.trim(), pl = (n, a, b) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : b), pm = pmYm(), cm = curYm();
-  const redraw = () => { if (A.tab === 'home' && !A.q) drawAdmin(); };
-  if (!A.D && !A.dLoading) { A.dLoading = 1; api('dashboard').then(r => { A.D = r; A.dLoading = 0; redraw(); }).catch(() => { A.dLoading = 0; }); }
-  if (!MONTH_OFF && (!A.MS0 || A.MS0.ym !== pm)) msLoad(pm, 'MS0', redraw);
-  if (!A.MS1 || A.MS1.ym !== cm) msLoad(cm, 'MS1', redraw);
+  const q = A.q.trim();
+  if (!A.D && !A.dLoading) { A.dLoading = 1; api('dashboard').then(r => { A.D = r; A.dLoading = 0; }).catch(() => { A.dLoading = 0; }); }
   let inner;
   if (q) {
     const n = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), nq = n(q), R = [];
-    TABS.filter(([k]) => ADM_HIDE.indexOf(k) === -1).forEach(([k, l]) => { const g = grpOf(k); if (n(l + ' ' + (SEC_DESC[k] || '')).includes(nq) || (g && n(g[1]).includes(nq))) R.push([`data-t="${k}"`, l, g ? g[1] : 'Sadaļa']); });
-    S.people.filter(p => n(p.name + ' ' + (p.phone || '')).includes(nq)).slice(0, 20).forEach(p => R.push([`data-p="${esc(p.name)}"`, p.name + (p.active ? '' : ' · neaktīvs'), 'Cilvēks']));
-    ((A.M && A.M.companies) || []).filter(c => n(c.name).includes(nq)).slice(0, 20).forEach(c => R.push([`data-c="${esc(c.name)}"`, c.name, 'Uzņēmums']));
-    inner = R.length ? `<div class="asr">${R.map(([a, t, k]) => `<button type="button" ${a}><span>${esc(t)}</span><small>${esc(k)}</small></button>`).join('')}</div>` : `<div class="aempty"><b>Nekas neatrasts</b><p>Meklē sadaļas, cilvēkus un uzņēmumus. Objektus meklējiet Mājas lietā.</p></div>`;
-  } else {
-    const M0 = A.MS0, M1 = A.MS1, wait = M0 ? M0.wait : null, done = M0 ? M0.steps.filter(Boolean).length : null;
-    const req = (T.kreq || 0) + (T.mbox || 0), inv = T.sinvKave || 0;
-    const tile = (bg, n, txt, btn, go, ic) => `<button type="button" class="abig${n ? '' : ' zero'}" data-go2="${go}" style="${n ? 'background:var(--' + bg + ')' : ''}"><span class="bi">${ic}</span><span class="bn">${n == null ? '…' : n}</span><span class="bt">${esc(txt)}</span>${n ? `<span class="bb">${esc(btn)}</span>` : '<span class="bk2">Viss kārtībā</span>'}</button>`;
-    const tiles = MONTH_OFF
-      ? tile('sand', A.D ? (A.D.lateN || 0) : null, A.D && A.D.lateN ? 'darbi nav atzīmēti vai ilgi gaida' : 'Nokavētu darbu nav', 'Skatīt', 'panel', AIC('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'))
-        + tile('lilac', req, req ? 'jauni pieteikumi' : 'Jaunu pieteikumu nav', 'Izskatīt', T.kreq ? 'kreq' : 'mbox', AIC('<path d="M4 5h16v11H8l-4 4z"/>'))
-        + tile('sky', T.pers || 0, T.pers ? 'personāla pieteikumi' : 'Personāls: nekas negaida', 'Atvērt', 'app:pers', AIC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/>'))
-        + tile('rose', T.dlGaida || 0, T.dlGaida ? 'darba laika labojumi gaida' : 'Darba laiks: nekas negaida', 'Atvērt', 'app:dl', AIC('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'))
-      : tile('rose', wait, capYm(pm) + ': darbi gaida saskaņošanu', 'Saskaņot', 'month', AIC('<path d="M20 6 9 17l-5-5"/>'))
-      + (INV_OFF ? tile('sand', A.D ? (A.D.lateN || 0) : null, A.D && A.D.lateN ? 'darbi nav atzīmēti vai ilgi gaida' : 'Nokavētu darbu nav', 'Skatīt', 'panel', AIC('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'))
-        : tile('sand', inv, inv ? (inv % 10 === 1 && inv % 100 !== 11 ? 'izpildītāja rēķins kavēts' : 'izpildītāju rēķini kavēti') : 'Kavētu rēķinu nav', 'Atvērt', 'sinv', AIC('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')))
-      + tile('lilac', req, 'jauni pieteikumi', 'Izskatīt', T.kreq ? 'kreq' : 'mbox', AIC('<path d="M4 5h16v11H8l-4 4z"/>'))
-      + tile('mint', done == null ? null : (done < M0.steps.length ? M0.steps.length - done : 0), done == null ? 'Mēneša noslēgums' : done < M0.steps.length ? capYm(pm) + ': soļi līdz slēgšanai' : capYm(pm) + ' slēgts', 'Atvērt', done != null && done < M0.steps.length && wait === 0 ? 'close' : 'month', AIC('<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'));
-    const more = [];
-    if (T.claims) more.push(['#c63d3d', pl(T.claims, 'atvērta pretenzija', 'atvērtas pretenzijas'), 'rits']);
-    if (T.pers && !MONTH_OFF) more.push(['#2f8f62', 'Personāls: ' + pl(T.pers, 'jauns pieteikums', 'jauni pieteikumi'), 'app:pers']);
-    if (T.dlGaida && !MONTH_OFF) more.push(['#d99a2b', pl(T.dlGaida, 'SMS labojums gaida', 'SMS labojumi gaida') + ' (Darba laiks)', 'app:dl']);
-    const rv = (A.M && A.M.review || []).length; if (rv) more.push(['#8a8f98', rv + ' līdzīgas adreses jāpārbauda', 'review']);
-    const B = A.D && A.D.backup, BH = A.D && A.D.backupHealth, bkOld = B && B.at && (Date.now() - Date.parse(B.at)) > 36 * 3600e3;
-    if (A.D && (!B || bkOld || (BH && BH.ok === false))) more.push(['#c63d3d', 'Rezerves kopija nav svaiga', 'panel']);
-    const apps = M1 ? Object.keys(M1.apps).filter(k => APPS[k]).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)) : [];
-    const done1 = M1 ? (apps.length ? `<div class="aapps">${apps.map(k => { const x = M1.apps[k]; return `<button type="button" class="aap" data-app="${k}"><span class="ai c-${k}">${gl(k, 16)}</span><b>${x.reizes}</b><small>${esc(APPS[k].name)}${k !== 'aizv' && x.daudz ? ' · ' + num(x.daudz) + ' ' + esc(UNIT(k)) : ''}</small></button>`; }).join('')}</div>` : '<p class="hint">Šajā mēnesī vēl nav izpildītu darbu.</p>') : '<div class="skel" style="height:72px"></div>';
-    inner = `<div class="abigs">${tiles}</div>
-      ${more.length ? `<div class="amore">${more.map(([c, t, go], i) => `<button type="button" data-m="${i}"><span class="dot" style="background:${c}"></span><span>${esc(t)}</span>${CHEV}</button>`).join('')}</div>` : ''}
-      <div class="ah2">${esc(capYm(cm))}: izdarīts</div>${done1}
-      <div class="ah2 agrp-m">Sadaļas</div><div class="agrp agrp-m">${AGR.map(g => `<button type="button" data-g="${g[0]}"><span class="agi" style="background:var(--${g[5]})">${g[2]}</span><span class="tx"><b>${g[1]}</b><small>${g[4]}</small></span>${abd(grpBadge(g))}</button>`).join('')}
-      <button type="button" data-go="ml"><span class="agi">${AIC('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>')}</span><span class="tx"><b>Objekti ↗</b><small>Mājas lietā</small></span></button></div>`;
-    A._more = more;
-  }
+    TABS.filter(([k]) => ADM_HIDE.indexOf(k) === -1 && secOf(k)).forEach(([k, l]) => { const g = secOf(k); if (n(l + ' ' + ATN(k) + ' ' + (SEC_DESC[k] || '') + ' ' + ADESC(k)).includes(nq) || n(g[1]).includes(nq)) R.push([`data-t="${k}"`, ATN(k), g[1]]); });
+    S.people.filter(p => n(p.name + ' ' + (p.phone || '')).includes(nq)).slice(0, 20).forEach(p => R.push([`data-p="${esc(p.name)}"`, p.name + (p.active ? '' : ' · ' + L3('neaktīvs', 'неактивен', 'inactive')), L3('Cilvēks', 'Человек', 'Person')]));
+    ((A.M && A.M.companies) || []).filter(c => n(c.name).includes(nq)).slice(0, 20).forEach(c => R.push([`data-c="${esc(c.name)}"`, c.name, L3('Uzņēmums', 'Компания', 'Company')]));
+    inner = R.length ? `<div class="u-card">${R.map(([a, t, k]) => `<button type="button" class="u-row" ${a}><span class="u-t"><b>${esc(t)}</b><small>${esc(k)}</small></span>${U_CHEV}</button>`).join('')}</div>`
+      : `<div class="u-card pad aempty2"><b>${L3('Nekas neatrasts', 'Ничего не найдено', 'Nothing found')}</b><p>${L3('Meklē sadaļas, cilvēkus un uzņēmumus. Objektus meklējiet Mājas lietā.', 'Поиск по разделам, людям и компаниям. Объекты ищите в «Деле дома».', 'Searches sections, people and companies. Find properties in Building file.')}</p></div>`;
+  } else inner = `<div class="u-card">${secRows(null)}</div>`;
   const s = adminShell(inner, '');
   $('aBody').onclick = (e) => {
-    const go = (k) => { if (k === 'rits') return (S.dash || {}).rits ? openRits(S.dash.rits) : toast('Pretenzijas — skatiet sākuma ekrānā'); if (k.startsWith('app:')) { closeSheet(); return openApp(k.slice(4)); } if (k === 'month') A.mym = pmYm(); if (k === 'close') A.cym = pmYm(); A.tab = k; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; };
-    const b = e.target.closest('[data-go2],[data-m],[data-g],[data-t],[data-p],[data-c],[data-go],[data-app]'); if (!b) return;
+    const b = e.target.closest('[data-g],[data-t],[data-p],[data-c],[data-go]'); if (!b) return;
     if (b.dataset.go) { closeSheet(); return openApp('ml'); }
-    if (b.dataset.app) { closeSheet(); return openApp(b.dataset.app); }
-    if (b.dataset.go2) return go(b.dataset.go2);
-    if (b.dataset.m != null) return go(A._more[+b.dataset.m][2]);
-    if (b.dataset.g) return go(AGR.find(g => g[0] === b.dataset.g)[3][0]);
-    if (b.dataset.t) return go(b.dataset.t);
+    if (b.dataset.g) { A.tab = ASECS().find(g => g[0] === b.dataset.g)[3][0]; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; return; }
+    if (b.dataset.t) { A.tab = b.dataset.t; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; return; }
     if (b.dataset.p) { remember(); return editPerson(S.people.find(p => p.name === b.dataset.p)); }
     if (b.dataset.c) { const c = ((A.M && A.M.companies) || []).find(x => x.name === b.dataset.c); A.tab = c && !isDoer(c) ? 'parv' : 'companies'; A.q = b.dataset.c; A.f = {}; drawAdmin(); }
   };
+}
+/* Iestatījumi: saraksts → katra apakšsadaļa savā ekrānā */
+function drawSys() {
+  const s = adminShell(`<div class="u-card">${ASYS.filter(k => ADM_HIDE.indexOf(k) === -1).map(k => `<button type="button" class="u-row" data-t="${k}"><span class="u-t"><b>${esc(ATN(k))}</b><small>${esc(ADESC(k))}</small></span>${admBadge(k) ? abd(admBadge(k)) : U_CHEV}</button>`).join('')}</div>`, null, '');
+  $('aBody').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { A.tab = b.dataset.t; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; } };
 }
 /* Mēneša noslēgums: 4 soļi un izpildītāju (SIA) saskaņošana katrai lietotnei — viss vienā lapā */
 function drawMonth() {
@@ -2188,6 +2296,7 @@ function drawExport() {
 }
 function drawAdmin() {
   if (A.tab === 'home') return drawAdmHome();
+  if (A.tab === 'sys') return drawSys();
   if (A.tab === 'export') return drawExport();
   if (A.tab === 'month') return drawMonth();
   if (A.tab === 'panel') return drawPanel();
