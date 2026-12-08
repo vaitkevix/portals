@@ -10,6 +10,7 @@ import { threadCounts, threadApi } from './thread.js';
 import { personByPin, companyBy } from './portal.js';
 import { assertOpen } from './util.js';
 import { groupsOf } from './master.js';
+import { lvHolidays } from './personals.js';
 import { notify, managers, personNames } from './webpush.js';
 import { today, addDays, dow, nowStr, uid, anorm, lvD, kv, kvSet, geoQuery, CORS, out } from './util.js';
 
@@ -30,6 +31,7 @@ async function cfgOf(db) { return Object.assign({}, DEF_CFG, (await kv(db, 'stav
 const push = (X, env, p) => { const run = (async () => { try { await p(); } catch (e) { console.error('push', e); } })(); if (X && X.bg) X.bg(run); else return run; };
 const log = (db, t) => db.prepare('INSERT INTO stav_log (laiks, teksts) VALUES (?, ?)').bind(nowStr(), String(t).slice(0, 300));
 
+const hol = (d) => lvHolidays(+d.slice(0, 4)).has(d);   // Latvijas svētku dienas — nemazgā
 /* Diena nederīga laikapstākļu dēļ. wx: { datums: { r: mm, s: cm sniega, t: min °C } } */
 function badWx(C, wx, d) {
   for (let i = 0; i <= (C.wetDays || 0); i++) { const x = wx[addDays(d, -i)] || {}; if (WEATHER.indexOf('rain') !== -1 && (x.r || 0) >= C.rainMm) return 'lietus'; }
@@ -39,7 +41,7 @@ function badWx(C, wx, d) {
 }
 export function nextDay(from, cfg, wx) {
   const C = Object.assign({}, DEF_CFG, cfg || {});
-  let d = from; for (let i = 0; i < 60; i++, d = addDays(d, 1)) if (C.workdays.indexOf(dow(d)) !== -1 && !badWx(C, wx, d)) return d;
+  let d = from; for (let i = 0; i < 60; i++, d = addDays(d, 1)) if (C.workdays.indexOf(dow(d)) !== -1 && !hol(d) && !badWx(C, wx, d)) return d;
   return from;
 }
 
@@ -50,7 +52,7 @@ export const km = (p, q) => { const r = Math.PI / 180, a = Math.sin((q[0] - p[0]
 export function plan(objs, visits, cfg, wx, t) {
   const C = Object.assign({}, DEF_CFG, cfg || {});
   const inSeason = (d) => { const md = d.slice(5); return C.season[0] <= C.season[1] ? md >= C.season[0] && md <= C.season[1] : md >= C.season[0] || md <= C.season[1]; };
-  const okDay = (d) => C.workdays.indexOf(dow(d)) !== -1 && !badWx(C, wx, d);
+  const okDay = (d) => C.workdays.indexOf(dow(d)) !== -1 && !hol(d) && !badWx(C, wx, d);
   const qOf = {}; objs.forEach(o => qOf[o.anorm] = +o.qty || 0);
   const pos = {}, brOf = {}; objs.forEach(o => { if (+o.lat && +o.lng) pos[o.anorm] = [+o.lat, +o.lng]; brOf[o.anorm] = o.brigade || ''; });
   const load = {}, onDay = {};   // onDay[d] = [anorm…] — maršruti: tuvas stāvvietas vienā dienā
@@ -73,8 +75,8 @@ export function plan(objs, visits, cfg, wx, t) {
   plans.filter(v => v.datums >= t).forEach(v => addLoad(v.datums, v.anorm));   // jau plānotie — slodze pirms pārcelšanas
   plans.filter(v => v.datums < t).sort((a, b) => a.datums.localeCompare(b.datums)).forEach(v => {
     const d = firstDay(t, qOf[v.anorm] || 0); moves.push({ id: v.id, datums: d, why: 'nepaspēts ' + lvD(v.datums) }); v.datums = d; v.prio = 1; addLoad(d, v.anorm); });
-  plans.filter(v => v.datums >= t && v.datums <= addDays(t, 3) && C.workdays.indexOf(dow(v.datums)) !== -1 && badWx(C, wx, v.datums)).forEach(v => {
-    const why = badWx(C, wx, v.datums), d = firstDay(addDays(v.datums, 1), qOf[v.anorm] || 0); moves.push({ id: v.id, datums: d, why: why + ' ' + lvD(v.datums) }); subLoad(v.datums, v.anorm); v.datums = d; v.prio = 1; addLoad(d, v.anorm); });
+  plans.filter(v => v.datums >= t && (hol(v.datums) || (v.datums <= addDays(t, 3) && C.workdays.indexOf(dow(v.datums)) !== -1 && badWx(C, wx, v.datums)))).forEach(v => {
+    const why = hol(v.datums) ? 'svētki' : badWx(C, wx, v.datums), d = firstDay(addDays(v.datums, 1), qOf[v.anorm] || 0); moves.push({ id: v.id, datums: d, why: why + ' ' + lvD(v.datums) }); subLoad(v.datums, v.anorm); v.datums = d; v.prio = 1; addLoad(d, v.anorm); });
   const sched = visits.filter(v => v.avots !== 'pieteikums');   // vienreizēji pieteikumi intervālu neietekmē
   /* Biežums pēc līguma: N reizes gadā → sadala pa sezonu, gadā ne vairāk par N */
   const seasonLen = (() => { const a = Date.parse('2001-' + C.season[0] + 'T12:00:00Z'), b = Date.parse('2001-' + C.season[1] + 'T12:00:00Z'); let n = Math.round((b - a) / 864e5) + 1; if (n <= 0) n += 365; return n; })();
@@ -115,13 +117,13 @@ export async function schedule(db) {
 export async function regroup(db) {
   const C = await cfgOf(db), t = today(), wx = (await kv(db, 'wx')) || {}, lim = addDays(t, (C.noticeDays || 0) + 2), M = (await kv(db, 'stav:mailed')) || {};
   const objs = (await db.prepare('SELECT s.anorm, o.adrese, s.qty, s.intervals, s.brigade, s.dati, CASE WHEN i.lat IS NOT NULL AND i.lat != 0 THEN i.lat ELSE s.lat END lat, CASE WHEN i.lat IS NOT NULL AND i.lat != 0 THEN i.lng ELSE s.lng END lng FROM stav_obj s JOIN objects o ON o.anorm = s.anorm LEFT JOIN obj_info i ON i.anorm = s.anorm WHERE s.aktivs = 1').all()).results || [];
-  const visits = (await db.prepare("SELECT id, anorm, datums, statuss, prio, avots, pazinots, sakums FROM stav_visit WHERE statuss = 'plan' OR (statuss = 'done' AND datums >= ?)").bind(addDays(t, -800)).all()).results || [];
-  const free = visits.filter(v => v.statuss === 'plan' && v.avots !== 'pieteikums' && !v.prio && !v.pazinots && !v.sakums && v.datums > lim && !M[v.id]);
+  const visits = (await db.prepare("SELECT id, anorm, datums, statuss, prio, avots, pazinots, sakums, iemesls FROM stav_visit WHERE statuss = 'plan' OR (statuss = 'done' AND datums >= ?)").bind(addDays(t, -800)).all()).results || [];
+  const free = visits.filter(v => v.statuss === 'plan' && v.avots !== 'pieteikums' && !v.iemesls && !v.pazinots && !v.sakums && v.datums > lim && M[v.id] !== v.datums);   // pārvaldniekam jau paziņots tieši šis datums — neaiztiek   // arī «pārceltie» grafika dēļ; ne tie, ko izpildītājs atzīmēja «nevar»
   const fid = new Set(free.map(v => v.id)), r = plan(objs, visits.filter(v => !fid.has(v.id)), C, wx, t), to = {};
   r.adds.forEach(a => { if (!to[a.anorm]) to[a.anorm] = a.datums; });
   const adrOf = {}; objs.forEach(o => adrOf[o.anorm] = o.adrese);
   const st = [], ch = free.filter(v => to[v.anorm] && to[v.anorm] !== v.datums);
-  ch.forEach(v => st.push(db.prepare("UPDATE stav_visit SET datums = ?, seq = 0 WHERE id = ? AND statuss = 'plan'").bind(to[v.anorm], v.id)));
+  ch.forEach(v => st.push(db.prepare("UPDATE stav_visit SET datums = ?, seq = 0, prio = 0 WHERE id = ? AND statuss = 'plan'").bind(to[v.anorm], v.id)));
   if (ch.length) st.push(log(db, 'Maršruti sakārtoti: ' + ch.length + ' izbraukumi pārlikti pa rajoniem'));
   for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
   return { regrouped: ch.length, checked: free.length };
