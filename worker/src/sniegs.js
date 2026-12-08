@@ -32,13 +32,16 @@ export function iceRisk(wx, d) { const x = wx[d] || {}, p = wx[addDays(d, -1)] |
 function cleanObj(d) { d = d || {}; const h = Math.round(Math.max(0, Math.min(48, +String(d.stundas == null ? '' : d.stundas).replace(',', '.') || 0)) * 4) / 4; const o = { tehnika: TEHNIKA.indexOf(d.tehnika) !== -1 ? d.tehnika : 'Traktors' }; if (h) o.stundas = h; return o; }   // stundas — pie 15 cm sniega (labo Sniegā)
 function cleanDone(d) { d = d || {}; return { zona: !!d.zona, tehnika: TEHNIKA.indexOf(d.tehnika) !== -1 ? d.tehnika : '', kaisits: KAISA.indexOf(d.kaisits) !== -1 ? d.kaisits : 'Nav', kg: int(d.kg, 0, 99999), kravas: int(d.kravas, 0, 999) }; }
 
+/* Maršruta īpašnieks: kv sniegs:own = { 'Maršruts 1': 'SIA …' }. SIA redz tikai savus maršrutus (arī maršrutu ar savu nosaukumu) */
+async function ownOf(db) { return (await kv(db, 'sniegs:own')) || {}; }
+const isMine = (own, me, br) => !!br && (br === me.name || own[br] === me.name);
 async function cfgOf(db) { return Object.assign({}, DEF_CFG, (await kv(db, 'sniegs:cfg')) || {}); }
 const log = (db, t) => db.prepare('INSERT INTO sniegs_log (laiks, teksts) VALUES (?, ?)').bind(nowStr(), String(t).slice(0, 300));
 
 /* Izsaukuma adreses — visi aktīvie objekti ar savu traktoristu un secību */
 /* Traktoristiem (cilvēkiem) — maršruts gatavs */
 async function pushCrews(env, call, txt) {
-  const names = ((await env.DB.prepare("SELECT DISTINCT brigade FROM sniegs_visit WHERE izs = ? AND brigade != ''").bind(call.id).all()).results || []).map(r => r.brigade);
+  const own = await ownOf(env.DB), names = [...new Set(((await env.DB.prepare("SELECT DISTINCT brigade FROM sniegs_visit WHERE izs = ? AND brigade != ''").bind(call.id).all()).results || []).map(r => own[r.brigade] || r.brigade))];
   await notify(env, await personNames(env, names), { title: '❄ Sniega tīrīšana · ' + lvD(call.datums), body: txt, url: '/sh/#sniegs', urgent: true });
   // ārējiem traktoristiem (SIA) arī SMS uz uzņēmuma tālruni — viņi bieži nav abonējuši paziņojumus
   if (names.length && await smsOn(env.DB, 'sniegs')) { const ph = ((await env.DB.prepare(`SELECT phone FROM companies WHERE active = 1 AND phone != '' AND name IN (${names.map(() => '?').join(',')})`).bind(...names).all()).results || []).map(r => r.phone);
@@ -116,23 +119,25 @@ export async function api(request, env, X, fetchWx) {
       const t = today();
       const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.aktivs, s.brigade, s.piezime, s.seq, s.dati, CASE WHEN i.lat != 0 THEN i.lat END lat, CASE WHEN i.lat != 0 THEN i.lng END lng FROM objects o JOIN sniegs_obj s ON s.anorm = o.anorm AND ' + objinfo.svcFilled.sniegs('s') + ' JOIN obj_info i ON i.anorm = o.anorm AND i.sniegs = 1 ORDER BY o.ord').all()).results || [];
       if (ROLE_W[role] < 1) objects.forEach(o => { o.piekluve = ''; });
+      const own = await ownOf(db); let objs2 = objects;
+      if (me.company) objs2 = objects.filter(o => isMine(own, me, o.brigade));   // SIA — tikai savu maršrutu objekti
       const ice = {}; { const wx = (await kv(db, 'wx')) || {}; Object.keys(wx).forEach(d => { const r = iceRisk(wx, d); if (r) ice[d] = r; }); }
       const calls = (await db.prepare('SELECT * FROM sniegs_call ORDER BY datums DESC, izveidots DESC LIMIT 12').all()).results || [];
       const ids = calls.slice(0, 6).map(c => c.id);
       let visits = ids.length ? ((await db.prepare('SELECT * FROM sniegs_visit WHERE izs IN (' + ids.map(() => '?').join(',') + ') ORDER BY brigade, seq, adrese').bind(...ids).all()).results || []) : [];
       const reqs = (await db.prepare("SELECT * FROM sniegs_visit WHERE izs = '' AND (statuss != 'done' OR datums >= ?) ORDER BY steidzami DESC, datums, adrese").bind(addDays(t, -7)).all()).results || [];
       visits = visits.concat(reqs);
-      if (me.company) visits = visits.filter(v => !v.brigade || v.brigade === me.name);   // SIA redz savu maršrutu
+      if (me.company) visits = visits.filter(v => isMine(own, me, v.brigade));   // SIA redz tikai savus maršrutus
       const last = (await db.prepare("SELECT anorm, MAX(datums) d FROM sniegs_visit WHERE statuss = 'done' GROUP BY anorm").all()).results || [];
       const logs = ROLE_W[role] < 2 ? [] : ((await db.prepare('SELECT laiks, teksts FROM sniegs_log ORDER BY id DESC LIMIT 30').all()).results || []);
       const crews = ((await db.prepare('SELECT name, kinds FROM companies WHERE active = 1').all()).results || []).filter(c => String(c.kinds).split(',').indexOf(KIND) !== -1).map(c => c.name);
       const chk = await chkList(db, KEY), threadN = await threadCounts(db, KEY, visits.map(v => v.id));
-      return out({ ok: true, ice, checklist: chk, threadN, claims: await claimsOf(db, KEY, me), me: { name: me.name, role, company: !!me.company }, today: t, cfg: await cfgOf(db), wx: (await kv(db, 'wx')) || {}, objects, visits, calls, last, logs, crews,
+      return out({ ok: true, ice, checklist: chk, threadN, claims: await claimsOf(db, KEY, me), me: { name: me.name, role, company: !!me.company }, own: me.company ? {} : own, today: t, cfg: await cfgOf(db), wx: (await kv(db, 'wx')) || {}, objects: objs2, visits, calls, last, logs, crews,
         groups: (await groupsOf(db).catch(() => [])).map(g => ({ name: g.name, adreses: g.adreses })) });
     }
     if (a === 'obj') {
       let hist = (await db.prepare('SELECT id, datums, statuss, laiks, sakums, izpilditajs, foto, iemesls, piezime, avots, apraksts, izpilde, brigade FROM sniegs_visit WHERE anorm = ? ORDER BY datums DESC LIMIT 40').bind(anorm(b.anorm || b.adrese)).all()).results || [];
-      if (me.company) hist = hist.filter(v => !v.brigade || v.brigade === me.name);   // SIA redz tikai savus darbus
+      if (me.company) { const own = await ownOf(db); hist = hist.filter(v => isMine(own, me, v.brigade)); }   // SIA redz tikai savus darbus
       const ck = await chkOf(db, KEY, hist.map(h => h.id)); hist.forEach(h => { if (ck[h.id]) h.checks = ck[h.id]; });
       return out({ ok: true, hist });
     }
@@ -201,6 +206,15 @@ export async function api(request, env, X, fetchWx) {
       for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
       return out({ ok: true, order: L.map(r => r.adrese), before: Math.round(before / 60), after: Math.round(bc / 60) });
     }
+    if (a === 'setOwner') {   // maršrutam piešķir izpildītāju (SIA) — tikai vadītājs/admins
+      need('vaditajs');
+      const br = String(b.brigade || '').slice(0, 80), sia = String(b.sia || '').slice(0, 120); if (!br) throw new Error('Izvēlieties maršrutu');
+      if (sia && !(await db.prepare('SELECT name FROM companies WHERE name = ? AND active = 1').bind(sia).first())) throw new Error('Nav tāda SIA');
+      const own = await ownOf(db), old = own[br] || ''; if (sia) own[br] = sia; else delete own[br];
+      await db.batch([kvSet(db, 'sniegs:own', own), log(db, me.name + ': ' + br + ' → ' + (sia || 'bez izpildītāja'))]);
+      await audit(db, me.name, NAME, 'Maršruts · ' + br, ['Izpildītājs', old, sia]);
+      return out({ ok: true, own });
+    }
     if (a === 'reorder') {   // maršruta secība traktoristam (vilkšana / ↑↓): order = [anorm…]
       need('vaditajs');
       const br = String(b.brigade || '').slice(0, 80), L = (Array.isArray(b.order) ? b.order : []).map(x => anorm(x)).filter(Boolean).slice(0, 500); if (!L.length) throw new Error('Tukšs saraksts');
@@ -220,12 +234,16 @@ export async function api(request, env, X, fetchWx) {
       await db.batch([db.prepare("UPDATE sniegs_call SET statuss = 'beigts', beigts = ? WHERE id = ?").bind(nowStr(), c.id), log(db, me.name + ' pabeidza izsaukumu ' + lvD(c.datums))]);
       return out({ ok: true });
     }
-    if (a === 'start' || a === 'done' || a === 'cant') {
+    if (a === 'start' || a === 'done' || a === 'cant' || a === 'go') {
       need('izpilditajs');
       const v = await db.prepare('SELECT * FROM sniegs_visit WHERE id = ?').bind(String(b.id || '')).first(); if (!v) throw new Error('Nav atrasts — atjaunojiet'); await assertOpen(db, v.datums);
       if (v.izs) { const c = await db.prepare('SELECT statuss FROM sniegs_call WHERE id = ?').bind(v.izs).first(); if (!c || c.statuss !== 'aktivs') throw new Error('Izsaukums nav aktīvs'); }
-      if (me.company && v.brigade && v.brigade !== me.name) throw new Error('Šī adrese nav jūsu maršrutā');
+      if (me.company && !isMine(await ownOf(db), me, v.brigade)) throw new Error('Šī adrese nav jūsu maršrutā');
       if (v.statuss === 'done') return out({ ok: true, already: true });
+      if (a === 'go') {   // 1. solis «Dodamies uz objektu» — laiks dati.brauc
+        await db.batch([db.prepare("UPDATE sniegs_visit SET dati = json_set(CASE WHEN json_valid(dati) THEN dati ELSE '{}' END, '$.brauc', ?), izpilditajs = CASE WHEN izpilditajs = '' THEN ? ELSE izpilditajs END WHERE id = ? AND COALESCE(json_extract(CASE WHEN json_valid(dati) THEN dati ELSE '{}' END, '$.brauc'), '') = ''").bind(nowStr().slice(11), (me.who || me.name), v.id)]);
+        return out({ ok: true });
+      }
       if (a === 'start') { if (!v.sakums) await db.batch([db.prepare('UPDATE sniegs_visit SET sakums = ?, izpilditajs = ? WHERE id = ?').bind(nowStr().slice(11), (me.who || me.name), v.id)]); return out({ ok: true }); }
       if (a === 'done') {
         const C = await cfgOf(db), photos = (b.photos || []).filter(p => /^data:image\/(jpeg|png|webp);base64,/.test(String(p))).slice(0, 4);
@@ -260,7 +278,7 @@ export async function api(request, env, X, fetchWx) {
       need('vaditajs');
       const ym = String(b.ym || today().slice(0, 7)).slice(0, 7);
       const rows = (await db.prepare("SELECT id, adrese, datums, izpilditajs, brigade, sakums, laiks, izpilde, avots FROM sniegs_visit WHERE statuss = 'done' AND substr(datums, 1, 7) = ? ORDER BY datums").bind(ym).all()).results || [];
-      return out({ ok: true, rows: me.company ? rows.filter(r => !r.brigade || r.brigade === me.name) : rows });
+      const own = await ownOf(db); return out({ ok: true, rows: me.company ? rows.filter(r => isMine(own, me, r.brigade)) : rows });
     }
     if (a === 'reopen') {   // «nevar» → atpakaļ maršrutā
       need('vaditajs');
