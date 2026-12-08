@@ -136,6 +136,18 @@ export async function api(request, env, X, fetchWx) {
       const ck = await chkOf(db, KEY, hist.map(h => h.id)); hist.forEach(h => { if (ck[h.id]) h.checks = ck[h.id]; });
       return out({ ok: true, hist });
     }
+    if (a === 'roads') {   // maršruta līnija pa ceļiem (OSRM), kešs kv — lai karte nezīmē «pa taisno»
+      const P = (Array.isArray(b.pts) ? b.pts : []).slice(0, 25).map(x => [Math.round(+x[0] * 1e5) / 1e5, Math.round(+x[1] * 1e5) / 1e5]).filter(x => isFinite(x[0]) && isFinite(x[1]) && x[0] > 55 && x[0] < 59 && x[1] > 20 && x[1] < 29);
+      if (P.length < 2) return out({ ok: true, line: P });
+      const key = 'sngeo:' + P.map(x => x.join(',')).join(';'), c = await kv(db, key); if (c) return out({ ok: true, line: c });
+      try {
+        const r = await fetch('https://router.project-osrm.org/route/v1/driving/' + P.map(x => x[1] + ',' + x[0]).join(';') + '?overview=full&geometries=geojson', { headers: { 'User-Agent': 'sh-portals' } });
+        const j = await r.json(), co = j && j.routes && j.routes[0] && j.routes[0].geometry.coordinates;
+        if (!co) return out({ ok: true, line: P });
+        const line = co.map(x => [Math.round(x[1] * 1e5) / 1e5, Math.round(x[0] * 1e5) / 1e5]);
+        await kvSet(db, key, line).run(); return out({ ok: true, line, min: Math.round(j.routes[0].duration / 60) });
+      } catch (e) { return out({ ok: true, line: P }); }
+    }
     if (a === 'geo') { need('vaditajs'); return out(Object.assign({ ok: true }, await geocode(db))); }
     if (a === 'saveObj') {
       need('vaditajs');
