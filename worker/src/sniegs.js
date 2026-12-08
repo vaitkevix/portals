@@ -15,6 +15,8 @@ import { notify, managers, personNames } from './webpush.js';
 import { today, addDays, nowStr, uid, anorm, lvD, kv, kvSet, geoQuery, CORS, out, assertOpen } from './util.js';
 
 export const KEY = 'sniegs', NAME = 'Sniega tīrīšana', KIND = 'traktorists';
+/* Kaisīšana pagaidām izslēgta (lēmums 2026-12-08): pēc apledojuma prognozes «kaisīšanas» izsaukumi neveidojas; vecie dati paliek. */
+const KAIS_OFF = true;
 export const DEF_CFG = { snowCm: 3, auto: true, approve: true, photoReq: true, ice: true, veidi: ['Brauktuve', 'Ietves', 'Stāvlaukums', 'Kaisīts'] };
 /* ---------- Sniega tīrīšanas specifika ---------- */
 export const TEHNIKA = ['Traktors', 'Frontālais iekrāvējs', 'Mini traktors', 'Ar rokām'];
@@ -62,7 +64,7 @@ export async function snowCheck(db, env) {
   const C = await cfgOf(db), wx = (await kv(db, 'wx')) || {}, t = today(); let made = 0;
   if (!C.auto) return 0;
   for (const d of [t, addDays(t, 1)]) {
-    const cm = +((wx[d] || {}).s || 0), ice = C.ice !== false ? iceRisk(wx, d) : '';
+    const cm = +((wx[d] || {}).s || 0), ice = !KAIS_OFF && C.ice !== false ? iceRisk(wx, d) : '';
     if (cm < C.snowCm && ice) {   // kaisīšana bez sniega — atsevišķs izsaukuma veids (vadītājs apstiprina tāpat)
       if (await db.prepare('SELECT id FROM sniegs_call WHERE datums = ?').bind(d).first()) continue;
       const call = { id: uid(), datums: d, statuss: C.approve ? 'gaida' : 'aktivs', veids: 'kaisisana' };
@@ -133,7 +135,7 @@ export async function api(request, env, X, fetchWx) {
       const logs = ROLE_W[role] < 2 ? [] : ((await db.prepare('SELECT laiks, teksts FROM sniegs_log ORDER BY id DESC LIMIT 30').all()).results || []);
       const crews = ((await db.prepare('SELECT name, kinds FROM companies WHERE active = 1').all()).results || []).filter(c => String(c.kinds).split(',').indexOf(KIND) !== -1).map(c => c.name);
       const chk = await chkList(db, KEY), threadN = await threadCounts(db, KEY, visits.map(v => v.id));
-      return out({ ok: true, ice, checklist: chk, threadN, claims: await claimsOf(db, KEY, me), me: { name: me.name, role, company: !!me.company }, own: me.company ? {} : own, today: t, cfg: await cfgOf(db), wx: (await kv(db, 'wx')) || {}, objects: objs2, visits, calls, last, logs, crews,
+      return out({ ok: true, ice, checklist: chk, threadN, claims: await claimsOf(db, KEY, me), me: { name: me.name, role, company: !!me.company }, own: me.company ? {} : own, today: t, cfg: Object.assign(await cfgOf(db), { sms: await smsOn(db, 'sniegs') }), wx: (await kv(db, 'wx')) || {}, objects: objs2, visits, calls, last, logs, crews,
         groups: (await groupsOf(db).catch(() => [])).map(g => ({ name: g.name, adreses: g.adreses })) });
     }
     if (a === 'obj') {
@@ -258,9 +260,9 @@ export async function api(request, env, X, fetchWx) {
         await db.batch([db.prepare("UPDATE sniegs_visit SET statuss = 'done', sakums = CASE WHEN sakums = '' THEN ? ELSE sakums END, laiks = ?, izpilditajs = ?, foto = ?, piezime = ?, izpilde = ? WHERE id = ?")
           .bind(kadOf(b).t, kadOf(b).t, (me.who || me.name), ids.join(','), String(b.piezime || '').slice(0, 300), JSON.stringify(cleanDone(b.izpilde)), v.id)].concat(ck ? [ck] : []));
       } else {
-        const why = String(b.iemesls || 'Nevar').slice(0, 60);
-        await db.batch([db.prepare("UPDATE sniegs_visit SET statuss = 'cant', iemesls = ?, izpilditajs = ?, laiks = ? WHERE id = ?").bind(why, (me.who || me.name), nowStr().slice(11), v.id), log(db, v.adrese + ': ' + why.toLowerCase() + ' (' + (me.who || me.name) + ')')]);
-        X.bg && X.bg(managers(env, KEY).then(m => notify(env, m.filter(n => n !== me.name), { title: 'Sniega tīrīšana · nevar', body: v.adrese + ': ' + why + ' (' + me.name + ')', url: '/sh/#sniegs' })).catch(() => 0));
+        const why = String(b.iemesls || 'Nevar').slice(0, 60), kom = String(b.piezime || '').trim().slice(0, 300);   // 10.3: iemesls + komentārs vadītājam
+        await db.batch([db.prepare("UPDATE sniegs_visit SET statuss = 'cant', iemesls = ?, izpilditajs = ?, laiks = ?, piezime = CASE WHEN ? != '' THEN ? ELSE piezime END WHERE id = ?").bind(why, (me.who || me.name), nowStr().slice(11), kom, kom, v.id), log(db, v.adrese + ': ' + why.toLowerCase() + ' (' + (me.who || me.name) + ')')]);
+        X.bg && X.bg(managers(env, KEY).then(m => notify(env, m.filter(n => n !== me.name), { title: 'Sniega tīrīšana · nevar', body: v.adrese + ': ' + why + (kom ? ' — ' + kom : '') + ' (' + me.name + ')', url: '/sh/#sniegs' })).catch(() => 0));
       }
       return out({ ok: true });
     }
@@ -291,6 +293,7 @@ export async function api(request, env, X, fetchWx) {
       need('admin'); const c = b.cfg || {}, n = Object.assign({}, await cfgOf(db));
       if (c.snowCm != null && c.snowCm !== '' && !isNaN(+c.snowCm)) n.snowCm = Math.max(0.5, Math.min(100, +c.snowCm));
       ['auto', 'approve', 'photoReq', 'ice'].forEach(k => { if (typeof c[k] === 'boolean') n[k] = c[k]; });
+      if (typeof c.sms === 'boolean') { const sc = (await kv(db, 'sms:cfg')) || {}; sc.sniegs = c.sms; await db.batch([kvSet(db, 'sms:cfg', sc)]); }   // «Paziņot traktoristiem SMS» = Darba laika SMS iestatījums «sniegs»
       if (Array.isArray(c.veidi)) { const v = c.veidi.map(x => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 12); if (v.length) n.veidi = v; }
       await db.batch([kvSet(db, 'sniegs:cfg', n)]);
       return out({ ok: true, cfg: n });
