@@ -23,7 +23,7 @@ const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const kas = (d) => KAS.indexOf(d.kas) !== -1 ? d.kas : d.tehnika === 'Alpīnisti' ? 'Alpīnisti' : '';   // vecais lauks «tehnika»
 const hrs = (v) => Math.max(0, Math.min(24, Math.round((+v || 0) * 4) / 4));
-function cleanReq(d) { d = d || {}; return { veidi: (d.veidi || []).filter(x => REQ_VEIDI.indexOf(x) !== -1), logi: int(d.logi, 0, 9999), kapnutelpas: int(d.kapnutelpas, 0, 99), stavi: int(d.stavi, 0, 40), kas: kas(d) }; }
+function cleanReq(d) { d = d || {}; const r = { veidi: (d.veidi || []).filter(x => REQ_VEIDI.indexOf(x) !== -1), logi: int(d.logi, 0, 9999), kapnutelpas: int(d.kapnutelpas, 0, 99), stavi: int(d.stavi, 0, 40), kas: kas(d) }; if (d.pazinot) r.pazinot = true; return r; }   // pazinot — vadītājs grib paziņot iedzīvotājiem
 function cleanObj(d) { d = d || {}; return { reizes: int(d.reizes, 0, 52), kapnutelpas: int(d.kapnutelpas, 0, 99), stavi: int(d.stavi, 0, 40), kas: kas(d) }; }
 function cleanDone(d) { d = d || {}; return { nomazgati: int(d.nomazgati, 0, 9999), kapnutelpas: int(d.kapnutelpas, 0, 99), kas: kas(d), stundas: hrs(d.stundas != null ? d.stundas : d.pacelajs_h), bojajumi: str(d.bojajumi, 300) }; }
 
@@ -69,7 +69,7 @@ export function plan(objs, visits, cfg, wx, t) {
   const lastDone = {}; sched.filter(v => v.statuss === 'done').forEach(v => { if (!lastDone[v.anorm] || v.datums > lastDone[v.anorm]) lastDone[v.anorm] = v.datums; });
   const hasPlan = new Set(sched.filter(v => v.statuss === 'plan' && v.datums >= t).map(v => v.anorm));
   const earliest = addDays(t, C.noticeDays || 0);
-  objs.filter(o => (+o.qty > 0) && !hasPlan.has(o.anorm))
+  objs.filter(o => (+o.qty > 0 || reizesOf(o) > 0) && !hasPlan.has(o.anorm))   // logu skaits vairs nav obligāts — pietiek ar reizēm gadā
     .map(o => { const n = reizesOf(o), iv = n ? Math.max(1, Math.floor(seasonLen / n)) : (+o.intervals || C.interval); return { o, n, due: lastDone[o.anorm] ? addDays(lastDone[o.anorm], iv) : t }; })
     .sort((a, b) => a.due.localeCompare(b.due))
     .forEach(({ o, n, due }) => {
@@ -143,7 +143,7 @@ export async function api(request, env, X, fetchWx) {
   try {
     if (a === 'boot') {
       const t = today(), from = b.from || addDays(t, -7), to = b.to || addDays(t, 21);
-      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.qty, s.intervals, s.aktivs, s.brigade, s.piezime, s.veidi, s.dati, s.lat, s.lng FROM objects o JOIN logi_obj s ON s.anorm = o.anorm AND ' + objinfo.svcFilled.logi('s') + ' JOIN obj_info i ON i.anorm = o.anorm AND i.logi = 1 ORDER BY o.ord').all()).results || [];
+      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.qty, s.intervals, s.aktivs, s.brigade, s.piezime, s.veidi, s.dati, s.lat, s.lng FROM objects o JOIN logi_obj s ON s.anorm = o.anorm AND (' + objinfo.svcFilled.logi('s') + " OR COALESCE(json_extract(s.dati, '$.reizes'), 0) > 0) JOIN obj_info i ON i.anorm = o.anorm AND i.logi = 1 ORDER BY o.ord").all()).results || [];
       if (ROLE_W[role] < 1) objects.forEach(o => { o.piekluve = ''; });
       let visits = (await db.prepare("SELECT * FROM logi_visit WHERE (datums >= ? AND datums <= ?) OR (avots = 'pieteikums' AND statuss = 'plan') ORDER BY datums, steidzami DESC, prio DESC, adrese").bind(from, to).all()).results || [];
       if (me.company) visits = visits.filter(v => !v.brigade || v.brigade === me.name);   // SIA redz savus darbus
@@ -156,7 +156,7 @@ export async function api(request, env, X, fetchWx) {
     }
     if (a === 'month') {
       const ym = String(b.ym || today().slice(0, 7)).slice(0, 7);
-      const visits = (await db.prepare('SELECT id, anorm, adrese, datums, statuss, prio, parcelts, foto, izpilditajs, laiks, iemesls, pazinots, avots, steidzami, brigade FROM logi_visit WHERE substr(datums, 1, 7) = ? ORDER BY datums').bind(ym).all()).results || [];
+      const visits = (await db.prepare('SELECT id, anorm, adrese, datums, statuss, prio, parcelts, foto, izpilditajs, laiks, iemesls, pazinots, avots, steidzami, brigade, dati, sakums FROM logi_visit WHERE substr(datums, 1, 7) = ? ORDER BY datums').bind(ym).all()).results || [];
       return out({ ok: true, visits: me.company ? visits.filter(v => !v.brigade || v.brigade === me.name) : visits });
     }
     if (a === 'obj') {
@@ -177,7 +177,9 @@ export async function api(request, env, X, fetchWx) {
       const list = (Array.isArray(b.objs) ? b.objs : [b]).slice(0, 500), st = [], C = await cfgOf(db);
       for (const o of list) {
         const k = anorm(o.adrese || o.anorm); if (!k) continue;
-        await objinfo.mlKeep(db, 'logi', k, o);   // pakalpojuma laukus labo tikai Mājas lietā
+        const want = o.mlSet && o.dati && typeof o.dati === 'object' ? { r: int(o.dati.reizes, 0, 52), k: kas(o.dati) } : null;   // Figma 14.9: reizes gadā un kas mazgā labo arī objekta kartiņā (tie paši lauki, ko rāda Mājas lieta)
+        await objinfo.mlKeep(db, 'logi', k, o);   // pārējos pakalpojuma laukus (logu skaits) labo tikai Mājas lietā
+        if (want) { o.dati.reizes = want.r || undefined; o.dati.kas = want.k; if (want.r) o.intervals = Math.max(1, Math.floor(365 / want.r)); }
         st.push(db.prepare('INSERT INTO obj_info (anorm, logi) VALUES (?, 1) ON CONFLICT(anorm) DO UPDATE SET logi = 1').bind(k));   // grafikā = pakalpojums ieslēgts
         const act = !(o.aktivs === false || o.aktivs === 0), br = String(o.brigade || '').slice(0, 80);
         st.push(db.prepare('INSERT INTO logi_obj (anorm, qty, intervals, aktivs, brigade, piezime, veidi, dati) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(anorm) DO UPDATE SET qty = excluded.qty, intervals = excluded.intervals, aktivs = excluded.aktivs, brigade = excluded.brigade, piezime = excluded.piezime, veidi = excluded.veidi, dati = excluded.dati')
@@ -194,10 +196,25 @@ export async function api(request, env, X, fetchWx) {
     if (a === 'request') {   // vienreizējs pieteikums ārpus grafika
       need('vaditajs');
       const k = anorm(b.adrese); const o = k && await db.prepare('SELECT adrese FROM objects WHERE anorm = ?').bind(k).first(); if (!o) throw new Error('Izvēlieties adresi no saraksta');
+      const rq = cleanReq(b.dati);
+      if (rq.kas === 'Uzkopēja' && Array.isArray(b.photos)) {   // Figma 14.2: apkopēji (objekta personāls) jau nomazgāja — vadītājs norāda datumu + bilde → grafikā uzreiz «izdarīts»
+        const t0 = today(), d = /^\d{4}-\d{2}-\d{2}$/.test(b.datums || '') && b.datums <= t0 && b.datums >= addDays(t0, -366) ? b.datums : '';
+        if (!d) throw new Error('Norādiet izpildes datumu (ne nākotnē)');
+        await assertOpen(db, d);
+        const photos = b.photos.filter(p => /^data:image\/(jpeg|png|webp);base64,/.test(String(p))).slice(0, 4); if (!photos.length) throw new Error('Pievienojiet bildi');
+        const ids = await X.savePhotos({ datums: d, adrese: NAME + ' · apkopēji · ' + o.adrese }, photos);
+        const iz = JSON.stringify(cleanDone({ kas: 'Uzkopēja', kapnutelpas: rq.kapnutelpas })), who = 'Apkopēji · ' + me.name, ap = String(b.apraksts || '').slice(0, 500), hm = nowStr().slice(11);
+        const pv = await db.prepare("SELECT id FROM logi_visit WHERE anorm = ? AND statuss = 'plan' AND avots != 'pieteikums' ORDER BY datums LIMIT 1").bind(k).first();   // nākamā grafika reize = izdarīta (grafiks izliks nākamo pats)
+        const id = pv ? pv.id : uid();
+        await db.batch([pv ? db.prepare("UPDATE logi_visit SET statuss = 'done', datums = ?, laiks = ?, izpilditajs = ?, foto = ?, izpilde = ?, piezime = ?, pieteica = ?, iemesls = '' WHERE id = ?").bind(d, hm, who, ids.join(','), iz, ap, me.name, id)
+          : db.prepare("INSERT INTO logi_visit (id, anorm, adrese, datums, statuss, avots, apraksts, dati, izpilde, foto, laiks, izpilditajs, pieteica, izveidots) VALUES (?, ?, ?, ?, 'done', 'apkopeji', ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, k, o.adrese, d, ap, JSON.stringify(rq), iz, ids.join(','), hm, who, me.name, nowStr()),
+          log(db, me.name + ': apkopēji nomazgāja ' + o.adrese + ' (' + lvD(d) + ')')]);
+        return out(Object.assign({ ok: true, id, done: true }, await schedule(db)));
+      }
       const t = today(), d = /^\d{4}-\d{2}-\d{2}$/.test(b.datums || '') && b.datums >= t ? b.datums : t, term = /^\d{4}-\d{2}-\d{2}$/.test(b.termins || '') ? b.termins : '';
       const id = uid(), C = await cfgOf(db);
       await db.batch([db.prepare("INSERT INTO logi_visit (id, anorm, adrese, datums, brigade, avots, termins, steidzami, apraksts, dati, prio, pieteica, laiks_no, laiks_lidz, izveidots) VALUES (?, ?, ?, ?, ?, 'pieteikums', ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, k, o.adrese, d, String(b.brigade || '').slice(0, 80), term, b.steidzami ? 1 : 0, String(b.apraksts || '').slice(0, 500), JSON.stringify(cleanReq(b.dati)), b.steidzami ? 1 : 0, me.name, String(b.laiksNo || C.laiksNo || '').slice(0, 5), String(b.laiksLidz || C.laiksLidz || '').slice(0, 5), nowStr()),
+        .bind(id, k, o.adrese, d, String(b.brigade || '').slice(0, 80), term, b.steidzami ? 1 : 0, String(b.apraksts || '').slice(0, 500), JSON.stringify(rq), b.steidzami ? 1 : 0, me.name, String(b.laiksNo || C.laiksNo || '').slice(0, 5), String(b.laiksLidz || C.laiksLidz || '').slice(0, 5), nowStr()),
         log(db, me.name + ' pieteica: ' + o.adrese + ' (' + lvD(d) + (b.steidzami ? ', steidzami' : '') + ')')]);
       if (b.steidzami) push(X, env, async () => { const who = await personNames(env, [String(b.brigade || '')]); await notify(env, who.length ? who.concat(await managers(env, KEY)) : await managers(env, KEY), { title: '⚡ Steidzami · ' + NAME, body: o.adrese + (b.apraksts ? ' — ' + String(b.apraksts).slice(0, 80) : '') + ' (' + me.name + ')', url: '/sh/#logi', urgent: true }); });
       return out({ ok: true, id });
