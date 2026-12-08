@@ -796,6 +796,29 @@ button.wide{cursor:pointer}button.wide:hover{border-color:var(--line-2)}
 .sheet.adm2 .agrp .tx b{font:800 17px/1.3 var(--u-font)}.sheet.adm2 .agrp .tx small{font:500 14px/1.35 var(--u-font);margin-top:4px}
 .sheet.adm2 p.copy,.sheet.adm2 .hint{color:var(--u-ink-3)}
 .sheet.adm2 details.ahow{background:var(--u-surf);border:1px solid var(--u-line);border-radius:var(--u-r-card);padding:12px 16px}
+/* Vecie logi (sheet ar .hd h3), kas atvērti no administrēšanas — tajā pašā stilā */
+.sheet.adm2>:not(.adm-wrap){max-width:720px;margin-left:auto;margin-right:auto}
+.sheet.adm2>.hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:4px;margin-bottom:16px;padding-top:4px}
+.sheet.adm2>.hd h3{flex:1 1 100%;order:2;margin:6px 0 0;font:800 28px/1.15 var(--u-font);letter-spacing:-.02em;color:var(--u-ink);overflow-wrap:anywhere}
+.sheet.adm2>.hd>.x:not(.bk){position:absolute;right:16px;top:10px;width:40px;height:40px;border-radius:50%;background:var(--u-surf);border:1px solid var(--u-line);color:var(--u-ink)}
+.sheet.adm2>.hd{position:relative}
+.sheet.adm2>.hd .x.bk{order:1;width:auto;height:auto;background:none!important;border:0;padding:4px 0;font:700 17px/1.2 var(--u-font)!important;color:var(--u-ink);display:inline-flex;align-items:center;gap:6px}
+.sheet.adm2>.hd .x.bk{font-size:28px!important;line-height:1!important}.sheet.adm2>.hd .x.bk::after{content:attr(aria-label);font:700 17px/1.2 var(--u-font)}
+.sheet.adm2>.hd:has(.bk)>.x:not(.bk){display:none}
+.sheet.adm2 .acts .btn{font-size:16px;line-height:1.2;padding:0 12px}
+.sheet.adm2 .f{margin:0 0 12px}.sheet.adm2 .f label{display:block;margin:0 0 6px}
+.sheet.adm2 .f input,.sheet.adm2 .f select,.sheet.adm2 .f textarea,.sheet.adm2 .minp,.sheet.adm2 .fsel,.sheet.adm2 .fld input,.sheet.adm2 .fld select,.sheet.adm2 .fld textarea,.sheet.adm2 input.minp{padding:0 14px}
+.sheet.adm2 textarea{padding:12px 14px!important}
+.sheet.adm2 .fld{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.sheet.adm2 .fld>span{font:800 15px/1.3 var(--u-font);color:var(--u-ink-2)}
+.sheet.adm2 .kc,.sheet.adm2 .sx,.sheet.adm2 .stats3>div{background:var(--u-surf)!important;border:1px solid var(--u-line);border-radius:var(--u-r-card)}
+.sheet.adm2 .tgl{font-weight:700}
+.sheet.adm2 table{background:var(--u-surf);border-radius:12px}
+.sheet.adm2 .cperm{display:flex;flex-direction:column;gap:0;background:var(--u-surf);border:1px solid var(--u-line);border-radius:var(--u-r-card);padding:0 16px;margin:0 0 12px}
+.sheet.adm2 .cperm .tog,.sheet.adm2 .sbody>.tog{border:0;border-radius:0;background:none;border-top:1px solid var(--u-line);padding:14px 0;margin:0}.sheet.adm2 .cperm .tog:first-child{border-top:0}
+.sheet.adm2 .sbody>.tog{background:var(--u-surf);border:1px solid var(--u-line);border-radius:var(--u-r-card);padding:14px 16px;margin:0 0 12px}
+.sheet.adm2 .row2 .btn{min-height:48px}
+.sheet.adm2 .afil{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(max-width:899px){.sheet.adm2 .afil select{flex:1 1 100%}}
 @media(min-width:900px){
   body:has(#vHome:not([hidden])) .sheet-bg.adm-bg{top:76px}
   body:has(#vHome:not([hidden])) .sheet-bg.adm-bg .sheet.adm2{height:calc(100dvh - 76px)}
@@ -1789,8 +1812,10 @@ function frameLoading(k, f) {
 
 /* ---------- Lapas ---------- */
 /* Lapa: Esc un telefona «Atpakaļ» aizver; fokuss lapā un pēc aizvēršanas atpakaļ uz pogu, kas to atvēra */
-function sheet(html) { const had = $('sheetBg'); if (had) had.remove(); else S.sheetFrom = document.activeElement;
-  const b = document.createElement('div'); b.className = 'sheet-bg'; b.id = 'sheetBg'; b.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
+function sheet(html) { const had = $('sheetBg'), adm = !!(had && had.firstChild && had.firstChild.classList.contains('adm2')); if (had) had.remove(); else S.sheetFrom = document.activeElement;   // no administrēšanas atvērts logs — tajā pašā pilnekrāna stilā
+  const b = document.createElement('div'); b.className = 'sheet-bg' + (adm ? ' adm-bg' : ''); b.id = 'sheetBg'; if (adm && /^<div class="hd"><h3/.test(html)) html = html.replace('<div class="hd">', `<div class="hd"><button class="x bk" type="button" data-adback aria-label="${esc(T_('back', 'Atpakaļ'))}">‹</button>`);   // atpakaļ uz administrēšanu
+  b.innerHTML = `<div class="sheet${adm ? ' adm adm2' : ''}" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
+  if (adm) b.addEventListener('click', e => { if (e.target.closest('[data-adback]')) drawAdminSheet(); });
   b.addEventListener('click', e => { if (e.target === b) return askClose(); if (e.target.closest('.x') && !e.target.closest('.bk')) closeSheet(); }); document.body.appendChild(b);
   b.addEventListener('input', e => { if (e.target.matches('input:not([type=search]),textarea,select')) b.firstChild.dataset.dirty = '1'; });
   const sh = b.firstChild, h = sh.querySelector('h3'); if (h) { h.id = h.id || 'shT'; sh.setAttribute('aria-labelledby', h.id); }
@@ -2311,14 +2336,13 @@ function drawMonth() {
   B.querySelectorAll('.agrp [data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'close') A.cym = ym; A.tab = b.dataset.t; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; });
 }
 /* Eksports: dati Excel failos — arī tad, ja rēķinu izrakstīšana portālā izslēgta (INV_OFF) */
-function drawExport() {
-  const card = (go, bg, ic, t, d) => `<button type="button" data-x="${go}"><span class="agi" style="background:var(--${bg})">${AIC(ic)}</span><span class="tx"><b>${t}</b><small>${d}</small></span>${CHEV}</button>`;
+function drawExport() {   /* Eksports: kompakts saraksts (rinda → logs) */
+  const row = (go, t, d) => `<button type="button" class="u-row" data-x="${go}"><span class="u-t"><b>${esc(t)}</b><small>${esc(d)}</small></span>${U_CHEV}</button>`;
   const doers = ((A.M && A.M.companies) || []).filter(c => c.active && isDoer(c));
-  const s = adminShell(`<div class="agrp">
-    ${card('hz', 'sand', '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>', 'Izvešana → Horizon', 'Viens rēķins katrai adresei, rinda katrai izvešanai — tie paši lauki kā Horizon «Izejošais rēķins»')}
-    ${card('rep', 'mint', '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>', 'Mēneša darbi visās lietotnēs', 'Datums, adrese, darbs, daudzums, izpildītājs — par mēnesi, visiem vai vienam klientam')}</div>
-    ${doers.length ? `<div class="ah2">Izpildītāja mēneša darbi (CSV)</div><div class="agrp">${doers.map((c, i) => card('sia:' + i, 'surface-2', '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2.5h16V17"/>', esc(c.name), 'Visi darbi ar bildēm par izvēlēto mēnesi')).join('')}</div>` : ''}
-    <details class="ahow"><summary>Kā ielādēt Horizon</summary><p>Atveriet «Izvešana → Horizon», izvēlieties mēnesi un spiediet «Lejupielādēt Excel». Horizon: Ārējo datu ielāde → izvēlieties failu → pirmo reizi piesaistiet kolonnas (tālāk tās atcerēsies). Klientu kodus un cenas maina «Kodi un iestatījumi».</p></details>`, null);
+  const s = adminShell(`<div class="u-card">${row('hz', L3('Izvešana → Horizon', 'Вывоз → Horizon', 'Removal → Horizon'), L3('Viens rēķins katrai adresei, rinda katrai izvešanai — Horizon «Izejošais rēķins»', 'Один счёт на адрес, строка на каждый вывоз — Horizon «Исходящий счёт»', 'One invoice per address, a line per removal — Horizon «Outgoing invoice»'))}
+    ${row('rep', L3('Mēneša darbi visās lietotnēs', 'Работы за месяц во всех приложениях', 'Monthly jobs in all apps'), L3('Datums, adrese, darbs, daudzums, izpildītājs — par mēnesi', 'Дата, адрес, работа, количество, исполнитель — за месяц', 'Date, address, job, quantity, contractor — for a month'))}</div>
+    ${doers.length ? `<p class="u-cap">${L3('Izpildītāja mēneša darbi (CSV)', 'Работы исполнителя за месяц (CSV)', 'Contractor monthly jobs (CSV)')}</p><div class="u-card">${doers.map((c, i) => row('sia:' + i, c.name, L3('Visi darbi ar bildēm par izvēlēto mēnesi', 'Все работы с фото за выбранный месяц', 'All jobs with photos for the chosen month'))).join('')}</div>` : ''}
+    <details class="ahow"><summary>${L3('Kā ielādēt Horizon', 'Как загрузить в Horizon', 'How to import into Horizon')}</summary><p>${L3('Atveriet «Izvešana → Horizon», izvēlieties mēnesi un spiediet «Lejupielādēt Excel». Horizon: Ārējo datu ielāde → izvēlieties failu → pirmo reizi piesaistiet kolonnas (tālāk tās atcerēsies). Klientu kodus un cenas maina «Kodi un iestatījumi».', 'Откройте «Вывоз → Horizon», выберите месяц и нажмите «Скачать Excel». Horizon: загрузка внешних данных → выберите файл → в первый раз сопоставьте колонки (дальше запомнит). Коды клиентов и цены — «Коды и настройки».', 'Open «Removal → Horizon», pick the month and press «Download Excel». Horizon: external data import → choose the file → map the columns the first time (it remembers them). Client codes and prices are in «Codes and settings».')}</p></details>`, null);
   $('aBody').onclick = (e) => { const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
     if (x === 'hz') return hzSheet();
     if (x === 'rep') { A.tab = 'reports'; A.rv = ''; A.q = ''; A.f = {}; drawAdmin(); s.scrollTop = 0; return; }
