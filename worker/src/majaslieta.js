@@ -317,7 +317,14 @@ export async function api(request, env, X) {
       if ((ROLE_W[role] || 0) < 2) objects.forEach(o => { delete o.pk; });
       const parts = partsOf(objects, await manualParts(db));
       const reqN = {}; (await all(db, "SELECT anorm, COUNT(*) n FROM ml_req WHERE statuss = 'jauns' GROUP BY anorm").catch(() => [])).forEach(r => reqN[r.anorm] = r.n);
-      return out({ ok: true, me: { name: me.name, role }, reqN, objects, kinds: DOC_KINDS, parts, svc: await objinfo.svcMap(db).catch(() => ({})), names: Object.fromEntries(Object.keys(objinfo.SVC).map(x => [x, objinfo.SVC[x][2]])) });
+      /* Pēdējais izpildītais darbs katram objektam (datora tabulai): grafika lietotnes, Aizvietošana; Izvešana/Kaisāmmateriāls pēc adreses */
+      const last = {}, t0 = today(), put = (k, d, app) => { d = String(d || '').slice(0, 10); if (!k || !/^\d{4}-\d{2}-\d{2}$/.test(d) || d > t0) return; if (!last[k] || last[k].d < d) last[k] = { d, app }; };
+      for (const [tbl, app] of VISITS) (await all(db, 'SELECT anorm, MAX(datums) d FROM ' + tbl + " WHERE statuss != 'plan' AND datums <= ? GROUP BY anorm", t0).catch(() => [])).forEach(r => put(r.anorm, r.d, app));
+      (await all(db, "SELECT anorm, MAX(datums) d FROM jobs WHERE anorm != '' AND datums <= ? GROUP BY anorm", t0).catch(() => [])).forEach(r => put(r.anorm, r.d, 'aizv'));
+      const byA = {}; objects.forEach(o => { const x = akey(o.adrese); if (x) byA[x] = o.anorm; });
+      (await all(db, "SELECT adrese, datums FROM izv_task WHERE statuss != 'Dzēsts'").catch(() => [])).forEach(r => put(byA[akey(r.adrese)], iso(r.datums), 'izv'));
+      (await all(db, 'SELECT adrese, datums FROM kais_task').catch(() => [])).forEach(r => put(byA[akey(r.adrese)], iso(r.datums), 'kais'));
+      return out({ ok: true, me: { name: me.name, role }, reqN, objects, last, kinds: DOC_KINDS, parts, svc: await objinfo.svcMap(db).catch(() => ({})), names: Object.fromEntries(Object.keys(objinfo.SVC).map(x => [x, objinfo.SVC[x][2]])) });
     }
     if (a === 'obj') {
       if (!k) throw new Error('Nav objekta');
