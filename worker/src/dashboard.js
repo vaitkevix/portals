@@ -23,18 +23,20 @@ export async function dashboard(db) {
 
   for (const [app, tbl, name] of VIS) {
     const R = await all(db, `SELECT datums, statuss, adrese FROM ${tbl} WHERE datums >= ? OR statuss = 'plan'`, from < m0 ? from : m0).catch(() => []);
-    const a = { app, name, doneW: 0, doneM: 0, today: 0, next7: 0, overdue: 0, cantM: 0 };
+    const a = { app, name, doneW: 0, doneM: 0, today: 0, next7: 0, overdue: 0, cantM: 0, doneT: 0, totT: 0 };
     for (const r of R) {
-      if (r.statuss === 'done') { if (r.datums >= wk && r.datums <= t) a.doneW++; if (r.datums >= m0 && r.datums <= t) a.doneM++; bump(app, r.datums); }
+      if (r.datums === t) a.totT++;
+      if (r.statuss === 'done') { if (r.datums >= wk && r.datums <= t) a.doneW++; if (r.datums >= m0 && r.datums <= t) a.doneM++; if (r.datums === t) a.doneT++; bump(app, r.datums); }
       else if (r.statuss === 'plan') { if (r.datums < t) { a.overdue++; late.push({ app, adrese: r.adrese, datums: r.datums }); } else if (r.datums === t) a.today++; else if (r.datums <= t7) a.next7++; }
       else if ((r.statuss === 'cant' || r.statuss === 'skip') && r.datums >= m0) a.cantM++;
     }
     apps.push(a);
   }
   // Aizvietošana: jauns/piešķirts = atvērts; nokavēts, ja datums pagājis
-  { const a = { app: 'aizv', name: 'Aizvietošana', doneW: 0, doneM: 0, today: 0, next7: 0, overdue: 0, cantM: 0 };
+  { const a = { app: 'aizv', name: 'Aizvietošana', doneW: 0, doneM: 0, today: 0, next7: 0, overdue: 0, cantM: 0, doneT: 0, totT: 0 };
     for (const r of await all(db, "SELECT datums, statuss, adrese FROM jobs WHERE datums >= ? OR statuss IN ('jauns', 'piešķirts')", from < m0 ? from : m0)) {
-      if (r.statuss === 'izpildīts') { if (r.datums >= wk && r.datums <= t) a.doneW++; if (r.datums >= m0 && r.datums <= t) a.doneM++; bump('aizv', r.datums); }
+      if (r.datums === t) a.totT++;
+      if (r.statuss === 'izpildīts') { if (r.datums >= wk && r.datums <= t) a.doneW++; if (r.datums >= m0 && r.datums <= t) a.doneM++; if (r.datums === t) a.doneT++; bump('aizv', r.datums); }
       else if (r.statuss === 'jauns' || r.statuss === 'piešķirts') { if (r.datums < t) { a.overdue++; late.push({ app: 'aizv', adrese: r.adrese, datums: r.datums }); } else if (r.datums === t) a.today++; else if (r.datums <= t7) a.next7++; }
       else if (r.statuss === 'nevar izpildīt' && r.datums >= m0) a.cantM++;
     }
@@ -44,10 +46,10 @@ export async function dashboard(db) {
   for (const [app, sql, doneSt, doneCol, name] of [
     ['izv', 'SELECT datums, statuss, adrese, izpildits AS d FROM izv_task', 'Izpildīts', 'd', 'Izvešana'],
     ['kais', 'SELECT datums, statuss, adrese, piegadats AS d FROM kais_task', 'Piegādāts', 'd', 'Kaisāmmateriāls']]) {
-    const a = { app, name, doneW: 0, doneM: 0, today: 0, next7: 0, overdue: 0, cantM: 0 }, o = { n: 0, vecakais: '', virs7: 0 };
+    const a = { app, name, doneW: 0, doneM: 0, today: 0, next7: 0, overdue: 0, cantM: 0, doneT: 0, totT: 0 }, o = { n: 0, vecakais: '', virs7: 0 };
     for (const r of await all(db, sql)) {
-      if (r.statuss === doneSt) { const d = dmyIso(r[doneCol]); if (d >= wk && d <= t) a.doneW++; if (d >= m0 && d <= t) a.doneM++; bump(app, d); }
-      else if (r.statuss === 'Neizpildīts' || r.statuss === 'Gaida piegādi') { const d = dmyIso(r.datums); o.n++; if (d && (!o.vecakais || d < o.vecakais)) o.vecakais = d; if (d && d < addDays(t, -7)) { o.virs7++; late.push({ app, adrese: r.adrese, datums: d }); } }
+      if (r.statuss === doneSt) { const d = dmyIso(r[doneCol]); if (d >= wk && d <= t) a.doneW++; if (d >= m0 && d <= t) a.doneM++; if (d === t) { a.doneT++; a.totT++; } bump(app, d); }
+      else if (r.statuss === 'Neizpildīts' || r.statuss === 'Gaida piegādi') { const d = dmyIso(r.datums); o.n++; if (d === t) a.totT++; if (d && (!o.vecakais || d < o.vecakais)) o.vecakais = d; if (d && d < addDays(t, -7)) { o.virs7++; late.push({ app, adrese: r.adrese, datums: d }); } }
     }
     a.overdue = o.virs7; open[app] = o; apps.push(a);
   }
@@ -66,5 +68,6 @@ export async function dashboard(db) {
   const normas = await normaWarn(db, t).catch(() => []);   // C6: pagājušā nedēļā fakts < 85 % normas
   const iek = await iekWarn(db, t).catch(() => []);   // F-ml(1): iekārtu apkopes nokavētas / ≤ 30 d.
   const inv = await invWarn(db);   // I8: zem minimuma, tehnikas apkopes
-  return { t, wk, m0, apps, ligumi, persT, normas, iek, inv, trend, late: late.slice(0, 25), lateN: late.length, open, dlToday: dl ? dl.n : 0, backup: parse(bk && bk.v), backupHealth: parse(bh && bh.v) };
+  const todayDone = apps.reduce((n, a) => n + a.doneT, 0), todayTot = apps.reduce((n, a) => n + a.totT, 0);   // «Darbi šodien X / Y» (Figma 21.5)
+  return { t, wk, m0, apps, todayDone, todayTot, ligumi, persT, normas, iek, inv, trend, late: late.slice(0, 25), lateN: late.length, open, dlToday: dl ? dl.n : 0, backup: parse(bk && bk.v), backupHealth: parse(bh && bh.v) };
 }
