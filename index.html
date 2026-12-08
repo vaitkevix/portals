@@ -391,12 +391,15 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
 .nbig .nl{font-size:12px;font-weight:800;letter-spacing:.06em;color:#9fc8b4;text-transform:uppercase}.nbig h3{margin:6px 0 4px;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
 .nbig p{margin:0 0 14px;font-size:13.5px;font-weight:600;color:#c8d7cf}.nbig .nb{display:flex;gap:8px}.nbig .nb>*{flex:1;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font:inherit;font-size:14.5px;font-weight:800;text-decoration:none;border:0;cursor:pointer}
 .nbig .go{background:#fff;color:#17201c}.nbig .dn{background:#7cc79b;color:#17201c}
+.langrow{display:flex;gap:6px;background:var(--surface-2);border-radius:12px;padding:4px;margin:0 0 12px}.langrow button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--ink-3);cursor:pointer}.langrow button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:800;box-shadow:0 1px 2px rgba(16,32,26,.1)}
 .bnav{display:none}
 @media(max-width:899px){.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-  .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;border:0;background:none;color:var(--ink-3);font:inherit;font-size:11px;font-weight:800;cursor:pointer}
-  .bnav button i{display:grid;place-items:center;width:52px;height:30px;border-radius:999px}.bnav button.on{color:var(--ink)}.bnav button.on i{background:var(--ink);color:var(--surface)}
+  .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;border:0;background:none;color:var(--ink-3);font:inherit;font-size:12px;font-weight:600;cursor:pointer}.bnav button.on{font-weight:800}
+  .bnav button i{display:grid;place-items:center;width:28px;height:28px}.bnav button i svg{width:24px;height:24px}.bnav button.on{color:var(--brand)}
   #vHome .board{padding-bottom:84px}}
 :root[data-theme="dark"] .ap2 .ii{color:var(--ink)}
+:root:not([data-theme=dark]) .ii.c-aizv{background:linear-gradient(#dcf2ea,#bfe3d5);color:#0f6b5c}:root:not([data-theme=dark]) .ii.c-izv{background:linear-gradient(#fbefc6,#f1d98c);color:#7a5600}:root:not([data-theme=dark]) .ii.c-kais{background:linear-gradient(#e1eefb,#c2daf3);color:#1f5b93}:root:not([data-theme=dark]) .ii.c-pers{background:linear-gradient(#fbe3ea,#f2c5d3);color:#9b2f55}:root:not([data-theme=dark]) .ii.c-budz{background:linear-gradient(#ebe6fb,#d3c8f3);color:#5b45a8}:root:not([data-theme=dark]) .ii.c-pl{background:linear-gradient(#e5f4d2,#c9e4a6);color:#3f6d12}:root:not([data-theme=dark]) .ii.c-logi{background:linear-gradient(#d9f2f6,#b3e1ea);color:#0e6676}:root:not([data-theme=dark]) .ii.c-sniegs{background:linear-gradient(#e7ecf2,#cbd5e0);color:#334457}:root:not([data-theme=dark]) .ii.c-darz{background:linear-gradient(#efefcf,#dcdca6);color:#5a5b10}:root:not([data-theme=dark]) .ii.c-stav{background:linear-gradient(#fde6d4,#f6c9a6);color:#9a4a12}:root:not([data-theme=dark]) .ii.c-dl{background:linear-gradient(#f5e1f6,#e6c2e9);color:#7d3487}:root:not([data-theme=dark]) .ii.c-ml{background:linear-gradient(#f2e8dd,#e0cdb8);color:#6e4b2c}:root:not([data-theme=dark]) .ii.c-skait{background:linear-gradient(#fde2dc,#f5c0b4);color:#a3382a}
+.ap2 .ii{border-radius:12px}.ap2 .ii .gl{stroke-width:1.7}
 .ap2 .sf{display:none}@media(max-width:520px){.ap2 .lf{display:none}.ap2 .sf{display:inline}}
 @media(max-width:520px){.apps2{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 4px}.ap2{flex-direction:column;gap:6px;padding:0;border:0;background:none;text-align:center}.ap2 .ii{width:56px;height:56px;border-radius:18px}.ap2 .nm b{font-size:11px;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere;hyphens:auto}.ap2 .nm small{display:none}.ap2 .bd{position:absolute;top:-5px;left:calc(50% + 16px)}}
 @media(max-width:520px){.apps{gap:10px}}
@@ -545,6 +548,7 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
 </style>
 <style id="sh-polish">@media (max-width:600px){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}</style>
+<script src="ui/sh-i18n.js?v=1"></script>
 </head>
 <body>
 
@@ -576,7 +580,7 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
     <main class="board">
       <header class="bhead">
         <div class="hi"><div class="d" id="today"></div><h1 id="hi"></h1></div>
-        <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Meklēt adresi vai lietotni" autocomplete="off"></label>
+        <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Meklēt adresi vai lietotni" data-i18n-ph="home.search" autocomplete="off"></label>
         <button class="avatar" id="menuBtn" aria-label="Izvēlne"><span id="avatarTxt"></span></button>
         <button class="icon-btn" id="refreshBtn" title="Atjaunot" aria-label="Atjaunot" hidden></button>
       </header>
@@ -586,13 +590,13 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
           <div class="kpi" id="kpi"></div>
           <div id="todo"></div>
           <div id="myToday"></div>
-          <h2 class="sec">Lietotnes <span id="todayN"></span></h2>
+          <h2 class="sec"><span data-i18n="nav.apps">Lietotnes</span> <span id="todayN"></span></h2>
           <div class="apps2" id="tiles"></div>
           <div class="stats3" id="stats" hidden></div>
           <div id="wide"></div>
         </div>
         <div class="colR" id="colR">
-          <h2 class="sec">Grafiks</h2>
+          <h2 class="sec" data-i18n="home.cal">Grafiks</h2>
           <div class="cal" id="cal"></div>
           <div class="nextl" id="nextList"></div>
         </div>
@@ -793,7 +797,7 @@ function homeTodo(D) {
   if (D.mine && D.mine.problem) I.push([AMB, 'Mani objekti: ' + D.mine.problem + ' jāpievērš uzmanība', D.mine.trukst ? 'trūkst darbinieka ' + D.mine.trukst : 'skatīt sarakstu zemāk', 'Skatīt', () => { const m = document.querySelector('#wide .mine'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); }]);
   if (T.sinv && me.admin && !INV_OFF) I.push([T.sinvKave ? RED : GRN, 'Izpildītāju rēķini: ' + T.sinv + ' neapmaksāti' + (T.sinvKave ? ', ' + T.sinvKave + ' kavēti' : ''), 'Atzīmējiet apmaksātos', 'Atvērt', () => openAdmin('sinv')]);
   const MAX = 5, more = I.length - MAX;
-  $('todo').innerHTML = `<div class="todo"><div class="th"><b>Jāizdara tagad</b>${I.length ? `<span class="n">${I.length}</span>` : ''}</div>${I.length ? I.slice(0, MAX).map(([c, t, d], i) => `<div class="ti"><span class="dot" style="background:${c}"></span><div class="tx"><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</div><button class="btn${i ? ' ghost' : ''}" type="button" data-todo="${i}">${esc(I[i][3])}</button></div>`).join('') + (more > 0 ? `<button class="btn ghost" type="button" id="todoMore" style="margin:0 0 8px">Vēl ${more}</button>` : '') : '<div class="ok">Viss kārtībā — nekas nav jādara steidzami.</div>'}</div>`;
+  $('todo').innerHTML = `<div class="todo"><div class="th"><b>${T_('home.todo', 'Jāizdara tagad')}</b>${I.length ? `<span class="n">${I.length}</span>` : ''}</div>${I.length ? I.slice(0, MAX).map(([c, t, d], i) => `<div class="ti"><span class="dot" style="background:${c}"></span><div class="tx"><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</div><button class="btn${i ? ' ghost' : ''}" type="button" data-todo="${i}">${esc(I[i][3])}</button></div>`).join('') + (more > 0 ? `<button class="btn ghost" type="button" id="todoMore" style="margin:0 0 8px">Vēl ${more}</button>` : '') : '<div class="ok">' + T_('home.allok', 'Viss kārtībā — nekas nav jādara steidzami.') + '</div>'}</div>`;
   $('todo').onclick = (e) => { const b = e.target.closest('[data-todo]'); if (b) return I[+b.dataset.todo][4](); if (e.target.id === 'todoMore') { e.target.remove(); $('todo').querySelector('.todo').insertAdjacentHTML('beforeend', I.slice(MAX).map(([c, t, d], j) => `<div class="ti"><span class="dot" style="background:${c}"></span><div class="tx"><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</div><button class="btn ghost" type="button" data-todo="${MAX + j}">${esc(I[MAX + j][3])}</button></div>`).join('')); } };
 }
 const WROLES = ['izpilditajs', 'izvedejs', 'kurjers', 'gatavotājs'];
@@ -821,20 +825,25 @@ async function siaHomeCard() {
     $('shMon').onclick = () => siaMonthSheet();
   } catch (e) { /* kartīte nav obligāta */ }
 }
-const BN_IC = { home: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6h-6v6H4z"/></svg>', cal: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+const BN_IC = { obj: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11.5h14V9"/><path d="M9.5 20.5v-5h5v5"/></svg>', apps: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>', me: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>', home: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6h-6v6H4z"/></svg>', cal: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   q: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>', menu: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>' };
-/** Apakšējā izvēlne telefonā */
+/** Apakšējā izvēlne telefonā: Šodien · Objekti · Lietotnes · Es */
+const T_ = (k, lv) => (window.SHI ? SHI.t(k) : lv);
 function homeNav(mode) {
-  const L = [['home', 'Sākums', BN_IC.home, () => scrollTo({ top: 0, behavior: 'smooth' })], mode === 'sia' ? ['mon', 'Mēnesis', BN_IC.cal, () => siaMonthSheet()] : ['cal', 'Grafiks', BN_IC.cal, () => $('cal').scrollIntoView({ behavior: 'smooth', block: 'start' })],
-    ['q', 'Meklēt', BN_IC.q, () => { scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => $('q').focus(), 250); }], ['menu', 'Izvēlne', BN_IC.menu, () => $('menuBtn').click()]];
+  const top = () => scrollTo({ top: 0, behavior: 'smooth' });
+  const L = [['home', T_('nav.today', 'Šodien'), BN_IC.home, top],
+    mode === 'sia' ? ['mon', T_('nav.month', 'Mēnesis'), BN_IC.cal, () => siaMonthSheet()] : apps().includes('ml') ? ['obj', T_('nav.objects', 'Objekti'), BN_IC.obj, () => openApp('ml')] : null,
+    ['apps', T_('nav.apps', 'Lietotnes'), BN_IC.apps, () => { const t = $('tiles'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }],
+    ['me', T_('nav.me', 'Es'), BN_IC.me, () => $('menuBtn').click()]].filter(Boolean);
+  $('bnav').setAttribute('aria-label', T_('nav.main', 'Galvenā izvēlne'));
   $('bnav').innerHTML = L.map(([id, l, ic], i) => `<button type="button" data-bn="${i}" class="${i ? '' : 'on'}"${i ? '' : ' aria-current="page"'}><i>${ic}</i>${l}</button>`).join('');
   $('bnav').onclick = (e) => { const b = e.target.closest('[data-bn]'); if (b) L[+b.dataset.bn][3](); };
 }
 function home() {
   show('vHome'); if (S.tourLater && !$('sheetBg')) setTimeout(maybeTour, 600); prefetchApps();
   const d = new Date(), h = d.getHours(), me = S.me, D = S.dash || {};
-  $('today').textContent = d.toLocaleDateString('lv-LV', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('hi').textContent = (h < 11 ? 'Labrīt' : h < 18 ? 'Labdien' : 'Labvakar') + ', ' + (me.company ? (me.worker || me.name) : me.name.split(' ')[0]);
+  $('today').textContent = d.toLocaleDateString(({ ru: 'ru-RU', en: 'en-GB' })[window.SHI ? SHI.get() : 'lv'] || 'lv-LV', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('hi').textContent = (h < 11 ? T_('home.morning', 'Labrīt') : h < 18 ? T_('home.day', 'Labdien') : T_('home.evening', 'Labvakar')) + ', ' + (me.company ? (me.worker || me.name) : me.name.split(' ')[0]);
   { const hd = document.querySelector('.bhead .hi'), g = hd.querySelector('.gpill'); if (me.guest && !g) hd.insertAdjacentHTML('afterbegin', GPILL()); else if (!me.guest && g) g.remove(); }
   $('avatarTxt').textContent = me.name.replace(/^SIA\s+/i, '').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
   $('menuBtn').style.background = me.color || '';
@@ -845,7 +854,7 @@ function home() {
   const n = (D.aizv ? D.aizv.open || 0 : 0) + (D.izv ? (D.izv.mine != null ? D.izv.mine : D.izv.open) || 0 : 0) + (D.kais ? D.kais.open || 0 : 0) + GRAF.reduce((a, k) => a + (D[k] && hasApp(k) ? (D[k].today - D[k].done) + D[k].late : 0), 0);
   $('todayN').textContent = '';   // skaitļi tagad ir augšā (kpi) un uz ikonām
   const T = D.todo || {}, ap2 = (attrs, cls, icon, name, sub, bd) => `<button class="ap2" ${attrs}><span class="ii ${cls}">${icon}</span><span class="nm"><b><span class="lf">${esc(name)}</span><span class="sf">${esc(AP_SHORT[name] || name)}</span></b><small>${esc(sub)}</small></span>${bd ? `<span class="bd" aria-label="${bd} jāpievērš uzmanība">${bd}</span>` : ''}</button>`;
-  $('tiles').innerHTML = list.map(k => ap2(`data-app="${k}" data-q="${esc(APPS[k].name)}"`, COLOR[k], gl(k, 22), APPS[k].name, appSub(k), appBadge(k))).join('')
+  $('tiles').innerHTML = list.map(k => ap2(`data-app="${k}" data-q="${esc(APPS[k].name + ' ' + T_('app.' + k, ''))}"`, COLOR[k], gl(k, 22), (window.SHI && SHI.get() !== 'lv') ? SHI.t('app.' + k) : APPS[k].name, appSub(k), appBadge(k))).join('')
     + (me.admin ? ap2('data-adm data-q="Administrēšana pilnvaras objekti"', 'c-adm', SHIELD, 'Administrēšana', 'Lietotāji, objekti, uzņēmumi, rēķini', (T.sinvKave || 0) + (T.claims || 0)) : '')
     + (me.company ? ap2('data-sia="month" data-q="Mans mēnesis izpildītie darbi rēķini"', 'c-budz', SIA_IC.cal, 'Mans mēnesis', 'Darbi, akts, rēķini pārvaldniekiem', 0)
       + (me.siaAdmin ? ap2('data-sia="people" data-q="Mani darbinieki"', 'c-pers', SIA_IC.ppl, 'Mani darbinieki', 'Savi cilvēki ar savu PIN', 0) : '') : '')
@@ -900,7 +909,7 @@ function home() {
   $('myToday').innerHTML = mt.length ? `<h2 class="sec">${mode === 'mgr' ? 'Tuvākie darbi' : 'Pēc tam · ' + mt.length}</h2><div class="nextl" style="margin:0">${mt.slice(0, 4).join('')}</div>${mt.length > 4 ? `<button class="btn ghost" id="myAll" type="button" style="margin-top:10px">Visi darbi (${mt.length})</button>` : ''}` : '';
   { const ma = $('myAll'); if (ma) ma.onclick = () => $('nextList').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   $('kpi').hidden = mode === 'worker'; if (mode === 'worker') $('todo').innerHTML = ''; if (mode === 'sia') siaHomeCard();
-  homeNav(mode);
+  homeNav(mode); if (window.SHI) SHI.apply($('vHome'));
   filterQ();
 }
 const DOTC = { aizv: 'var(--mint)', pl: '#7fd3b0', logi: '#7fbcf2', sniegs: '#b49ff5', darz: '#9ccf7a', stav: '#f6cc55' };
@@ -1020,20 +1029,23 @@ function setTheme(t) {
   applyTheme(t); ls.set('sh_theme', t); if (window.shIconSet) shIconSet();
   Object.keys(S.frames || {}).forEach(k => { try { S.frames[k].contentWindow.postMessage({ sh: 'theme', t }, location.origin); } catch (e) {} });
 }
-addEventListener('storage', (e) => { if (e.key === 'sh_theme') applyTheme(e.newValue); });   // pārslēgts lietotnē vai citā cilnē
+addEventListener('storage', (e) => { if (e.key === 'sh_theme') applyTheme(e.newValue); });
+if (window.SHI) SHI.on(() => { try { if (S.me && !$('vHome').hidden && $('vHome').offsetParent !== null) home(); } catch (e) {} });   // pārslēgts lietotnē vai citā cilnē
 $('menuBtn').onclick = () => {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  const s = sheet(`<div class="hd"><h3>Izvēlne</h3>${X}</div>
-    <div class="who"><span class="dot" style="background:${esc(S.me.color || '')}"></span><div>${esc(S.me.name)}<small>${S.me.admin ? 'Portāla administrators' : apps().map(k => APPS[k].name).join(' · ')}</small></div></div>
+  const s = sheet(`<div class="hd"><h3>${T_('menu.title','Izvēlne')}</h3>${X}</div>
+    <div class="who"><span class="dot" style="background:${esc(S.me.color || '')}"></span><div>${esc(S.me.name)}<small>${S.me.admin ? T_('menu.adminRole','Portāla administrators') : apps().map(k => (window.SHI && SHI.get() !== 'lv') ? SHI.t('app.' + k) : APPS[k].name).join(' · ')}</small></div></div>
+    <div class="langrow" role="group" aria-label="${T_('menu.lang','Valoda')}">${(window.SHI ? SHI.langs : ['lv']).map(l => `<button type="button" data-lang="${l}" aria-pressed="${(window.SHI ? SHI.get() : 'lv') === l}">${l.toUpperCase()}</button>`).join('')}</div>
     <div class="menu">
-      <button data-m="tour"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg>Pamācība — soli pa solim</button>
-      ${S.me.admin ? '<button data-m="adm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3Z"/></svg>Administrēšana</button>' : ''}
-      <button data-m="theme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>${dark ? 'Gaišais režīms' : 'Tumšais režīms'}</button>
-      <button data-m="push"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Paziņojumi</button>
-      <button data-m="a2hs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6M9 11h6"/></svg>Pievienot sākuma ekrānam</button>
-      <button data-m="out" class="red"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Iziet</button>
+      <button data-m="tour"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg>${T_('menu.tour','Pamācība — soli pa solim')}</button>
+      ${S.me.admin ? '<button data-m="adm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3Z"/></svg>' + T_('menu.admin','Administrēšana') + '</button>' : ''}
+      <button data-m="theme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>${dark ? T_('menu.light','Gaišais režīms') : T_('menu.dark','Tumšais režīms')}</button>
+      <button data-m="push"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>${T_('menu.push','Paziņojumi')}</button>
+      <button data-m="a2hs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6M9 11h6"/></svg>${T_('menu.a2hs','Pievienot sākuma ekrānam')}</button>
+      <button data-m="out" class="red"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>${T_('menu.out','Iziet')}</button>
     </div><p class="copy">© VAITKEVIX</p>`);
   s.onclick = (e) => {
+    const lg = e.target.closest('[data-lang]'); if (lg) { SHI.set(lg.dataset.lang); closeSheet(); return; }
     const m = e.target.closest('[data-m]'); if (!m) return;
     const a = m.dataset.m;
     if (a === 'tour') { closeSheet(); setTimeout(() => SHXR.startTour(), 250); }
