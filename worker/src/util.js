@@ -1,4 +1,4 @@
-/* SH | kopīgi palīgrīki grafika lietotnēm (datumi, kv, adreses ģeokodēšanai, atbilde). Lietotņu loģika — katrai savā failā. © VAITKEVIX, SIA */
+/* SH | kopīgi palīgrīki grafika lietotnēm (datumi, kv, adreses ģeokodēšanai, atbilde). Lietotņu loģika — katrai savā failā. © VAITKEVIX */
 const TZ = 'Europe/Riga';
 export const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
 export const out = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: Object.assign({ 'Content-Type': 'application/json;charset=utf-8' }, CORS) });

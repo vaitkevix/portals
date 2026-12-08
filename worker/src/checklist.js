@@ -1,5 +1,5 @@
 /* SH | G1 kontrolsaraksts pirms «Izdarīts» grafika lietotnēs (pl, logi, sniegs, darz, stav, aizv). Admins iestata punktus (kv chk:<app>),
- * izpildītājs atzīmē; obligātie (req) bloķē izpildi; atzīmes saglabājas tabulā chk pie izpildes. Mazs palīgs — katra lietotne izsauc ar savu KEY. © VAITKEVIX, SIA */
+ * izpildītājs atzīmē; obligātie (req) bloķē izpildi; atzīmes saglabājas tabulā chk pie izpildes. Mazs palīgs — katra lietotne izsauc ar savu KEY. © VAITKEVIX */
 import { kv, kvSet, nowStr } from './util.js';
 import { audit } from './audit.js';
 

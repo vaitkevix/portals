@@ -1,4 +1,4 @@
-/* SH | laikapstākļu prognoze (Open-Meteo, bez atslēgas) — Rīga: lietus mm, sniegs cm, t° min. Kopīga: kv 'wx'. © VAITKEVIX, SIA */
+/* SH | laikapstākļu prognoze (Open-Meteo, bez atslēgas) — Rīga: lietus mm, sniegs cm, t° min. Kopīga: kv 'wx'. © VAITKEVIX */
 import { kv, kvSet } from './util.js';
 export async function fetchWx(db) {
   const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=56.95&longitude=24.11&daily=precipitation_sum,snowfall_sum,temperature_2m_min&timezone=Europe%2FRiga&past_days=2&forecast_days=6');

@@ -1,4 +1,4 @@
-// SH | Bildes Cloudflare R2 (bucket sh-foto, binding FOTO). Id «r2-<32 hex>» der arī vecajam /img?id= formātam. © VAITKEVIX, SIA
+// SH | Bildes Cloudflare R2 (bucket sh-foto, binding FOTO). Id «r2-<32 hex>» der arī vecajam /img?id= formātam. © VAITKEVIX
 export const API = 'https://vaitkevix.cloud/sh/api';
 
 /** data:image/...;base64 → R2; atgriež id vai '' */

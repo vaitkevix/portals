@@ -1,7 +1,7 @@
 {
   "name": "SH | Portāls",
   "short_name": "SH Portāls",
-  "description": "SELECTUM HOME darba lietotnes vienuviet. © VAITKEVIX, SIA",
+  "description": "SELECTUM HOME darba lietotnes vienuviet. © VAITKEVIX",
   "start_url": "/sh/",
   "scope": "/sh/",
   "display": "standalone",

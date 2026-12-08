@@ -1,7 +1,7 @@
 /* SH | D1 rezerves kopija: reizi diennaktī (pēc 03:00 Rīgas laikā) visa datubāze kā SQL (gzip) uz R2 «sh-foto» mapē backup/,
  * glabā pēdējās KEEP kopijas. /img šīs atslēgas nerāda (tur der tikai id bez «/»).
  * Atjaunot: bunx wrangler r2 object get sh-foto/backup/d1-YYYY-MM-DD.sql.gz --remote --file b.sql.gz && gunzip b.sql.gz
- *           bunx wrangler d1 execute <jauna-db> --remote --file b.sql      © VAITKEVIX, SIA */
+ *           bunx wrangler d1 execute <jauna-db> --remote --file b.sql      © VAITKEVIX */
 import { today } from './util.js';
 
 const KEEP = 30, PAGE = 500;

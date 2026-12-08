@@ -1,5 +1,5 @@
 /* SH | Personāls: darbinieka kartīte (D7) — dokumenti R2 «pd-…» ar derīgumu, kontrolsaraksts pieņemot/atlaižot;
- * GDPR (D10) — personas datu eksports (JSON) un anonimizēšana (personas kods, IBAN, adrese → «***», rindas paliek). © VAITKEVIX, SIA */
+ * GDPR (D10) — personas datu eksports (JSON) un anonimizēšana (personas kods, IBAN, adrese → «***», rindas paliek). © VAITKEVIX */
 import { audit } from './audit.js';
 const all = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).all()).results || [];
 const vk = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');

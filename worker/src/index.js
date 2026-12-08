@@ -2,7 +2,7 @@
  * SH | Aizvietošana — API uz Cloudflare Workers + D1.
  * Tā pati JSON saskarne kā Apps Script versijai (POST {action, pin, ...} → {ok, ...}).
  * Bildes (Google Drive), AI un push paziņojumi iet caur Apps Script „tiltu” (env.GAS_URL + BRIDGE_KEY).
- * © VAITKEVIX, SIA
+ * © VAITKEVIX
  */
 
 import { assertOpen } from './util.js';
@@ -42,7 +42,7 @@ import * as kais from './kaisammaterials.js';
 import * as izvN from './izvesana.js';
 import * as persN from './personals.js';
 import * as budzN from './budzets.js';
-/** kv «noGoogle» = '1': sistēma strādā tikai Cloudflare — Worker vairs nelasa/neraksta «SH | Dati» (2026-11-22). © VAITKEVIX, SIA */
+/** kv «noGoogle» = '1': sistēma strādā tikai Cloudflare — Worker vairs nelasa/neraksta «SH | Dati» (2026-11-22). © VAITKEVIX */
 const noGoogle = async (db) => (await kvGet(db, 'noGoogle')) === '1';
 const GS_OPS = new Set(['config', 'people', 'master', 'addObjects', 'importObjects']);
 /* Grafika lietotnes — katra savā failā: maršruts /<KEY> → modulis */
@@ -1633,7 +1633,7 @@ async function masterAdmin(X, a, b, me) {
   }
   if (a === 'mailTest') {
     const to = String(b.to || '').trim(); if (!mail.valid(to)) return { ok: false, error: 'Ievadiet e-pasta adresi' };
-    const r = await mail.send(X.env, { to, direct: true, subject: 'SH sistēmas e-pasta pārbaude', fromName: 'SELECTUM HOME', html: '<p>Šī ir SH sistēmas testa vēstule (' + (me && me.name || '') + '). Ja to redzat — e-pasts strādā.</p><p style="color:#6d7672;font-size:12px">© VAITKEVIX, SIA</p>' });
+    const r = await mail.send(X.env, { to, direct: true, subject: 'SH sistēmas e-pasta pārbaude', fromName: 'SELECTUM HOME', html: '<p>Šī ir SH sistēmas testa vēstule (' + (me && me.name || '') + '). Ja to redzat — e-pasts strādā.</p><p style="color:#6d7672;font-size:12px">© VAITKEVIX</p>' });
     return { ok: true, sent: r.sent, failed: r.failed };
   }
   if (a === 'saveReview') { await db.batch([kvSet(db, 'masterReview', JSON.stringify(b.review || []))]); masterDirty(X); return Object.assign({ ok: true }, await master(db)); }
@@ -1652,7 +1652,7 @@ async function pushPeople(X, list) {
   await X.run("INSERT OR REPLACE INTO kv (k, v) VALUES ('peopleDirty', '0')");
 }
 
-/* ---------- «SH | Dati» → Objekti ir galvenais objektu saraksts. © VAITKEVIX, SIA
+/* ---------- «SH | Dati» → Objekti ir galvenais objektu saraksts. © VAITKEVIX
    Cron salīdzina tabulu ar D1 un plānu saglabā kv «objPlan». Ja kv «objSheet» = '1', plānu izpilda:
    pārsauktām adresēm (tā pati adrese bez prefiksa, piem. «AB …», «J | …») pārnes visus saistītos ierakstus; izņemtās adreses
    pazūd no sarakstiem, bet to vēsture (darbi, apmeklējumi) paliek. ---------- */
@@ -1728,7 +1728,7 @@ async function syncConfig(X) {
 }
 
 /** Datu izsniegšana pa lapām Apps Script nakts kopijai (mirrorFromCloudflare) */
-/** Nakts kopija D1 → «SH | Dati» (agrāk GAS mirrorFromCloudflare). Reizi dienā pēc 02:00, kv «mirrorDay». © VAITKEVIX, SIA */
+/** Nakts kopija D1 → «SH | Dati» (agrāk GAS mirrorFromCloudflare). Reizi dienā pēc 02:00, kv «mirrorDay». © VAITKEVIX */
 const MIRROR = [['jobs', 'Aizvietošana · Darbi', ['ID', 'Datums', 'Adrese', 'Tips', 'Apraksts', 'Vaditajs', 'Brigade', 'Statuss', 'Publicets', 'Izpildits', 'Izveidots', 'Komentars', 'Foto', 'Iemesls', 'Lidz', 'Serija', 'Prombutne', 'Steidzami', 'Laiks', 'Parbaude', 'ParbaudesKomentars']],
   ['crew', 'Aizvietošana · Sastāvs', ['Datums', 'Brigade', 'Personas']], ['staff', 'Aizvietošana · Darbinieki', ['Vards', 'Pamatbrigade']],
   ['problems', 'Aizvietošana · Problēmas', ['ID', 'Laiks', 'Adrese', 'Vaditajs', 'Vieniba', 'Apraksts', 'Foto', 'Statuss', 'Atrisinats']],

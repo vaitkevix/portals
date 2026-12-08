@@ -1,5 +1,5 @@
 /* SH | C11: sezonas maiņas vednis (Administrēšana → Sezona). Rudenī — sniega maršruti/brigādes objektiem ar sniega pakalpojumu,
- * traktoristu tālruņi, sāls/smilšu krājums; pavasarī — pļaušanas objekti un m², dārzs, pļāvēji. Tikai pārbaude + saites; krājumu ievada šeit (kv kais:krajums). © VAITKEVIX, SIA */
+ * traktoristu tālruņi, sāls/smilšu krājums; pavasarī — pļaušanas objekti un m², dārzs, pļāvēji. Tikai pārbaude + saites; krājumu ievada šeit (kv kais:krajums). © VAITKEVIX */
 import { today, nowStr, kv, kvSet } from './util.js';
 import { audit } from './audit.js';
 import * as inv from './inv.js';

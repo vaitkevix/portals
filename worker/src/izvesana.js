@@ -1,4 +1,4 @@
-// SH | Izvešana — bez Apps Script: pieteikumi D1 (izv_task), bildes R2, AI Worker, atskaite HTML (drukā → PDF). © VAITKEVIX, SIA
+// SH | Izvešana — bez Apps Script: pieteikumi D1 (izv_task), bildes R2, AI Worker, atskaite HTML (drukā → PDF). © VAITKEVIX
 // Ieslēdz kv «izv:native» = '1' (pēc imports()). Funkciju nosaukumi un atbildes — tādi paši kā vecajam GAS (lietotne nemainās).
 import * as G from './sheets.js';
 import * as F from './foto.js';
@@ -350,7 +350,7 @@ function reportHtml(rep) {
     '.chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:10px;font-weight:700;color:' + INK + ';white-space:nowrap}.empty{padding:28px;text-align:center;color:' + MUTED + ';font-size:12.5px}' +
     '.foot{margin-top:16px;border-top:1px solid ' + LINE + '}.foot td{padding-top:7px;font-size:9.5px;color:' + MUTED + '}.foot .fr{text-align:right}' +
     '.newpage{page-break-before:always}.pb{height:12px}.ap td{font-size:10.5px;padding:5px 6px}.ap th{font-size:10px}.ph a{color:' + GOOD + ';font-weight:700;text-decoration:none}.ph{white-space:nowrap}.ph a{display:inline-block;margin:0 4px 0 0;vertical-align:top}.ph img{width:78px;height:58px;object-fit:cover;border-radius:6px;display:block;background:' + CARD + '}.ph .more{display:inline-block;font-size:10px;color:' + MUTED + ';vertical-align:middle}' +
-    '</style></head><body>' + inner + '<table class="foot"><tr><td>SELECTUM HOME · vaitkevix.cloud/sh · Izvešanas atskaite · sagatavots ' + nowS + '</td><td class="fr">© VAITKEVIX, SIA</td></tr></table></body></html>';
+    '</style></head><body>' + inner + '<table class="foot"><tr><td>SELECTUM HOME · vaitkevix.cloud/sh · Izvešanas atskaite · sagatavots ' + nowS + '</td><td class="fr">© VAITKEVIX</td></tr></table></body></html>';
   if (!rep.count) return wrap(head + card('', '', '<div class="empty">Šajā periodā nav izpildītu pieteikumu</div>'));
   const kpi = (label, value, unit, accent) => '<td class="kpi"' + (accent ? ' style="background:' + ACC + '"' : '') + '><div class="kl">' + label + '</div><div class="kv">' + value + '<span class="ku">' + (unit ? ' ' + unit : '') + '</span></div></td>';
   const sp = rep.speedN ? rep.speedH / rep.speedN : null;

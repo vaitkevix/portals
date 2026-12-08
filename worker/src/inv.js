@@ -1,7 +1,7 @@
 /* SH | I8 Materiāli un inventārs: inv_item (sāls, smiltis, mix, maisi, ķīmija, tehnika; vienība; minimums) un inv_move (+ ienākums, − izsniegts/izlietots, korekcija).
  * Automātiskās kustības (cron, dedublē pēc avots): Sniega tīrīšana «done» ar kaisīts + kg → − t; Kaisāmmateriāla piegāde (maisi × 25 kg) → − t.
  * C11 sezonas krājums (kv kais:krajums, t) — tas pats atlikums: pirmajā reizē pārnes kā inventarizāciju, «Sezona» → Saglabāt = inventarizācija šeit.
- * Zem minimuma → push adminiem (vienreiz, līdz atjaunots) + «Izveidot pasūtījumu» (piezīme). Tehnikai: kam izsniegts, motorstundas, nākamā apkope. © VAITKEVIX, SIA */
+ * Zem minimuma → push adminiem (vienreiz, līdz atjaunots) + «Izveidot pasūtījumu» (piezīme). Tehnikai: kam izsniegts, motorstundas, nākamā apkope. © VAITKEVIX */
 import { today, addDays, nowStr, uid, kv, kvSet } from './util.js';
 import { notify, managers } from './webpush.js';
 import { audit } from './audit.js';

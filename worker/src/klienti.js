@@ -1,5 +1,5 @@
 /* SH | Klienti un izpildes akti: klienti ar cenām par vienību katrai lietotnei, objektu piesaiste, mēneša atskaite no visām lietotnēm
- * (daudzums × cena), CSV rēķinam un izpildes akts ar bildēm. Tikai portāla administratoram. © VAITKEVIX, SIA */
+ * (daudzums × cena), CSV rēķinam un izpildes akts ar bildēm. Tikai portāla administratoram. © VAITKEVIX */
 import { akey, splitAddr, assertOpen, monthClosed as monthClosedQ } from './util.js';
 import { audit, diff } from './audit.js';
 const uid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 10);

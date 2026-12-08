@@ -1,6 +1,6 @@
 /* SH | Skats klientam / pārvaldniekam: saite vaitkevix.cloud/sh/skats.html#<atslēga> — tikai lasīšana, tikai šī klienta objekti,
  * izpildītie darbi pa mēnešiem ar bildēm. Bez cenām un darbinieku vārdiem. Atslēgu izveido/atsauc portāla admins (Klienti).
- * kv view:<atslēga> = klienta id;  kv viewTok:<klienta id> = atslēga.   © VAITKEVIX, SIA */
+ * kv view:<atslēga> = klienta id;  kv viewTok:<klienta id> = atslēga.   © VAITKEVIX */
 import { okSet as qcOk } from './qc.js';
 import { report, UNITS, firma } from './klienti.js';
 import { today, addDays, nowStr, anorm, akey, splitAddr } from './util.js';

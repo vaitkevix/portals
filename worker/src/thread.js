@@ -1,5 +1,5 @@
 /* SH | G2 komentāri pie darba grafika lietotnēs (pl, logi, sniegs, darz, stav, aizv): vadītājs ↔ izpildītājs, teksts + bilde, push otrai pusei.
- * Tabula thread (app, visit). Mazs palīgs — katra lietotne izsauc savā modulī ar savu KEY un darbu tabulu. © VAITKEVIX, SIA */
+ * Tabula thread (app, visit). Mazs palīgs — katra lietotne izsauc savā modulī ar savu KEY un darbu tabulu. © VAITKEVIX */
 import { nowStr, uid } from './util.js';
 import { notify, managers, personNames } from './webpush.js';
 

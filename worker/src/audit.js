@@ -1,5 +1,5 @@
 /* SH | Audita žurnāls (D8): kas, kad, kurā modulī, kuram objektam, kurš lauks — bija → kļuva. Tikai pievieno.
- * Noslēpumus (PIN, paroles) neraksta — tikai «mainīts». Kļūda žurnālā nekad neaptur pašu darbību. © VAITKEVIX, SIA */
+ * Noslēpumus (PIN, paroles) neraksta — tikai «mainīts». Kļūda žurnālā nekad neaptur pašu darbību. © VAITKEVIX */
 const T = (v) => v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
 const nowRiga = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Riga', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date()).replace(',', '');
 

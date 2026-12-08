@@ -21,7 +21,7 @@ import { majaAdmin } from './maja.js';
 import { guestCfg, guestCfgSave, guestPublic, G_APPS, G_LOCKED, G_DATA } from './guest.js';
 import { week, move as weekMove } from './week.js';
 const AN = { portal: 'Portāls', aizv: 'Aizvietošana', izv: 'Izvešana', kais: 'Kaisāmmateriāls', pers: 'Personāls', budz: 'Budžets', pl: 'Pļaušana', logi: 'Logi', sniegs: 'Sniegs', darz: 'Dārzniecība', stav: 'Stāvvietas', dl: 'Darba laiks', ml: 'Mājas lieta' };
-/* SH | Portāls — vienota ieeja, pilnvaras un kopsavilkums visām lietotnēm. © VAITKEVIX, SIA */
+/* SH | Portāls — vienota ieeja, pilnvaras un kopsavilkums visām lietotnēm. © VAITKEVIX */
 export const APPS_P = ['aizv', 'izv', 'kais', 'pers', 'budz'];
 export const ROLES = {
   portal: ['', 'admin'],

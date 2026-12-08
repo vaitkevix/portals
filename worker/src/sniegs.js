@@ -1,5 +1,5 @@
 /* SH | Sniega tīrīšana — izsaukums pēc sniega prognozes (vadītājs apstiprina / atceļ) vai ar pogu; katram traktoristam (vai SIA) savs maršruts secībā,
- * izpildītājs atzīmē sākumu, beigas un bildi. © VAITKEVIX, SIA
+ * izpildītājs atzīmē sākumu, beigas un bildi. © VAITKEVIX
  * Maršruts POST /sniegs  { pin, action, … }.  Lomas: perms.sniegs = admin | vaditajs | izpilditajs; portāla admins = admin, citi = skatitajs; SIA ar veidu «traktorists» = izpilditajs.
  * Tabulas: sniegs_obj (traktorists, secība), sniegs_call (izsaukumi), sniegs_visit (adrese izsaukumā), sniegs_log. Laikapstākļi — kv 'wx' (wx.js). */
 import * as objinfo from './objinfo.js';

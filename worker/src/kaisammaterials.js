@@ -1,4 +1,4 @@
-// SH | Kaisāmmateriāls — bez Apps Script: pieteikumi D1 (kais_task), Google tabula «Kaisāmmateriāls · Pieteikumi» = kopija ar tām pašām kolonnām. © VAITKEVIX, SIA
+// SH | Kaisāmmateriāls — bez Apps Script: pieteikumi D1 (kais_task), Google tabula «Kaisāmmateriāls · Pieteikumi» = kopija ar tām pašām kolonnām. © VAITKEVIX
 // Ieslēdz kv «kais:native» = '1' (pēc imports()). Bildes: Drive caur veco GAS (saveFileToDrive), līdz būs R2.
 import * as G from './sheets.js';
 import * as F from './foto.js';
@@ -355,7 +355,7 @@ function reportHtml(rep) {
     'tr.tot td{font-weight:800;font-size:12px;background:' + ACC + ';border-bottom:0;padding:9px 7px}.chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:10px;font-weight:700;white-space:nowrap}' +
     '.empty{padding:28px;text-align:center;color:' + MUTED + ';font-size:12.5px}.foot{margin-top:16px;border-top:1px solid ' + LINE + '}.foot td{padding-top:7px;font-size:9.5px;color:' + MUTED + '}.foot .fr{text-align:right}' +
     '.newpage{page-break-before:always}.ap td{font-size:10.5px;padding:5px 6px}.ph{white-space:nowrap}.ph a{display:inline-block;margin:0 4px 0 0;vertical-align:top}.ph img{width:78px;height:58px;object-fit:cover;border-radius:6px;display:block;background:' + CARD + '}.more{font-size:10px;color:' + MUTED + '}' +
-    '</style></head><body>' + inner + '<table class="foot"><tr><td>SELECTUM HOME · vaitkevix.cloud/sh · Kaisāmmateriāla atskaite · sagatavots ' + nowS + '</td><td class="fr">© VAITKEVIX, SIA</td></tr></table></body></html>';
+    '</style></head><body>' + inner + '<table class="foot"><tr><td>SELECTUM HOME · vaitkevix.cloud/sh · Kaisāmmateriāla atskaite · sagatavots ' + nowS + '</td><td class="fr">© VAITKEVIX</td></tr></table></body></html>';
   if (!rep.count) return wrap(head + card('', '', '<div class="empty">Šajā periodā nav piegādātu pieteikumu</div>'));
   const kpi = (label, value, unit, accent) => '<td class="kpi"' + (accent ? ' style="background:' + ACC + '"' : '') + '><div class="kl">' + label + '</div><div class="kv">' + value + '<span class="ku">' + (unit ? ' ' + unit : '') + '</span></div></td>';
   const sp = rep.speedN ? rep.speedH / rep.speedN : null, speedTxt = sp == null ? '–' : sp < 24 ? Math.max(1, Math.round(sp)) + ' h' : f0(sp / 24) + ' d.';

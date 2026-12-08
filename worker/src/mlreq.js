@@ -2,7 +2,7 @@
  * I4 darbinieki «Pamanīju bojājumu» (grafika lietotnes, Aizvietošana, SMS «BOJ <kods> <teksts>»).
  * Publiski: POST /maja {action:'req', k, …} (limiti pēc IP un mājas atslēgas; kontakts tikai ar piekrišanu, publiski NEKAD netiek rādīts),
  * GET /maja?r=<pieteikuma atslēga> — tikai statuss (bez teksta, bez kontakta). AI kategorija + steidzamība — pēc izvēles (kv mlreq:ai = '1', kešs pēc teksta).
- * Mājas lietā: cilne «Pieteikumi» — statusi jauns / darbā / atrisināts un «Izveidot darbu» (aizvietošana vai logi/darz/stav/pl pieteikums). © VAITKEVIX, SIA */
+ * Mājas lietā: cilne «Pieteikumi» — statusi jauns / darbā / atrisināts un «Izveidot darbu» (aizvietošana vai logi/darz/stav/pl pieteikums). © VAITKEVIX */
 import { today, nowStr, uid, anorm, lvD, kv, kvSet } from './util.js';
 import { notify, managers } from './webpush.js';
 import { put as fotoPut } from './foto.js';

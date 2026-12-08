@@ -1,5 +1,5 @@
 /* SH | Web Push bez trešās puses: šifrēšana RFC 8291 (aes128gcm) + VAPID RFC 8292. Strādā iPhone (sākuma ekrāna lietotne), Android, datorā.
- * Abonementi: D1 push_subs (pēc cilvēka vārda). Noslēpums: Worker secret VAPID_PRIVATE (JWK), publiskā atslēga: var VAPID_PUBLIC. © VAITKEVIX, SIA */
+ * Abonementi: D1 push_subs (pēc cilvēka vārda). Noslēpums: Worker secret VAPID_PRIVATE (JWK), publiskā atslēga: var VAPID_PUBLIC. © VAITKEVIX */
 const te = new TextEncoder();
 export const b64u = (buf) => { let s = ''; new Uint8Array(buf).forEach(c => s += String.fromCharCode(c)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 export const ub64 = (s) => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };

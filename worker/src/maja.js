@@ -1,6 +1,6 @@
 /* SH | «Mājas darbi» iedzīvotājiem: publiska lapa vaitkevix.cloud/sh/maja.html#<atslēga> — nākamo 30 dienu plānotie darbi
  * (pļaušana, logi, dārzs, pazemes stāvvietas ar «izbrauciet līdz…») un vadītāja brīdinājumi (ml_notice). Bez vārdiem, tālruņiem, kodiem, cenām.
- * kv maja:<atslēga> = objekta anorm;  kv majaTok:<anorm> = atslēga. Atslēgu izveido/atsauc portāla admins.  © VAITKEVIX, SIA */
+ * kv maja:<atslēga> = objekta anorm;  kv majaTok:<anorm> = atslēga. Atslēgu izveido/atsauc portāla admins.  © VAITKEVIX */
 import { today, addDays, nowStr, anorm } from './util.js';
 import { planOf } from './view.js';
 import { audit } from './audit.js';

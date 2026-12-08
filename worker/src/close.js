@@ -1,4 +1,4 @@
-/* SH | Mēneša slēgšana (D2): pārbaužu saraksts pirms slēgšanas un žurnāls. © VAITKEVIX, SIA */
+/* SH | Mēneša slēgšana (D2): pārbaužu saraksts pirms slēgšanas un žurnāls. © VAITKEVIX */
 import { workerHours } from './darbalaiks.js';
 const all = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).all()).results || [];
 export async function closeLog(db, t) {

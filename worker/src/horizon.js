@@ -1,5 +1,5 @@
 /* Horizon: izvešanas rēķini (lapas, zari, bio) par mēnesi — viens rēķins katrai adresei, rinda = katra izvešanas reize (m³).
- * Klients = pārvaldīšanas SIA (Mājas lieta → obj_info.parv) ar Horizon kodu (kv hz:izv.kodi). Excel failu veido pārlūks. © VAITKEVIX, SIA */
+ * Klients = pārvaldīšanas SIA (Mājas lieta → obj_info.parv) ar Horizon kodu (kv hz:izv.kodi). Excel failu veido pārlūks. © VAITKEVIX */
 import { parvOf } from './siarekini.js';
 import { audit } from './audit.js';
 

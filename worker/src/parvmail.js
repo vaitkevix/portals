@@ -1,6 +1,6 @@
 /* SH | C8: e-pasts pārvaldniekiem reizi dienā — rīt plānotie darbi viņu objektos (pļaušana, logi, stāvvietas, dārzs) un aktīvs sniega izsaukums.
  * Pārvaldnieks = obj_info.parv (Mājas lieta → Objekts). E-pasta adreses un slēdzis — kv «mail:parv» (Administrēšana → E-pasts).
- * Adresātiem jābūt apstiprinātiem Cloudflare Email Routing; ja nav — kļūda žurnālā kv «mail:parvLog», nekas nekrīt. © VAITKEVIX, SIA */
+ * Adresātiem jābūt apstiprinātiem Cloudflare Email Routing; ja nav — kļūda žurnālā kv «mail:parvLog», nekas nekrīt. © VAITKEVIX */
 import { today, addDays, nowStr, lvD, kv, kvSet } from './util.js';
 import * as mail from './mail.js';
 
@@ -47,7 +47,7 @@ function html(parv, d, L) {
   return `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#17201c;max-width:640px"><div style="font-weight:800;letter-spacing:.08em;color:#0f6b5c;font-size:12px">SELECTUM HOME</div>
     <h2 style="margin:6px 0 4px;font-size:20px">Rīt, ${esc(lvD(d))}, plānotie darbi jūsu objektos</h2><p style="margin:0 0 14px;color:#4a534f">${esc(parv)} · ${L.length} ${L.length === 1 ? 'objekts' : 'objekti'}</p>
     <table style="border-collapse:collapse;width:100%;font-size:14px">${L.map(o => `<tr><td style="padding:8px 6px;border-top:1px solid #dfe5e2;font-weight:700;vertical-align:top">${esc(o.adrese)}</td><td style="padding:8px 6px;border-top:1px solid #dfe5e2">${o.darbi.map(esc).join('<br>')}</td></tr>`).join('')}</table>
-    <p style="margin:16px 0 0;font-size:12px;color:#6d7672">Laikapstākļu dēļ darbi var tikt pārcelti. Automātiska vēstule — neatbildiet. © VAITKEVIX, SIA</p></div>`;
+    <p style="margin:16px 0 0;font-size:12px;color:#6d7672">Laikapstākļu dēļ darbi var tikt pārcelti. Automātiska vēstule — neatbildiet. © VAITKEVIX</p></div>`;
 }
 /** Sūta visiem pārvaldniekiem ar e-pastu. force — neatkarīgi no laika/slēdža (poga «Nosūtīt tagad»). only — tikai šim pārvaldniekam */
 export async function sendAll(env, force, only) {
@@ -84,7 +84,7 @@ export async function notifyStav(env, items) {
       <h2 style="margin:6px 0 10px;font-size:20px">Pazemes stāvvietas mazgāšana${moved ? ' — datums mainīts' : ''}</h2>
       <table style="border-collapse:collapse;width:100%;font-size:14px">${L.map(x => `<tr><td style="padding:8px 6px;border-top:1px solid #dfe5e2;font-weight:700">${esc(x.adrese)}</td><td style="padding:8px 6px;border-top:1px solid #dfe5e2">${x.bija ? '<s>' + esc(lvD(x.bija)) + '</s> → ' : ''}<b>${esc(lvD(x.datums))}</b>${x.no ? ' ' + esc(x.no) + (x.lidz ? '–' + esc(x.lidz) : '') : ''}</td></tr>`).join('')}</table>
       <p style="margin:14px 0 0;font-size:14px">Iedzīvotājiem jāizbrauc ar automašīnām līdz mazgāšanas sākumam. Paziņojums izlikts mājā un redzams mājas lapā.</p>
-      <p style="margin:16px 0 0;font-size:12px;color:#6d7672">Automātiska vēstule — neatbildiet. © VAITKEVIX, SIA</p></div>`;
+      <p style="margin:16px 0 0;font-size:12px;color:#6d7672">Automātiska vēstule — neatbildiet. © VAITKEVIX</p></div>`;
     try { const r = await mail.send(env, { to: c.emails[p], subject: (moved ? 'Mainīts: ' : '') + 'stāvvietas mazgāšana ' + L.map(x => lvD(x.datums)).join(', '), html: body, fromName: 'SELECTUM HOME' });
       await logAdd(db, { datums: L[0].datums, kam: p, to: c.emails[p], n: L.length, ok: !r.failed.length, err: (moved ? 'stāvvieta pārcelta' : 'stāvvieta ieplānota') + (r.failed.length ? ': ' + r.failed.map(f => f.error).join('; ') : '') }).catch(() => 0); n++; }
     catch (e) { await logAdd(db, { datums: L[0].datums, kam: p, ok: false, err: 'stāvvieta: ' + String(e && e.message || e).slice(0, 200) }).catch(() => 0); }

@@ -1,6 +1,6 @@
 /* Izpildītāju rēķini: izpildītāja SIA (piem. izvedējs) par mēnesi izraksta atsevišķu rēķinu ar aktu KATRAI pārvaldīšanas SIA,
  * kurai pieder objekti (Mājas lieta → obj_info.parv). Rindas = SIA «Mans mēnesis» (siaMonth); cenas — izpildītāja cenas (kv siaCen:<SIA>),
- * izvešanai + koeficienti (+10 % smagi maisi u.c.). Izrakstīt var tikai saskaņotu mēnesi. Rekvizīti — kv req:<nosaukums>.  © VAITKEVIX, SIA */
+ * izvešanai + koeficienti (+10 % smagi maisi u.c.). Izrakstīt var tikai saskaņotu mēnesi. Rekvizīti — kv req:<nosaukums>.  © VAITKEVIX */
 import { akey, splitAddr } from './util.js';
 import { siaMonth } from './siadarbs.js';
 import { ALL_UNITS } from './klienti.js';

@@ -1,5 +1,5 @@
 /* SH | SIA (darbu izpildītāji): paziņojums par jaunu darbu (push + SMS), «Pieņemu / Nevaru šajā datumā» (Izvešana, Kaisāmmateriāls),
- * «Mans mēnesis» — izpildītie darbi visās lietotnēs bez cenām, admina saskaņojums (kv siaOk:<SIA>:<YYYY-MM>). © VAITKEVIX, SIA */
+ * «Mans mēnesis» — izpildītie darbi visās lietotnēs bez cenām, admina saskaņojums (kv siaOk:<SIA>:<YYYY-MM>). © VAITKEVIX */
 import { notify, managers } from './webpush.js';
 import { sendSms, smsOn } from './darbalaiks.js';
 import { report } from './klienti.js';

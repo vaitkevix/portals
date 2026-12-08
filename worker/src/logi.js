@@ -1,4 +1,4 @@
-/* SH | Logu mazgāšana — grafiks pēc intervāla (slodze, sezona, lietus, sals), izpilde ar bildi. © VAITKEVIX, SIA
+/* SH | Logu mazgāšana — grafiks pēc intervāla (slodze, sezona, lietus, sals), izpilde ar bildi. © VAITKEVIX
  * Maršruts POST /logi  { pin, action, … }.  Lomas portālā: perms.logi = admin | vaditajs | izpilditajs; portāla admins = admin, citi = skatitajs.
  * Objekti un grupas — no portāla (objects, groups); savas tabulas logi_obj, logi_visit, logi_log. Laikapstākļi — kopīgi (kv wx, sk. wx.js). */
 import * as objinfo from './objinfo.js';

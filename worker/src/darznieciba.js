@@ -1,4 +1,4 @@
-/* SH | Dārzniecība — grafiks pēc intervāla (slodze, sezona, lietus), izpilde ar bildi. © VAITKEVIX, SIA
+/* SH | Dārzniecība — grafiks pēc intervāla (slodze, sezona, lietus), izpilde ar bildi. © VAITKEVIX
  * Maršruts POST /darz  { pin, action, … }.  Lomas portālā: perms.darz = admin | vaditajs | izpilditajs; portāla admins = admin, citi = skatitajs.
  * Objekti un grupas — no portāla (objects, groups); savas tabulas darz_obj, darz_visit, darz_log. Laikapstākļi — kopīgi (kv wx, sk. wx.js). */
 import * as objinfo from './objinfo.js';

@@ -1,6 +1,6 @@
 /* SH | E3 pretenzijas grafika lietotnēs (pļaušana, logi, sniegs, dārzs, stāvvietas): vadītājs pie izpildīta apmeklējuma «Pretenzija» (teksts + bilde)
  * → push izpildītājam; izpildītājs «Labots» ar jaunu bildi → push vadītājam. Atvērta pretenzija = apmeklējums neiet aktā/rēķinā (klienti.js).
- * Mazs palīgs — katra lietotne izsauc savā modulī ar savu KEY un tabulu. © VAITKEVIX, SIA */
+ * Mazs palīgs — katra lietotne izsauc savā modulī ar savu KEY un tabulu. © VAITKEVIX */
 import { nowStr, uid, lvD, assertOpen } from './util.js';
 import { notify, managers, personNames } from './webpush.js';
 import { audit } from './audit.js';

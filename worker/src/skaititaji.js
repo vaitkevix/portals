@@ -1,5 +1,5 @@
 // SH | Skaitītāju nolasīšana — dzīvokļu skaitītāju reģistrs (skait_meter), rādījumi ml_skait (redzami arī Mājas lietā),
-// AI no bildes nolasa sērijas nr. un rādījumu, imports no Excel/CSV. Tikai portāla sesija (admins vai perms.skait). © VAITKEVIX, SIA
+// AI no bildes nolasa sērijas nr. un rādījumu, imports no Excel/CSV. Tikai portāla sesija (admins vai perms.skait). © VAITKEVIX
 import { aiContent, aiJson, aiLimit, imgPart } from './ai.js';
 import { session } from './portal.js';
 import { akey, uid, today, nowStr } from './util.js';

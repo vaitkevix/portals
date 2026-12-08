@@ -1,4 +1,4 @@
-/* SH | Pamatdati — viens saraksts visām lietotnēm: objekti, cilvēki, uzņēmumi, saraksti. © VAITKEVIX, SIA
+/* SH | Pamatdati — viens saraksts visām lietotnēm: objekti, cilvēki, uzņēmumi, saraksti. © VAITKEVIX
  * Galvenais ir portāls (D1). Vecās lietotņu lapas (Adreses, Cilveki, SIA, Pasutitaji, Kurjeri, Materiali, Objekti, DarbuVeidi)
  * tiek atjaunotas automātiski, lai lietotnes strādā kā līdz šim. */
 import { cleanAddr } from './util.js';

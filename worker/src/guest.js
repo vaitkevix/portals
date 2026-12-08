@@ -1,6 +1,6 @@
 /* SH | Pārvaldnieka skatīšanās režīms (bez ielogošanās, portāls «Esmu pārvaldnieks — tikai apskatīt»): ko viesis redz, nosaka admins
    ar slēdžiem (Administrēšana → Iestatījumi → Skatīšanās režīms), kv `guest:cfg`. Serveris atraida izslēgtās lietotnes un izņem izslēgtās datu grupas.
-   PIN, paroles, atslēgas un piekļuves kodi netiek rādīti nekad. Rakstīt viesis nevar nekad (to sargā katrs modulis). (© VAITKEVIX, SIA) */
+   PIN, paroles, atslēgas un piekļuves kodi netiek rādīti nekad. Rakstīt viesis nevar nekad (to sargā katrs modulis). (© VAITKEVIX) */
 
 /* Lietotnes, kurām ir skatīšanās bez ielogošanās. Personāls, Budžets, Mājas lieta — tikai ar PIN (moduļi bez sesijas neko neatdod). */
 export const G_APPS = [['aizv', 'Aizvietošana'], ['izv', 'Izvešana'], ['kais', 'Kaisāmmateriāls'], ['pl', 'Pļaušana'], ['logi', 'Logu mazgāšana'],

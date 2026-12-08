@@ -1,4 +1,4 @@
-// SH | Personāls — bez Apps Script: pieņemšana darbā un atvaļinājumi D1 (pers_hire, pers_vac), e-pasts caur Cloudflare (mail.js). © VAITKEVIX, SIA
+// SH | Personāls — bez Apps Script: pieņemšana darbā un atvaļinājumi D1 (pers_hire, pers_vac), e-pasts caur Cloudflare (mail.js). © VAITKEVIX
 // Ieslēdz kv «pers:native» = '1' (pēc imports()). Darbības un atbildes — tādas pašas kā vecajam GAS doPost (lietotne nemainās).
 // Google kalendārs (CALENDAR_ID) vairs netiek lietots — lietotnes kalendārs lasa D1.
 import * as G from './sheets.js';
@@ -308,7 +308,7 @@ async function submitVacation(env, user, f) {
   return { id, days, warnings, mailErr };
 }
 
-/* ---------- Personāls → Darba laiks (dl_worker): apstiprināta pieņemšana / grozījumi pārnesas paši. © VAITKEVIX, SIA ---------- */
+/* ---------- Personāls → Darba laiks (dl_worker): apstiprināta pieņemšana / grozījumi pārnesas paši. © VAITKEVIX ---------- */
 const dlAmats = (a) => /s[eē]tn/i.test(String(a || '')) ? 'set' : 'uzk';
 function todayIso() { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Riga', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value])); return p.year + '-' + p.month + '-' + p.day; }
 /** Visi objekti ar amatu katrā (Darba laika dl_assign): [{ anorm, amats }] — tikai tie, kas ir objektu sarakstā */
@@ -689,7 +689,7 @@ async function sendMail(env, S, to, subject, heading, sub, sections, note, accen
   html += '<div style="margin-top:22px">' +
     '<a href="' + url + '" style="display:inline-block;background:' + color + ';color:#fff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:bold;font-size:15px">' + (recId ? 'Atvērt pieteikumu' : 'Atvērt lietotni') + ' →</a>' +
     '</div></div></div>' +
-    '<div style="text-align:center;font-size:11px;color:#98a2b3;margin-top:12px">Automātisks paziņojums — uz šo e-pastu nav jāatbild · © VAITKEVIX, SIA</div></div>';
+    '<div style="text-align:center;font-size:11px;color:#98a2b3;margin-top:12px">Automātisks paziņojums — uz šo e-pastu nav jāatbild · © VAITKEVIX</div></div>';
   try {
     const r = await M.send(env, { to, subject, html, fromName: 'Personāla pieteikumi' });
     if (r.failed.length) console.warn('pers e-pasts: ' + r.failed.map(x => x.to + ' ' + x.error).join('; '));

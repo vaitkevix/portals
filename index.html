@@ -35,7 +35,7 @@ if (/android/i.test(navigator.userAgent)) document.querySelector('meta[name=view
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('sh_theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-<script>/* Sākuma ekrāna ikona: iOS to saglabā vienreiz — dod to, kāds režīms ir pievienošanas brīdī (gaišs A / tumšs C). © VAITKEVIX, SIA */
+<script>/* Sākuma ekrāna ikona: iOS to saglabā vienreiz — dod to, kāds režīms ir pievienošanas brīdī (gaišs A / tumšs C). © VAITKEVIX */
 (function(){function set(){var t='';try{t=localStorage.getItem('sh_theme')||''}catch(e){}var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
 [].forEach.call(document.querySelectorAll('link[rel="apple-touch-icon"]'),function(l,i){if(i)l.remove();else l.href=d?'icon-dark.png?v=4':'icon.png?v=4'})}
 set();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',set)}catch(e){}addEventListener('storage',set);window.shIconSet=set})();</script>
@@ -511,7 +511,7 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
 .rv .rd{height:44px;font-size:13px;background:var(--surface)}
 @media(max-width:520px){.rvp{grid-template-columns:1fr}}
 
-/* ===== Vienotais portāla stils: ieeja, Administrēšana, lapas. © VAITKEVIX, SIA ===== */
+/* ===== Vienotais portāla stils: ieeja, Administrēšana, lapas. © VAITKEVIX ===== */
 .sx .arrow{display:grid;padding:0}
 .search input{font-size:16px}
 .pin{border:0;border-radius:var(--r-lg,20px);font-size:22px}
@@ -561,7 +561,7 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
     <button class="btn" id="loginBtn" type="submit">Ienākt</button>
     <button class="lnk" id="pinMode" type="button">Ienākt ar uzņēmuma paroli</button>
     <button class="lnk mut" id="guestBtn" type="button">Esmu pārvaldnieks — tikai apskatīt</button>
-    <p class="copy">© VAITKEVIX, SIA</p>
+    <p class="copy">© VAITKEVIX</p>
   </form>
 </section>
 
@@ -597,7 +597,7 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
           <div class="nextl" id="nextList"></div>
         </div>
       </div>
-      <div class="foot">© VAITKEVIX, SIA</div>
+      <div class="foot">© VAITKEVIX</div>
     </main>
     <nav class="bnav" id="bnav" aria-label="Galvenā izvēlne"></nav>
   </div>
@@ -614,7 +614,7 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
 </section>
 
 <script>
-/* SH | Portāls — © VAITKEVIX, SIA */
+/* SH | Portāls — © VAITKEVIX */
 const API = 'https://vaitkevix.cloud/sh/api/portal';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1032,7 +1032,7 @@ $('menuBtn').onclick = () => {
       <button data-m="push"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Paziņojumi</button>
       <button data-m="a2hs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6M9 11h6"/></svg>Pievienot sākuma ekrānam</button>
       <button data-m="out" class="red"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h3"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Iziet</button>
-    </div><p class="copy">© VAITKEVIX, SIA</p>`);
+    </div><p class="copy">© VAITKEVIX</p>`);
   s.onclick = (e) => {
     const m = e.target.closest('[data-m]'); if (!m) return;
     const a = m.dataset.m;
@@ -1949,13 +1949,13 @@ th:first-child{border-radius:var(--r-xs,7px) 0 0 var(--r-xs,7px)}th:last-child{b
 tr{break-inside:avoid}h2{break-after:avoid}@media print{body{padding:0}}`;
 const xdoc = (title, kind, accent, body, right, brand) => `<!doctype html><html lang="lv"><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"><style>${XCSS}</style></head><body>
   <div class="top">${XLOGO}<div class="br"><b>${esc(brand || 'SELECTUM HOME')}</b><small>${esc(kind)}</small></div><div class="r">${right || ''}</div></div>${body}
-  <div class="foot"><span>${esc(brand || 'SELECTUM HOME')} · vaitkevix.cloud/sh</span><span>© VAITKEVIX, SIA</span></div><script>setTimeout(()=>print(),900)<\/script></body></html>`;
+  <div class="foot"><span>${esc(brand || 'SELECTUM HOME')} · vaitkevix.cloud/sh</span><span>© VAITKEVIX</span></div><script>setTimeout(()=>print(),900)<\/script></body></html>`;
 function xopen(html) { const w = window.open('', '_blank'); if (!w) return toast('Atļaujiet uznirstošos logus', 'err'); w.document.write(html); w.document.close(); }
 function exceljs() { return window.ExcelJS ? Promise.resolve() : new Promise((res, rej) => { const j = document.createElement('script'); j.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; j.onload = res; j.onerror = () => rej(new Error('Excel modulis neielādējās')); document.head.appendChild(j); }); }
 /* Stilizēts Excel: virsraksta josla pasteļkrāsā, tumša galvene, € formāts, kopsumma, piesprausta galvene, autofiltrs */
 async function xlsx(file, sheet, title, sub, accent, cols, rows, totals) {
   await exceljs();
-  const wb = new ExcelJS.Workbook(); wb.creator = 'SELECTUM HOME'; const ws = wb.addWorksheet(sheet, { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }, headerFooter: { oddFooter: '&LSELECTUM HOME&R© VAITKEVIX, SIA' } });
+  const wb = new ExcelJS.Workbook(); wb.creator = 'SELECTUM HOME'; const ws = wb.addWorksheet(sheet, { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }, headerFooter: { oddFooter: '&LSELECTUM HOME&R© VAITKEVIX' } });
   const n = cols.length, A = 'FF' + accent.replace('#', '').toUpperCase(), DARK = 'FF17201C', LINE = { style: 'thin', color: { argb: 'FFDFE5E2' } };
   ws.columns = cols.map(c => ({ width: c.w || 14 }));
   ws.mergeCells(1, 1, 1, n); const t = ws.getCell(1, 1); t.value = title; t.font = { name: 'Arial', size: 16, bold: true, color: { argb: DARK } }; t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: A } }; t.alignment = { vertical: 'middle', indent: 1 }; ws.getRow(1).height = 30;

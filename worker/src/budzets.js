@@ -1,5 +1,5 @@
 // SH | Budžets — bez Apps Script: tāmes D1 (budz_*), e-pasts Cloudflare (mail.js), AI Worker. PDF/Excel veido lietotne pārlūkā.
-// Ieslēdz kv «budz:native» = '1' (pēc imports()). Darbības un atbildes — tādas pašas kā vecajam GAS. © VAITKEVIX, SIA
+// Ieslēdz kv «budz:native» = '1' (pēc imports()). Darbības un atbildes — tādas pašas kā vecajam GAS. © VAITKEVIX
 import * as G from './sheets.js';
 import * as M from './mail.js';
 import { personByPin, people } from './portal.js';

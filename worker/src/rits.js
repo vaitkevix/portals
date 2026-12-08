@@ -2,7 +2,7 @@
  * kas nav sācis darbu (Darba laiks, START līdz 08:00), atvērtās pretenzijas, iedzīvotāju pieteikumi, obligāto pārbaužu termiņi, laika prognoze
  * un AI 2–3 teikumi «Kam pievērst uzmanību» (kešs dienā, kv rits:ai:<datums>:<vārds>, limits aiLimit 'rits').
  * Push vienmēr (ja vadītājs nav izslēdzis — kv rits:off), e-pasts tikai, ja Administrēšana → E-pasts «Rīta ziņa vadītājiem» (kv mail:rits.on, noklusējumā izslēgts).
- * Portāla kartīte «Rīta ziņa» rāda to pašu (kv rits:d:<datums>:<vārds>). © VAITKEVIX, SIA */
+ * Portāla kartīte «Rīta ziņa» rāda to pašu (kv rits:d:<datums>:<vārds>). © VAITKEVIX */
 import { today, addDays, nowStr, lvD, kv, kvSet } from './util.js';
 import { notify } from './webpush.js';
 import { aiContent, aiLimit } from './ai.js';
@@ -105,7 +105,7 @@ function html(D) {
     ${sec('Atvērtās pretenzijas', D.claims, x => esc(x.adrese) + ' (' + esc(lvD(x.datums)) + '): ' + esc(x.teksts))}
     ${sec('Jauni pieteikumi', D.req, x => esc(x.adrese) + ' — ' + esc(x.kategorija || 'cits') + (x.steidz === 'augsta' ? ' · steidzami' : ''))}
     ${sec('Pārbaužu termiņi', D.iek, x => esc(x.adrese) + ' · ' + esc(x.nosaukums) + ' — ' + esc(lvD(x.nakama)))}
-    <p style="margin:16px 0 0;font-size:12px;color:#6d7672">Atveriet portālu: https://vaitkevix.cloud/sh/ · Izslēgt var portālā kartītē «Rīta ziņa». © VAITKEVIX, SIA</p></div>`;
+    <p style="margin:16px 0 0;font-size:12px;color:#6d7672">Atveriet portālu: https://vaitkevix.cloud/sh/ · Izslēgt var portālā kartītē «Rīta ziņa». © VAITKEVIX</p></div>`;
 }
 
 /** Visiem vadītājiem (vai only). force — neatkarīgi no laika (admina poga). Atgriež atskaiti. */

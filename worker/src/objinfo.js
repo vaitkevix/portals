@@ -1,5 +1,5 @@
 // SH | Objekta kartīte administrēšanā: viss par objektu vienuviet — algas pa amatiem, Darba laiks (kods, vajadzība, darbinieki),
-// Personāla darbinieki, klients, grafiki. Algas izmanto Personāls (piedāvājums pieņemot darbā). © VAITKEVIX, SIA
+// Personāla darbinieki, klients, grafiki. Algas izmanto Personāls (piedāvājums pieņemot darbā). © VAITKEVIX
 import { anorm } from './util.js';
 
 const all = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).all()).results || [];

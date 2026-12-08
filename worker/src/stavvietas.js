@@ -1,4 +1,4 @@
-/* SH | Pazemes stāvvietu mazgāšana — grafiks pēc intervāla (slodze, sezona, iedzīvotāju paziņošana iepriekš), izpilde ar bildi. © VAITKEVIX, SIA
+/* SH | Pazemes stāvvietu mazgāšana — grafiks pēc intervāla (slodze, sezona, iedzīvotāju paziņošana iepriekš), izpilde ar bildi. © VAITKEVIX
  * Maršruts POST /stav  { pin, action, … }.  Lomas portālā: perms.stav = admin | vaditajs | izpilditajs; portāla admins = admin, citi = skatitajs.
  * Objekti un grupas — no portāla (objects, groups); savas tabulas stav_obj, stav_visit, stav_log. Laikapstākļi — kopīgi (kv wx, sk. wx.js). */
 import * as objinfo from './objinfo.js';

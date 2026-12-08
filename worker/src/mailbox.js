@@ -1,7 +1,7 @@
 /* SH | I5 AI e-pasta kaste: pieteikumi@vaitkevix.cloud → Cloudflare Email Routing (route → Worker «sh-portals») → email() apstrādātājs.
  * Katra vēstule = MELNRAKSTS tabulā mail_draft (NEKAD automātiski darbs). Zināms sūtītājs (klientu / pārvaldnieku / Pilnvaru e-pasti vai kv mailbox:allow
  * adreses un @domēni) → bildes R2 + AI izvilkums (lietotne, adrese → objekts, darbs, termiņš; limits aiLimit 'mailbox'). Nezināms → statuss «nezinams», bez AI un pielikumiem.
- * Admins: Administrēšana → «E-pasta pieteikumi» — Apstiprināt (izveido pieteikumu lietotnē caur mlreq.createJob) vai Noraidīt. Nedzēš. © VAITKEVIX, SIA */
+ * Admins: Administrēšana → «E-pasta pieteikumi» — Apstiprināt (izveido pieteikumu lietotnē caur mlreq.createJob) vai Noraidīt. Nedzēš. © VAITKEVIX */
 import { today, nowStr, uid, akey, kv, kvSet } from './util.js';
 import { put as fotoPut } from './foto.js';
 import { aiContent, aiJson, aiLimit } from './ai.js';

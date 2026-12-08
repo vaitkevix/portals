@@ -1,4 +1,4 @@
-/* SH | Eksporti grāmatvedībai (D6): Darba laika tabele un Personāla izmaiņas mēnesī. CSV veido pārlūks. Tikai portāla adminam. © VAITKEVIX, SIA */
+/* SH | Eksporti grāmatvedībai (D6): Darba laika tabele un Personāla izmaiņas mēnesī. CSV veido pārlūks. Tikai portāla adminam. © VAITKEVIX */
 import { workerHours } from './darbalaiks.js';
 const all = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).all()).results || [];
 const iso = (s) => { const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(String(s || '').trim()); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : /^\d{4}-\d\d-\d\d/.test(s || '') ? String(s).slice(0, 10) : ''; };

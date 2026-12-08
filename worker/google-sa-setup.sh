@@ -1,5 +1,5 @@
 #!/bin/zsh
-# SH | Google servisa konts Worker'im (Sheets API bez Apps Script). Palaist vienreiz. © VAITKEVIX, SIA
+# SH | Google servisa konts Worker'im (Sheets API bez Apps Script). Palaist vienreiz. © VAITKEVIX
 # Izveido projektu, ieslēdz Sheets API, servisa kontu + atslēgu, iedala «SH | Dati», ieliek Worker secret GOOGLE_SA. Atslēgas failu izdzēš.
 set -e
 SS=1mEKmDB9H1R9Vnp6if_CCq0_EtHE9gCuCZATScNd4B8w

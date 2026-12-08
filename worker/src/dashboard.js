@@ -1,5 +1,5 @@
 /* SH | Vadības panelis: viens skats pār visām lietotnēm — izpildīts šonedēļ/mēnesī, plānots, nokavēts, 8 nedēļu tendence,
- * vecākie nokavētie darbi, atvērtie izvešanas/kaisāmmateriāla pieteikumi, Darba laiks šodien, rezerves kopija. Tikai portāla adminam. © VAITKEVIX, SIA */
+ * vecākie nokavētie darbi, atvērtie izvešanas/kaisāmmateriāla pieteikumi, Darba laiks šodien, rezerves kopija. Tikai portāla adminam. © VAITKEVIX */
 import { today } from './util.js';
 import { persTerms } from './perscard.js';
 import { normaWarn } from './darbalaiks.js';

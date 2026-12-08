@@ -1,4 +1,4 @@
-// SH | Portāls — service worker: instalēšana + push paziņojumi (Web Push). Dati vienmēr no tīkla. © VAITKEVIX, SIA
+// SH | Portāls — service worker: instalēšana + push paziņojumi (Web Push). Dati vienmēr no tīkla. © VAITKEVIX
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (e) => {

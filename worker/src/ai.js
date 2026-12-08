@@ -1,4 +1,4 @@
-// SH | AI (Claude) tieši no Worker — bez Apps Script. Secret ANTHROPIC_API_KEY, pēc izvēles var AI_MODEL. © VAITKEVIX, SIA
+// SH | AI (Claude) tieši no Worker — bez Apps Script. Secret ANTHROPIC_API_KEY, pēc izvēles var AI_MODEL. © VAITKEVIX
 
 const PROMBUTNE = ['Atvaļinājums', 'DNL', 'Vakance'];
 

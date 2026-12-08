@@ -1,5 +1,5 @@
 /* SH | Rentabilitāte (D9): mēnesī pa klientiem un objektiem — ieņēmumi (atskaite + līgumcena) − izmaksas
- * (Darba laika stundas × stundas likme no iestatījuma, izvešanas izmaksas no izv_task). Citas izmaksas netiek izdomātas: ja nav datu — null. © VAITKEVIX, SIA */
+ * (Darba laika stundas × stundas likme no iestatījuma, izvešanas izmaksas no izv_task). Citas izmaksas netiek izdomātas: ja nav datu — null. © VAITKEVIX */
 import { report } from './klienti.js';
 import { objMinutes } from './darbalaiks.js';
 import { anorm } from './util.js';

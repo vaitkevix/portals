@@ -1,7 +1,7 @@
 /* SH | «Neieradās» — Darba laikā līdz iestatītam laikam (dl:cfg.noshow, noklusējums 08:00) darbiniekam ar piesaisti objektam nav START.
  * Prombūtnē (atvaļinājums, slimības lapa u.c. — prombutnes.absMap) un brīvdienās/svētkos neziņo.
  * notStarted() izmanto arī Rīta ziņa (rits.js). Cron (SMS_F «neieradas», noklusējumā izslēgts) → vadītājam push + aizvietošanas MELNRAKSTS
- * šodienai tiem objektiem (C4 mehānisms: standing.melnraksts = '1'); publicē tikai vadītājs (standingApprove). © VAITKEVIX, SIA */
+ * šodienai tiem objektiem (C4 mehānisms: standing.melnraksts = '1'); publicē tikai vadītājs (standingApprove). © VAITKEVIX */
 import { today, dow, nowStr, kv, kvSet } from './util.js';
 import { lvHolidays } from './personals.js';
 import { absMap, vkey, standingDrafts } from './prombutnes.js';

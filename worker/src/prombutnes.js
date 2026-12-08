@@ -1,6 +1,6 @@
 /* SH | Prombūtņu reģistrs (Personāls, C3): slimības lapa B/A, bezalgas, mācības, cits — darbinieks, no/līdz. Arī no SMS «SLIMS».
  * Kopā ar apstiprinātiem atvaļinājumiem (pers_vac) dod dienu kodus Darba laika tabelei (C1) un aizvietošanas melnrakstus (C4).
- * Datus nedzēš — «dzēst» = dzests 1. © VAITKEVIX, SIA */
+ * Datus nedzēš — «dzēst» = dzests 1. © VAITKEVIX */
 import { today, addDays, nowStr, uid, akey } from './util.js';
 import { audit } from './audit.js';
 import { notify } from './webpush.js';

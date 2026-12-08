@@ -1,5 +1,5 @@
 // SH | E-pasts caur Cloudflare Email Routing (binding MAIL, sūtītājs @vaitkevix.cloud). Adresātiem jābūt apstiprinātiem
-// Cloudflare → Email Routing → Destination addresses. Pielikumi: [{ name, mime, b64 }]. © VAITKEVIX, SIA
+// Cloudflare → Email Routing → Destination addresses. Pielikumi: [{ name, mime, b64 }]. © VAITKEVIX
 import { EmailMessage } from 'cloudflare:email';
 
 export const FROM = 'sistema@vaitkevix.cloud';
@@ -41,7 +41,7 @@ export async function selfTest(env) {
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k = 'mailTest'").first();
   if (!r || !r.v || !env.MAIL) return;
   await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('mailTest', '')").run();
-  let out; try { out = await send(env, { to: r.v, subject: 'SH sistēmas e-pasta pārbaude', html: '<p>Šī ir SH sistēmas (Cloudflare) testa vēstule. Ja to redzat — e-pasts strādā.</p><p style="color:#6d7672;font-size:12px">© VAITKEVIX, SIA</p>', fromName: 'SELECTUM HOME' }); }
+  let out; try { out = await send(env, { to: r.v, subject: 'SH sistēmas e-pasta pārbaude', html: '<p>Šī ir SH sistēmas (Cloudflare) testa vēstule. Ja to redzat — e-pasts strādā.</p><p style="color:#6d7672;font-size:12px">© VAITKEVIX</p>', fromName: 'SELECTUM HOME' }); }
   catch (e) { out = { error: String(e.message || e) }; }
   await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('mailTestOut', ?)").bind(new Date().toISOString() + ' ' + JSON.stringify(out)).run();
 }

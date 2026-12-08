@@ -1,6 +1,6 @@
 /* SH | C9 «Mana nedēļa» portālā: vadītājam 7 dienas × viņa objekti × visas lietotnes (aizvietošana, pļaušana, logi, sniegs, dārzs, stāvvietas)
  * + atvērtie izvešanas / kaisāmmateriāla pieteikumi. Grafika darbu (pļaušana, logi, dārzs, stāvvietas) var pārcelt uz citu dienu —
- * tā pati darbība kā lietotnē (datums, prio 1, parcelts+1); sniegam un aizvietošanai — saite uz lietotni. © VAITKEVIX, SIA */
+ * tā pati darbība kā lietotnē (datums, prio 1, parcelts+1); sniegam un aizvietošanai — saite uz lietotni. © VAITKEVIX */
 import { today, addDays, nowStr, anorm, lvD, assertOpen } from './util.js';
 import { audit } from './audit.js';
 

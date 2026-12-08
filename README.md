@@ -4,4 +4,4 @@ SELECTUM HOME vienotā ieeja un administrēšanas panelis (Cilvēki, Objekti, Gr
 Lietotājiem: https://vaitkevix.cloud/sh/ (Cloudflare Worker `aizvietosana-api` servē šo repo no GitHub Pages).
 API: Worker `/portal` (kods repo `aizvietosana/worker`).
 
-© VAITKEVIX, SIA
+© VAITKEVIX

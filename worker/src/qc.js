@@ -1,6 +1,6 @@
 /* SH | I6 Kvalitātes pārbaude: «Pārbaudīt vakardienu» — ~10 % nejauši izvēlēti vakardienas izpildītie darbi (grafiki + aizvietošana) ar bildēm.
  * Iepriekš atzīmē aizdomīgos: nav bildes, tā pati bilde citā darbā (bildes id vai R2 etag = satura hash), AI (izplūdusi / nav redzams objekts; kešs qc.ai, limits aiLimit 'qc').
- * Vadītājs ✓ / ✗ + vērtējums 1–5; ✗ → E3 pretenzija (tabula claim) automātiski. Statistika pa izpildītājiem. Klienta skatā — atzīme «pārbaudīts». © VAITKEVIX, SIA */
+ * Vadītājs ✓ / ✗ + vērtējums 1–5; ✗ → E3 pretenzija (tabula claim) automātiski. Statistika pa izpildītājiem. Klienta skatā — atzīme «pārbaudīts». © VAITKEVIX */
 import { today, addDays, nowStr, uid, lvD } from './util.js';
 import { aiContent, aiJson, aiLimit, imgPart } from './ai.js';
 import { thumbR2 } from './thumb.js';

@@ -1,6 +1,6 @@
 /* SH | kopējās funkcijas visiem servisiem (kā Aizvietošanā): ieeja ar PIN, izvēlne, pamācība soli pa solim.
  * Konfigurācija: window.SHX = { app, title, sub, api, tours:{kind:[{sel,title,text,tab?}]}, onUser(u), onOut(), tabsFor(kind) }
- * © VAITKEVIX, SIA */
+ * © VAITKEVIX */
 (function () {
   const C = window.SHX || {};
   const K = 'shx_' + C.app + '_';
@@ -85,7 +85,7 @@
       <label><input type="checkbox" id="shxRem" checked> Atcerēties mani šajā ierīcē</label>
       <button type="submit" id="shxBtn">Ienākt</button>
       <p class="hint">${esc(C.hint || '')}</p>
-      <p class="copy">© VAITKEVIX, SIA</p></form>`;
+      <p class="copy">© VAITKEVIX</p></form>`;
     if (host) { host.classList.add('shx-locked'); host.prepend(g); } else document.body.appendChild(g);
     if (!host) setTimeout(() => $('shxPin').focus(), 200);
     $('shxCard').onsubmit = async (e) => {
@@ -157,7 +157,7 @@
   function openSheet() {
     closeSheet();
     const sh = document.createElement('div'); sh.className = 'shx-sheet'; sh.id = 'shxSheet';
-    sh.innerHTML = '<div class="box" role="dialog" aria-modal="true"><div class="hd"><h3>Izvēlne</h3><button type="button" class="shx-x" aria-label="Aizvērt">×</button></div><div class="bd"></div><p class="copy">© VAITKEVIX, SIA</p></div>';
+    sh.innerHTML = '<div class="box" role="dialog" aria-modal="true"><div class="hd"><h3>Izvēlne</h3><button type="button" class="shx-x" aria-label="Aizvērt">×</button></div><div class="bd"></div><p class="copy">© VAITKEVIX</p></div>';
     sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('.shx-x')) closeSheet(); });
     document.body.appendChild(sh); showMenu(sh.querySelector('.bd'));
   }
@@ -175,7 +175,7 @@
     const sh = document.createElement('div'); sh.className = 'shx-sheet'; sh.id = 'shxSheet';
     sh.innerHTML = '<div class="box"><div class="hd"><h3>Pievienot sākuma ekrānam</h3><button type="button" class="shx-x" aria-label="Aizvērt">×</button></div><ol style="margin:0 0 12px;padding-left:20px;line-height:1.6;font-weight:600">' +
       (ios ? '<li>Atveriet lapu <b>Safari</b>.</li><li>Spiediet <b>Kopīgot</b> (kvadrāts ar bultu).</li><li>Izvēlieties <b>Pievienot sākuma ekrānam</b> → <b>Pievienot</b>.</li>'
-           : '<li>Atveriet pārlūka izvēlni <b>⋮</b>.</li><li>Izvēlieties <b>Pievienot sākuma ekrānam</b> vai <b>Instalēt lietotni</b>.</li>') + '</ol><p class="copy">© VAITKEVIX, SIA</p></div>';
+           : '<li>Atveriet pārlūka izvēlni <b>⋮</b>.</li><li>Izvēlieties <b>Pievienot sākuma ekrānam</b> vai <b>Instalēt lietotni</b>.</li>') + '</ol><p class="copy">© VAITKEVIX</p></div>';
     sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('.shx-x')) closeSheet(); });
     document.body.appendChild(sh);
   }
@@ -230,7 +230,7 @@
       <div class="tbtns">${last ? '' : '<button class="skip" data-tx>Izlaist</button>'}
         ${i > 0 ? '<button class="b" data-tp>Atpakaļ</button>' : ''}
         <button class="b p" data-tn style="${last ? 'margin-left:auto' : ''}">${last ? 'Sākt darbu' : 'Tālāk'}</button></div>
-      ${last ? '<p class="copy">© VAITKEVIX, SIA</p>' : ''}`;
+      ${last ? '<p class="copy">© VAITKEVIX</p>' : ''}`;
     const W = innerWidth, H = innerHeight, tw = tip.offsetWidth, th = tip.offsetHeight;
     if (!el) { hole.classList.add('none'); tip.style.left = (W - tw) / 2 + 'px'; tip.style.top = Math.max(12, (H - th) / 2) + 'px'; return; }
     hole.classList.remove('none');

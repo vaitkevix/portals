@@ -1,4 +1,4 @@
-/* SH | R2 bilžu sīktēli: pirmajā pieprasījumā samazina (Photon WASM), saglabā R2 «<id>@w<platums>», tālāk atdod gatavo. © VAITKEVIX, SIA */
+/* SH | R2 bilžu sīktēli: pirmajā pieprasījumā samazina (Photon WASM), saglabā R2 «<id>@w<platums>», tālāk atdod gatavo. © VAITKEVIX */
 import { PhotonImage, SamplingFilter, resize } from '@cf-wasm/photon/workerd';
 
 const W = { w300: 300, w400: 400, w600: 600 };

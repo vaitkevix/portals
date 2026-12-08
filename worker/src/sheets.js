@@ -1,4 +1,4 @@
-// SH | Google Sheets API tieši no Worker (bez Apps Script). Servisa konts: Worker secret GOOGLE_SA (JSON atslēga). © VAITKEVIX, SIA
+// SH | Google Sheets API tieši no Worker (bez Apps Script). Servisa konts: Worker secret GOOGLE_SA (JSON atslēga). © VAITKEVIX
 // Tabulai jābūt iedalītai servisa konta e-pastam (Redaktors). DATA_SS = «SH | Dati» ID (wrangler.toml [vars]).
 
 const API = 'https://sheets.googleapis.com/v4/spreadsheets/';
@@ -110,7 +110,7 @@ export async function bridgeOp(env, op, r) {
       R[x.aizv || ''] || x.aizv, R[x.izv || ''] || x.izv, R[x.kais || ''] || x.kais, R[x.pers || ''] || x.pers, R[x.budz || ''] || x.budz]; });
     await ensure(env, T.ppl);
     await clear(env, T.ppl, 'A1:ZZ');
-    await write(env, T.ppl, 'A1', str([head, ...rows, [], ['Mainīt tikai portālā vaitkevix.cloud/sh (Administrēšana). Šī lapa tiek pārrakstīta automātiski. © VAITKEVIX, SIA']]));
+    await write(env, T.ppl, 'A1', str([head, ...rows, [], ['Mainīt tikai portālā vaitkevix.cloud/sh (Administrēšana). Šī lapa tiek pārrakstīta automātiski. © VAITKEVIX']]));
     const ur = list.filter(p => p.active && p.perms && p.perms.aizv).map(p => [p.name, p.perms.aizv, String(p.pin), p.color || '']);
     await ensure(env, T.users);
     await clear(env, T.users, 'A2:D');

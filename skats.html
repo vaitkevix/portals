@@ -108,7 +108,7 @@ input,textarea{font:inherit;color:inherit}
     <button class="pr" id="print"></button>
   </div>
   <div id="out"><div class="skel"></div></div>
-  <p class="copy">© VAITKEVIX, SIA</p>
+  <p class="copy">© VAITKEVIX</p>
 </main>
 <div class="lb" id="lb" role="dialog" aria-modal="true"><img id="lbi" alt=""><button id="lbx">×</button></div>
 <script>
@@ -250,7 +250,7 @@ input,textarea{font:inherit;color:inherit}
       '<div><b>' + e(l.invPayer) + '</b><br>' + e(I.client.name) + (I.client.regnr ? '<br>' + e(l.invReg) + ' ' + e(I.client.regnr) : '') + (I.client.adrese ? '<br>' + e(I.client.adrese) : '') + (I.client.liguma_nr ? '<br>' + e(l.invContract) + ' ' + e(I.client.liguma_nr) : '') + '</div></div>' +
       '<table><thead><tr><th>' + e(l.invSvc) + '</th><th class="n">' + e(l.invQty) + '</th><th class="n">' + e(l.invPrice) + '</th><th class="n">' + e(l.invTotal) + '</th></tr></thead><tbody>' + I.sum.map(row).join('') + '</tbody></table>' +
       '<table class="t" style="width:auto;margin-left:auto"><tr><td>' + e(l.invNet) + '</td><td class="n">' + eur(I.summa) + '</td></tr><tr><td>' + e(l.invVat) + '</td><td class="n">' + eur(I.pvn) + '</td></tr><tr class="b"><td>' + e(l.invGross) + '</td><td class="n">' + eur(I.ar_pvn) + '</td></tr></table>' +
-      '<p><b>' + e(l.invPay) + ': ' + e(dmy(I.termins)) + '</b></p><p><small>' + e(l.invNote) + '</small></p><p><small>© VAITKEVIX, SIA</small></p><script>setTimeout(function(){print()},300)<\/script></body></html>';
+      '<p><b>' + e(l.invPay) + ': ' + e(dmy(I.termins)) + '</b></p><p><small>' + e(l.invNote) + '</small></p><p><small>© VAITKEVIX</small></p><script>setTimeout(function(){print()},300)<\/script></body></html>';
     w.document.write(h); w.document.close();
   }
   $('out').addEventListener('click', function (e) {
