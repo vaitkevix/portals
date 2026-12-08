@@ -72,6 +72,8 @@
 
   /* ---------- Lietotājs ---------- */
   let U = null; try { U = JSON.parse(ls.get('user') || 'null'); } catch (e) {}
+  /* Valodas: [lv, ru, en] masīvs vai teksts (window.SHI no ui/sh-i18n.js) */
+  const LGI = () => { const l = window.SHI ? SHI.get() : 'lv'; return l === 'ru' ? 1 : l === 'en' ? 2 : 0; }, PK = (v) => Array.isArray(v) ? (v[LGI()] || v[0]) : v, L3 = (lv, ru, en) => PK([lv, ru, en]);
   const SHX = window.SHXR = { user: () => U, startTour: (k) => startTour(k), logout: () => logout(), showMenu: (c) => showMenu(c), maybeTour: () => maybeTour(), a2hs: () => C.a2hs && C.a2hs() };
 
   function gate() {
@@ -169,13 +171,13 @@
   let BIP = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); BIP = e; });
   function a2hsBuiltin() {
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return window.toast ? toast('Lietotne jau ir sākuma ekrānā', 'ok') : 0;
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return window.toast ? toast(L3('Lietotne jau ir sākuma ekrānā', 'Приложение уже на главном экране', 'The app is already on the home screen'), 'ok') : 0;
     if (BIP) { BIP.prompt(); BIP = null; return; }
     closeSheet();
     const sh = document.createElement('div'); sh.className = 'shx-sheet'; sh.id = 'shxSheet';
-    sh.innerHTML = '<div class="box"><div class="hd"><h3>Pievienot sākuma ekrānam</h3><button type="button" class="shx-x" aria-label="Aizvērt">×</button></div><ol style="margin:0 0 12px;padding-left:20px;line-height:1.6;font-weight:600">' +
-      (ios ? '<li>Atveriet lapu <b>Safari</b>.</li><li>Spiediet <b>Kopīgot</b> (kvadrāts ar bultu).</li><li>Izvēlieties <b>Pievienot sākuma ekrānam</b> → <b>Pievienot</b>.</li>'
-           : '<li>Atveriet pārlūka izvēlni <b>⋮</b>.</li><li>Izvēlieties <b>Pievienot sākuma ekrānam</b> vai <b>Instalēt lietotni</b>.</li>') + '</ol><p class="copy">© VAITKEVIX</p></div>';
+    sh.innerHTML = '<div class="box"><div class="hd"><h3>' + L3('Pievienot sākuma ekrānam', 'Добавить на главный экран', 'Add to home screen') + '</h3><button type="button" class="shx-x" aria-label="' + L3('Aizvērt', 'Закрыть', 'Close') + '">×</button></div><ol style="margin:0 0 12px;padding-left:20px;line-height:1.6;font-weight:600">' +
+      (ios ? L3('<li>Atveriet lapu <b>Safari</b>.</li><li>Spiediet <b>Kopīgot</b> (kvadrāts ar bultu).</li><li>Izvēlieties <b>Pievienot sākuma ekrānam</b> → <b>Pievienot</b>.</li>', '<li>Откройте страницу в <b>Safari</b>.</li><li>Нажмите <b>Поделиться</b> (квадрат со стрелкой).</li><li>Выберите <b>На экран «Домой»</b> → <b>Добавить</b>.</li>', '<li>Open the page in <b>Safari</b>.</li><li>Tap <b>Share</b> (square with an arrow).</li><li>Choose <b>Add to Home Screen</b> → <b>Add</b>.</li>')
+           : L3('<li>Atveriet pārlūka izvēlni <b>⋮</b>.</li><li>Izvēlieties <b>Pievienot sākuma ekrānam</b> vai <b>Instalēt lietotni</b>.</li>', '<li>Откройте меню браузера <b>⋮</b>.</li><li>Выберите <b>Добавить на главный экран</b> или <b>Установить приложение</b>.</li>', '<li>Open the browser menu <b>⋮</b>.</li><li>Choose <b>Add to Home screen</b> or <b>Install app</b>.</li>')) + '</ol><p class="copy">© VAITKEVIX</p></div>';
     sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('.shx-x')) closeSheet(); });
     document.body.appendChild(sh);
   }
@@ -226,10 +228,10 @@
     if (el) { el.scrollIntoView({ block: 'center', behavior: 'auto' }); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }   // bez gludās ritināšanas — pozīcija jānolasa pēc ritināšanas
     const n = T.steps.length, last = i === n - 1;
     tip.innerHTML = `<div class="tour-dots">${T.steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-      <h4>${esc(s.title)}</h4><p>${esc(s.text)}</p>
-      <div class="tbtns">${last ? '' : '<button class="skip" data-tx>Izlaist</button>'}
-        ${i > 0 ? '<button class="b" data-tp>Atpakaļ</button>' : ''}
-        <button class="b p" data-tn style="${last ? 'margin-left:auto' : ''}">${last ? 'Sākt darbu' : 'Tālāk'}</button></div>
+      <h4>${esc(PK(s.title))}</h4><p>${esc(PK(s.text))}</p>
+      <div class="tbtns">${last ? '' : '<button class="skip" data-tx>' + L3('Izlaist', 'Пропустить', 'Skip') + '</button>'}
+        ${i > 0 ? '<button class="b" data-tp>' + L3('Atpakaļ', 'Назад', 'Back') + '</button>' : ''}
+        <button class="b p" data-tn style="${last ? 'margin-left:auto' : ''}">${last ? L3('Sākt darbu', 'Начать работу', 'Start working') : L3('Tālāk', 'Дальше', 'Next')}</button></div>
       ${last ? '<p class="copy">© VAITKEVIX</p>' : ''}`;
     const W = innerWidth, H = innerHeight, tw = tip.offsetWidth, th = tip.offsetHeight;
     if (!el) { hole.classList.add('none'); tip.style.left = (W - tw) / 2 + 'px'; tip.style.top = Math.max(12, (H - th) / 2) + 'px'; return; }

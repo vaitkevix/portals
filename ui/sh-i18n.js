@@ -7,6 +7,7 @@
 (function () {
   var D = {
     lv: {
+      'nav.home': 'Sākums', 'login.h': 'Visas darba lietotnes vienuviet', 'login.ls': 'Viens PIN · telefonā un datorā · gaišā un tumšā tēma', 'login.sub': 'Ienāciet ar savu PIN vai uzņēmuma paroli', 'login.go': 'Ienākt', 'login.guest': 'Esmu pārvaldnieks — tikai apskatīt', 'login.pass': 'Uzņēmuma parole', 'login.withPin': 'Ienākt ar PIN', 'login.withPass': 'Ienākt ar uzņēmuma paroli',
       'home.search': 'Meklēt adresi vai lietotni', 'home.cal': 'Grafiks', 'home.todo': 'Jāizdara tagad', 'home.allok': 'Viss kārtībā — nekas nav jādara steidzami.', 'home.morning': 'Labrīt', 'home.day': 'Labdien', 'home.evening': 'Labvakar',
       'nav.today': 'Šodien', 'nav.objects': 'Objekti', 'nav.apps': 'Lietotnes', 'nav.me': 'Es', 'nav.month': 'Mēnesis', 'nav.main': 'Galvenā izvēlne',
       'back.apps': 'Lietotnes', 'back': 'Atpakaļ',
@@ -20,6 +21,7 @@
       'd.today': 'Šodien', 'd.yesterday': 'Vakar', 'd.tomorrow': 'Rīt', 'net.off': 'Nav interneta — saglabāts, aizsūtīsies pats'
     },
     ru: {
+      'nav.home': 'Главная', 'login.h': 'Все рабочие приложения в одном месте', 'login.ls': 'Один PIN · на телефоне и компьютере · светлая и тёмная тема', 'login.sub': 'Войдите со своим PIN или паролем компании', 'login.go': 'Войти', 'login.guest': 'Я управляющий — только просмотр', 'login.pass': 'Пароль компании', 'login.withPin': 'Войти с PIN', 'login.withPass': 'Войти с паролем компании',
       'home.search': 'Искать адрес или приложение', 'home.cal': 'График', 'home.todo': 'Сделать сейчас', 'home.allok': 'Всё в порядке — срочного ничего нет.', 'home.morning': 'Доброе утро', 'home.day': 'Добрый день', 'home.evening': 'Добрый вечер',
       'nav.today': 'Сегодня', 'nav.objects': 'Объекты', 'nav.apps': 'Приложения', 'nav.me': 'Я', 'nav.month': 'Месяц', 'nav.main': 'Главное меню',
       'back.apps': 'Приложения', 'back': 'Назад',
@@ -33,6 +35,7 @@
       'd.today': 'Сегодня', 'd.yesterday': 'Вчера', 'd.tomorrow': 'Завтра', 'net.off': 'Нет интернета — сохранено, отправится само'
     },
     en: {
+      'nav.home': 'Home', 'login.h': 'All work apps in one place', 'login.ls': 'One PIN · phone and computer · light and dark theme', 'login.sub': 'Sign in with your PIN or company password', 'login.go': 'Sign in', 'login.guest': 'I am a property manager — view only', 'login.pass': 'Company password', 'login.withPin': 'Sign in with PIN', 'login.withPass': 'Sign in with company password',
       'home.search': 'Search address or app', 'home.cal': 'Schedule', 'home.todo': 'To do now', 'home.allok': 'All good — nothing urgent.', 'home.morning': 'Good morning', 'home.day': 'Good afternoon', 'home.evening': 'Good evening',
       'nav.today': 'Today', 'nav.objects': 'Properties', 'nav.apps': 'Apps', 'nav.me': 'Me', 'nav.month': 'Month', 'nav.main': 'Main menu',
       'back.apps': 'Apps', 'back': 'Back',
