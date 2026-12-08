@@ -3637,7 +3637,7 @@ addEventListener('hashchange', () => { const k = location.hash.slice(1); if (S.m
     if ($('vApp').hidden) { home(); const k = location.hash.slice(1); if (APPS[k]) openApp(k, true); } maybeTour(); }
   catch (e) { if (e.code === 'auth') return logout(); if (!S.me) { show('vLogin'); toast(netMsg(e), 'err'); } }
 })();
-setInterval(() => { if (S.me && !document.hidden && !$('vHome').hidden) refresh(true); }, 60000);
+setInterval(() => { if (S.me && !document.hidden && !$('vHome').hidden) refresh(true); }, 300000);   // ik 5 min (D1 bezmaksas limits); atgriežoties lietotnē — uzreiz
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me && !$('vHome').hidden) refresh(true); });
 /* Jauna portāla versija: salīdzina index.html Last-Modified ar šīs lapas laiku (ielādējot, atgriežoties lietotnē, ik 15 min).
    Sākumā bez atvērta loga un bez rakstīšanas — pārlādē pati; citur — poga «Atjaunot», lai nepazaudē ievadīto. */
