@@ -732,6 +732,8 @@ button.wide{cursor:pointer}button.wide:hover{border-color:var(--line-2)}
 .sheet.adm2 .asrch:focus-within{border-color:var(--u-brand);box-shadow:0 0 0 1px var(--u-brand)}
 .sheet.adm2 .u-card .u-row{min-height:74px;padding:12px 0}
 .sheet.adm2 .u-row .u-badge{margin-left:4px}
+.sheet.adm2 .u-card .u-row:not(:has(small)){min-height:56px}
+.sheet.adm2 .u-btn{white-space:nowrap}
 .sheet.adm2 .u-row.off b{color:var(--u-ink-3)}
 .sheet.adm2 .u-foot{margin-top:auto;position:sticky;bottom:0;z-index:2}
 .sheet.adm2 #aBody{display:flex;flex-direction:column;gap:14px}
@@ -808,7 +810,7 @@ button.wide{cursor:pointer}button.wide:hover{border-color:var(--line-2)}
   .sheet.adm2 .anav .u-row>span{flex:none}.sheet.adm2 .anav .u-row>.u-t{flex:1}.sheet.adm2 .anav .u-row .u-chev{width:20px;height:20px}
   .sheet.adm2 .ahd .bk.top{display:none!important}
   .sheet.adm2 .ahd:not(:has(.bk:not(.top))){display:none}
-  .sheet.adm2 .u-foot{flex-direction:row;justify-content:flex-end}.sheet.adm2 .u-foot>.u-btn,.sheet.adm2 .u-foot>.u-btns{width:auto;min-width:280px}
+  .sheet.adm2 .u-foot{flex-direction:row;justify-content:flex-end}.sheet.adm2 .u-foot>.u-btn{width:auto;min-width:280px}.sheet.adm2 .u-foot>.u-btns{width:auto;min-width:460px}
   .sheet.adm2 .acts{justify-content:flex-end}.sheet.adm2 .acts .btn{flex:0 0 220px}
   .sheet.adm2 .u-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
   .sheet.adm2 .plist{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}
@@ -2311,13 +2313,18 @@ function drawAdmin() {
   if (A.tab === 'kreq') return drawKreq();
   if (A.tab === 'maja') return drawMaja();
   if (A.tab === 'season') return drawSeason();
-  if (A.tab === 'people') {
-    const F = A.f.p || '', list = S.people.filter(p => qm(p.name + ' ' + (p.phone || '') + ' ' + (p.email || '')) && (F === 'off' ? !p.active : p.active && (!F || (F === 'admin' ? p.perms.portal === 'admin' : (p.perms[F] && p.perms[F] !== '')))));
-    const s = adminShell(`<div class="afil" id="pF"><select aria-label="Filtrs"><option value="">Visi aktīvie</option><option value="admin" ${F === 'admin' ? 'selected' : ''}>Portāla admini</option><option value="off" ${F === 'off' ? 'selected' : ''}>Neaktīvie</option>${ORDER.map(k => `<option value="${k}" ${F === k ? 'selected' : ''}>Ar piekļuvi: ${APPS[k].name}</option>`).join('')}</select><span class="n">${list.length}</span></div><div class="plist">${list.map(p => `<button class="prow ${p.active ? '' : 'off'}" data-p="${esc(p.name)}"><span class="dot" style="background:${esc(p.color || '')}"></span>
-      <div class="nm"><b>${esc(p.name)}${p.active ? '' : ' · neaktīvs'}</b><div class="chips">${chipsOf(p)}</div></div>${CHEV}</button>`).join('') || empty()}</div>`, 'Jauns');
+  if (A.tab === 'people') {   /* Figma 21.2: segmenti Visi / Admini / Neaktīvie, rinda = vārds + loma + viena birka; lietotnes nosaukums meklētājā atlasa tos, kam tur ir piekļuve */
+    const F = A.f.p || '', nq = A.q.trim().toLowerCase();
+    const hit = (p) => !nq || (p.name + ' ' + (p.phone || '') + ' ' + (p.email || '')).toLowerCase().includes(nq) || ORDER.some(k => p.perms[k] && (APPS[k].name + ' ' + AN(k)).toLowerCase().includes(nq));
+    const list = S.people.filter(p => hit(p) && (F === 'off' ? !p.active : p.active && (!F || (F === 'admin' ? p.perms.portal === 'admin' : (p.perms[F] && p.perms[F] !== '')))));
+    const nAct = S.people.filter(p => p.active).length;
+    const seg = [['', L3('Visi', 'Все', 'All')], ['admin', L3('Admini', 'Админы', 'Admins')], ['off', L3('Neaktīvie', 'Неактивные', 'Inactive')]];
+    const s = adminShell(`<div class="u-seg" id="pF" role="group">${seg.map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${F === k}">${esc(l)}</button>`).join('')}</div>
+      <div class="u-card plist2">${list.map(p => { const x = personSum(p); return `<button type="button" class="u-row${p.active ? '' : ' off'}" data-p="${esc(p.name)}"><span class="u-t"><b>${esc(p.name)}</b><small>${esc(x[0])}</small></span><span class="u-badge ${x[2]}">${esc(x[1])}</span></button>`; }).join('') || `<div class="aempty2" style="padding:18px 0">${empty()}</div>`}</div>`,
+      L3('Jauns cilvēks', 'Новый человек', 'New person'), PLN(nAct, ['aktīvs', 'aktīvi'], ['активный', 'активных', 'активных'], ['active', 'active']));
     $('pAdd').onclick = () => editPerson(null);
-    s.querySelector('#pF select').onchange = (e) => { A.f.p = e.target.value; A.onlyList = true; drawAdmin(); A.onlyList = false; };
-    s.querySelector('.plist').onclick = (e) => { const r = e.target.closest('[data-p]'); if (r) { remember(); editPerson(S.people.find(p => p.name === r.dataset.p)); } };
+    s.querySelector('#pF').onclick = (e) => { const b = e.target.closest('[data-f]'); if (b) { A.f.p = b.dataset.f; drawAdmin(); } };
+    s.onClick((e) => { const r = e.target.closest('.plist2 [data-p]'); if (r) { remember(); editPerson(S.people.find(p => p.name === r.dataset.p)); } });
   }
   if (A.tab === 'objects') {
     if (!A.svc) { api('objSvc').then(r => { A.svc = r; drawAdmin(); }).catch(() => { A.svc = { map: {}, names: {} }; }); A.svc = { map: {}, names: {}, loading: 1 }; }
@@ -3431,6 +3438,16 @@ function editCompany(i) {
     api('siaWorkers', { company: c.name }).then(r => { $('cW').innerHTML = r.list.length ? r.list.map(w => `<span class="chip">${esc(w.name)}</span>`).join('') : '<span class="chip">Darbinieku nav — SIA pievieno pati («Mani darbinieki»)</span>'; }).catch(() => {}); }
 }
 
+/* Lomas LV/RU/EN un īss apraksts (Figma 21.2 / 21.3) */
+const RLAB = (r) => ({ admin: L3('Admins', 'Админ', 'Admin'), vaditajs: L3('Vadītājs', 'Руководитель', 'Manager'), pieteicejs: L3('Pieteicējs', 'Заявитель', 'Requester'), skatitajs: L3('Skatītājs', 'Наблюдатель', 'Viewer'), izpilditajs: L3('Izpildītājs', 'Исполнитель', 'Executor'), 'gatavotājs': L3('Gatavotājs', 'Составитель', 'Preparer'), 'vadība': L3('Vadība', 'Руководство', 'Management'), '': L3('Nav', 'Нет', 'None') })[r || ''] || r;
+const RDESC = (r) => ({ admin: L3('Pārvalda visu', 'Управляет всем', 'Manages everything'), vaditajs: L3('Savi objekti', 'Свои объекты', 'Own properties'), pieteicejs: L3('Var pieteikt', 'Может подавать заявки', 'Can submit requests'), skatitajs: L3('Tikai skatās', 'Только просмотр', 'View only'), izpilditajs: L3('Izpilda darbus', 'Выполняет работы', 'Does the jobs'), 'gatavotājs': L3('Gatavo tāmes', 'Готовит сметы', 'Prepares estimates'), 'vadība': L3('Apstiprina tāmes', 'Утверждает сметы', 'Approves estimates') })[r] || '';
+function personSum(p) {   // [pelēkā rinda, birka, birkas krāsa]
+  const ks = ORDER.filter(k => p.perms[k]), by = {}; ks.forEach(k => (by[p.perms[k]] = by[p.perms[k]] || []).push(k));
+  const top = Object.keys(by).sort((a, b) => by[b].length - by[a].length || (b === 'vaditajs') - (a === 'vaditajs'))[0];
+  const line = !p.active ? L3('Neaktīvs', 'Неактивен', 'Inactive') : !ks.length ? L3('Nav piekļuves', 'Нет доступа', 'No access')
+    : ks.length === 1 ? RLAB(top) + ' · ' + AN(ks[0]) : RLAB(top) + ' · ' + PLN(ks.length, ['lietotne', 'lietotnes'], ['приложение', 'приложения', 'приложений'], ['app', 'apps']);
+  return !p.active ? [line, L3('Neaktīvs', 'Неактивен', 'Inactive'), ''] : p.perms.portal === 'admin' ? [line, RLAB('admin'), 'ok'] : top ? [line, RLAB(top), 'info'] : [line, RLAB(''), ''];
+}
 function chipsOf(p) {   // īss kopsavilkums: «Admins visur» / līdz 3 lietotnēm pa vienai / citādi pa lomām ar skaitu
   const ks = ORDER.filter(k => p.perms[k]), pa = p.perms.portal === 'admin';
   if (pa && ks.length === ORDER.length && ks.every(k => p.perms[k] === 'admin')) return '<span class="chip a">Admins visur</span>';
@@ -3441,37 +3458,47 @@ function chipsOf(p) {   // īss kopsavilkums: «Admins visur» / līdz 3 lietotn
   return c.join('') || '<span class="chip">Nav piekļuves</span>';
 }
 function genPin() { const used = new Set(S.people.map(p => p.pin)); let x; do { x = String(1000 + Math.floor(Math.random() * 9000)); } while (used.has(x)); return x; }
-function editPerson(p) {
+function editPerson(p) {   /* Figma 21.3: lietotnes ar vienu birku (pieskaroties — lomas izvēle), slēdzis «Portāla administrators», apakšā «Jauns PIN» + «Saglabāt» */
   const isNew = !p; p = p ? JSON.parse(JSON.stringify(p)) : { name: '', pin: genPin(), color: COLORS[S.people.length % COLORS.length], active: true, perms: {} };
-  const old = isNew ? '' : p.name;
-  const s = sheet('');
+  const old = isNew ? '' : p.name; let open = '';
+  const s = admPage('');
+  const keep = () => { if (!$('pName')) return; p.name = $('pName').value; p.pin = $('pPin').value; p.phone = $('pTel').value; p.email = $('pMail').value; p.active = $('pAct').checked; p.perms.portal = $('pAdm').checked ? 'admin' : ''; };
+  const order = ORDER.filter(k => p.perms[k]).concat(ORDER.filter(k => !p.perms[k]));
   const draw = () => {
-    s.innerHTML = `<div class="hd"><button class="x bk" id="pBack" aria-label="Atpakaļ" style="font-size:18px">‹</button><h3>${isNew ? 'Jauns lietotājs' : esc(old)}</h3>${X}</div>
-      <div class="f"><label for="pName">Vārds</label><input type="text" id="pName" value="${esc(p.name)}" autocomplete="off" placeholder="Vārds Uzvārds"></div>
-      <div class="f"><label for="pPin">PIN (viens visām lietotnēm)</label><div class="row2"><input type="tel" id="pPin" maxlength="12" value="${esc(p.pin)}"><button class="btn ghost" id="pGen" type="button">Jauns PIN</button></div></div>
-      <div class="row2" style="gap:8px"><div class="f" style="flex:1"><label for="pTel">Tālrunis</label><input type="tel" id="pTel" value="${esc(p.phone || '')}"></div><div class="f" style="flex:1.4"><label for="pMail">E-pasts</label><input type="text" id="pMail" inputmode="email" value="${esc(p.email || '')}"></div></div>
-      <div class="f"><label>Krāsa</label><div class="colors">${COLORS.map(c => `<button type="button" data-c="${c}" class="${c === p.color ? 'on' : ''}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div></div>
-      <label class="tog">Aktīvs<input type="checkbox" id="pAct" ${p.active ? 'checked' : ''}></label>
-      <label class="tog">Portāla administrators (maina pilnvaras)<input type="checkbox" id="pAdm" ${p.perms.portal === 'admin' ? 'checked' : ''}></label>
-      ${ORDER.map(k => `<div class="perm"><div class="pt">${ib(k, 16)}${APPS[k].name}</div><div class="seg" data-k="${k}">
-        ${RCOL.map(([c, l]) => { const r = rcol(k, c); return r == null ? `<button type="button" disabled title="${esc(RNO[k] || 'Šajā lietotnē nav šīs lomas')}" style="opacity:.35">${l}</button>` : `<button type="button" data-r="${esc(r)}" class="${(p.perms[k] || '') === r ? 'on' : ''}">${l}</button>`; }).join('')}</div></div>`).join('')}
-      <div class="acts">${isNew ? '' : '<button class="btn red" id="pDel" type="button">Dzēst</button>'}<button class="btn" id="pSave" type="button">Saglabāt</button></div>`;
+    const st = s.scrollTop;
+    s.innerHTML = `<div class="adm-wrap home"><div class="adm-main">${admHead(backBtn(L3('Cilvēki', 'Люди', 'People'), 'id="pBack"'), isNew ? L3('Jauns cilvēks', 'Новый человек', 'New person') : old, L3('PIN viens visām lietotnēm', 'Один PIN для всех приложений', 'One PIN for all apps'))}
+      <div class="u-card" id="pPerm">${order.map(k => { const r = p.perms[k] || '';
+        return `<button type="button" class="u-row" data-k="${k}" aria-expanded="${open === k}"><span class="u-t"><b>${esc(AN(k))}</b>${RDESC(r) ? `<small>${esc(RDESC(r))}</small>` : ''}</span><span class="u-badge ${r === 'admin' ? 'ok' : r ? 'info' : ''}">${esc(RLAB(r))}</span></button>`
+        + (open === k ? `<div class="arole"><div class="u-seg" data-k="${k}">${RCOL.map(([c]) => { const v = rcol(k, c); return v == null ? '' : `<button type="button" data-r="${esc(v)}" aria-pressed="${r === v}">${esc(RLAB(v))}</button>`; }).join('')}</div>${RNO[k] && LG() === 'lv' ? `<small>${esc(RNO[k])}</small>` : ''}</div>` : ''); }).join('')}</div>
+      <div class="u-card"><label class="u-switch"><span class="u-t"><b>${L3('Portāla administrators', 'Администратор портала', 'Portal administrator')}</b><small>${L3('Maina pilnvaras un iestatījumus', 'Меняет права и настройки', 'Changes permissions and settings')}</small></span><input type="checkbox" id="pAdm" ${p.perms.portal === 'admin' ? 'checked' : ''}></label>
+        <label class="u-switch"><span class="u-t"><b>${L3('Aktīvs', 'Активен', 'Active')}</b><small>${L3('Neaktīvs nevar ieiet portālā', 'Неактивный не может войти', 'Inactive cannot sign in')}</small></span><input type="checkbox" id="pAct" ${p.active ? 'checked' : ''}></label></div>
+      <div class="u-card pad"><p class="u-cap">${L3('Dati', 'Данные', 'Details')}</p>
+        <label class="afld"><span>${L3('Vārds', 'Имя', 'Name')}</span><input class="u-input" type="text" id="pName" value="${esc(p.name)}" autocomplete="off" placeholder="${esc(L3('Vārds Uzvārds', 'Имя Фамилия', 'First Last'))}"></label>
+        <label class="afld"><span>PIN</span><input class="u-input" type="tel" id="pPin" maxlength="12" value="${esc(p.pin)}" autocomplete="off"></label>
+        <label class="afld"><span>${L3('Tālrunis', 'Телефон', 'Phone')}</span><input class="u-input" type="tel" id="pTel" value="${esc(p.phone || '')}"></label>
+        <label class="afld"><span>${L3('E-pasts', 'E-mail', 'E-mail')}</span><input class="u-input" type="text" id="pMail" inputmode="email" value="${esc(p.email || '')}"></label>
+        <div class="afld"><span>${L3('Krāsa', 'Цвет', 'Colour')}</span><div class="colors">${COLORS.map(c => `<button type="button" data-c="${c}" class="${c === p.color ? 'on' : ''}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div></div>
+        ${isNew ? '' : `<button class="u-btn red sm" id="pDel" type="button">${L3('Dzēst cilvēku', 'Удалить человека', 'Delete person')}</button>`}</div>
+      <div class="u-foot"><div class="u-btns"><button class="u-btn line" id="pGen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>${L3('Jauns PIN', 'Новый PIN', 'New PIN')}</button><button class="u-btn green" id="pSave" type="button">${U_OK}${T_('b.save', 'Saglabāt')}</button></div></div></div></div>`;
+    s.scrollTop = st;
     $('pBack').onclick = () => drawAdminSheet();
-    $('pGen').onclick = () => { p.name = $('pName').value; p.phone = $('pTel').value; p.email = $('pMail').value; p.pin = genPin(); draw(); };
-    s.querySelector('.colors').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { p.name = $('pName').value; p.pin = $('pPin').value; p.phone = $('pTel').value; p.email = $('pMail').value; p.color = b.dataset.c; draw(); } };
-    s.querySelectorAll('.seg').forEach(g => g.onclick = (e) => { const b = e.target.closest('[data-r]'); if (!b) return; p.perms[g.dataset.k] = b.dataset.r; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+    $('pGen').onclick = () => { keep(); p.pin = genPin(); draw(); toast(L3('Jauns PIN ielikts laukā — saglabājiet', 'Новый PIN в поле — сохраните', 'New PIN is in the field — save it')); };
+    s.querySelector('.colors').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { keep(); p.color = b.dataset.c; draw(); } };
+    $('pPerm').onclick = (e) => { const r = e.target.closest('[data-r]'), row = e.target.closest('.u-row[data-k]'); keep();
+      if (r) { p.perms[r.closest('[data-k]').dataset.k] = r.dataset.r; s.dataset.dirty = '1'; open = ''; return draw(); }
+      if (row) { open = open === row.dataset.k ? '' : row.dataset.k; draw(); } };
     $('pSave').onclick = async () => {
-      p.name = $('pName').value.trim(); p.pin = $('pPin').value.trim(); p.phone = $('pTel').value.trim(); p.email = $('pMail').value.trim(); p.active = $('pAct').checked; p.perms.portal = $('pAdm').checked ? 'admin' : '';
-      const b = $('pSave'); b.disabled = true; b.textContent = 'Saglabā…';
-      try { const r = await api('save', { person: Object.assign({}, p, { oldName: old }) }); S.people = r.people; toast('Saglabāts'); drawAdminSheet(); refresh(true); }
-      catch (e) { toast(netMsg(e), 'err'); b.disabled = false; b.textContent = 'Saglabāt'; }
+      keep(); p.name = p.name.trim(); p.pin = p.pin.trim(); p.phone = (p.phone || '').trim(); p.email = (p.email || '').trim();
+      const b = $('pSave'); b.disabled = true;
+      try { const r = await api('save', { person: Object.assign({}, p, { oldName: old }) }); S.people = r.people; toast(L3('Saglabāts', 'Сохранено', 'Saved')); drawAdminSheet(); refresh(true); }
+      catch (e) { toast(netMsg(e), 'err'); b.disabled = false; }
     };
     if ($('pDel')) $('pDel').onclick = async () => {
       if (!confirmDel()) return;
-      try { const r = await api('del', { name: old }); S.people = r.people; toast('Dzēsts'); drawAdminSheet(); } catch (e) { toast(netMsg(e), 'err'); }
+      try { const r = await api('del', { name: old }); S.people = r.people; toast(L3('Dzēsts', 'Удалено', 'Deleted')); drawAdminSheet(); } catch (e) { toast(netMsg(e), 'err'); }
     };
   };
-  let armed = false; function confirmDel() { if (armed) return true; armed = true; const b = $('pDel'); b.textContent = 'Spiediet vēlreiz, lai dzēstu'; setTimeout(() => { armed = false; if ($('pDel')) $('pDel').textContent = 'Dzēst'; }, 3000); return false; }
+  let armed = false; function confirmDel() { if (armed) return true; armed = true; const b = $('pDel'); b.textContent = L3('Spiediet vēlreiz, lai dzēstu', 'Нажмите ещё раз для удаления', 'Tap again to delete'); setTimeout(() => { armed = false; if ($('pDel')) $('pDel').textContent = L3('Dzēst cilvēku', 'Удалить человека', 'Delete person'); }, 3000); return false; }
   draw();
 }
 function drawAdminSheet() { sheet(''); drawAdmin(); }
