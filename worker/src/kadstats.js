@@ -58,9 +58,9 @@ function factory() {
 export const K = factory();
 export const { stats, sum, isPark, gPark, parseTelpas, parkUnder } = K;
 
-/** /sh/api/kad.js — tā pati funkcija pārlūkam (window.SHKAD) */
+/** /sh/api/kad.js — tā pati funkcija pārlūkam (window.SHKAD). __name — wrangler (esbuild keepNames) palīgs, pārlūkā jādefinē pašam */
 export function kadScript() {
-  return new Response('/* SH kadastra skaitļi — © VAITKEVIX */\nwindow.SHKAD=(' + factory.toString() + ')();\n', { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } });
+  return new Response('/* SH kadastra skaitļi — © VAITKEVIX */\n(function(){var __name=function(t,v){try{Object.defineProperty(t,"name",{value:v,configurable:true})}catch(e){}return t};\nwindow.SHKAD=(' + factory.toString() + ')();\n})();\n', { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } });
 }
 
 /** Objektu kadastra skaitļi lietotnēm: { anorm: stats } (apvienotajiem — summa pa mājām, kā Mājas lietā). Bez kadastra datiem — nav atslēgas. */
