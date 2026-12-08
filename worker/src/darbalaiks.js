@@ -193,9 +193,9 @@ export async function sendSms(env, to, text, anorm) {
 }
 
 /* Jaunam darbiniekam — īsa instrukcija ar viņa objektu kodiem (sūta vienreiz; atkārtoti — ar pogu). kv dl:welcome:<tel> = laiks */
-export async function welcomeText(db, phone) { return (await welcomeParts(db, phone)).join('\n\n'); }
+export async function welcomeText(db, phone, lang) { return (await welcomeParts(db, phone, lang)).join('\n\n'); }
 /* Visi darbinieka objekti (nekad nenogriež): rindas «kods adrese»; ja >160 zīmēm — vairākas SMS, dalot pa rindām */
-export async function welcomeParts(db, phone) {
+export async function welcomeParts(db, phone, lang) {   // lang 'ru' — krieviski (kirilica, garāka daļa — telefons sūta kā vienu saliktu SMS)
   const w = await workerOf(db, phone); if (!w) return [];
   const A = await all(db, 'SELECT anorm FROM dl_assign WHERE phone = ?', phone), set = new Set(A.map(x => x.anorm)); if (w.anorm) set.add(w.anorm);
   const all0 = await objs(db), inh = await dlInherit(db).catch(() => ({})), seen = new Set(), O = [];
@@ -207,20 +207,23 @@ export async function welcomeParts(db, phone) {
   const ascii = (x) => gsm(x).replace(/[^\x20-\x7E]/g, '').replace(/\s+/g, ' ').trim();
   const v = ascii(String(w.vards || '').trim().split(/\s+/)[0]);
   const one = O.length === 1 && O[0].kods;
-  const lines = [(v ? 'Sveiki, ' + v + '!' : 'Sveiki!'), 'SMS uz so numuru:', 'START ' + (one ? O[0].kods : 'kods') + ' - sakot darbu', 'STOP - beidzot', '? - statuss'];
-  if (one) lines.push('Objekts: ' + ascii(O[0].adrese));
-  else if (!O.length) lines.push('Objekta kodu pajauta vaditajam.');
-  else { lines.push('Kodi:'); O.forEach(o => lines.push((o.kods || 'bez koda') + ' | ' + ascii(o.adrese))); }
+  const RU = lang === 'ru', T = RU ? ['Здравствуйте', 'SMS на этот номер:', 'код', ' - начало работы', 'STOP - конец работы', '? - статус', 'Объект: ', 'Код объекта спросите у руководителя.', 'Коды:', 'без кода']
+    : ['Sveiki', 'SMS uz so numuru:', 'kods', ' - sakot darbu', 'STOP - beidzot', '? - statuss', 'Objekts: ', 'Objekta kodu pajauta vaditajam.', 'Kodi:', 'bez koda'];
+  const lines = [(v ? T[0] + ', ' + v + '!' : T[0] + '!'), T[1], 'START ' + (one ? O[0].kods : T[2]) + T[3], T[4], T[5]];
+  if (one) lines.push(T[6] + ascii(O[0].adrese));
+  else if (!O.length) lines.push(T[7]);
+  else { lines.push(T[8]); O.forEach(o => lines.push((o.kods || T[9]) + ' | ' + ascii(o.adrese))); }
   const glen = (x) => x.length + (x.match(/[|^{}\[\]~\\€]/g) || []).length;   // «|» GSM-7 aizņem 2 vietas
   const parts = []; let cur = '';
-  for (const l0 of lines) { const l = l0.slice(0, 150); if (cur && glen(cur + '\n' + l) > 160) { parts.push(cur); cur = l; } else cur = cur ? cur + '\n' + l : l; }
+  const lim = RU ? 134 : 160;   // kirilica: 2 × 67 zīmes vienā saliktā SMS
+  for (const l0 of lines) { const l = l0.slice(0, 150); if (cur && glen(cur + '\n' + l) > lim) { parts.push(cur); cur = l; } else cur = cur ? cur + '\n' + l : l; }
   if (cur) parts.push(cur);
   return parts;
 }
-export async function sendWelcome(env, phone, force) {
+export async function sendWelcome(env, phone, force, lang) {
   const db = env.DB, key = 'dl:welcome:' + phone;
   if (!force && await kv(db, key)) return { sent: false, why: 'jau nosūtīts' };
-  const P = await welcomeParts(db, phone); if (!P.length) return { sent: false, why: 'nav darbinieka' };
+  const P = await welcomeParts(db, phone, lang); if (!P.length) return { sent: false, why: 'nav darbinieka' };
   for (const t of P) await sendSms(env, [phone], t, '');
   await kvSet(db, key, nowStr()).run();
   return { sent: true, text: P.join('\n\n'), sms: P.length };
@@ -522,6 +525,7 @@ async function boot(db, d, role) {
     const mine = S.filter(s => s.anorm === r.anorm && fits(s.amats, k));
     const ph = [...new Set(AS.filter(w => w.anorm === r.anorm && fits(w.amats, k)).map(w => w.phone).concat(mine.map(s => s.phone || s.vards)))];
     r[k].ppl = ph.map(p => { const x = mine.filter(s => (s.phone || s.vards) === p); return !x.length ? (abOf(p) ? 'promb' : 'nav') : x.some(s => !s.beidz) ? 'darba' : 'beidza'; });
+    if (role >= 2) r[k].pn = ph.map(p => Wn[p] || (/^\+?\d+$/.test(p) ? '' : p));   // vārdi (paralēli ppl) — jaunajam sarakstam «J. Ozols · nav atnācis»
     if (r[k].statuss === 'nav' && r[k].ppl.length && r[k].ppl.every(x => x === 'promb')) r[k].promb = true; }));
   /* Šodien prombūtnē (piesaistītie aktīvie darbinieki): slimības lapa, atvaļinājums u.c. — ar ierakstu, lai var slēgt */
   const AL = await absList(db, d, d), asPh = new Set(AS.map(w => w.phone));
@@ -658,7 +662,8 @@ async function iestatijumi(db) {
   const all_o = await all(db, `SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, d.kods, d.vajag_uzk, d.vajag_set, d.aktivs FROM objects o LEFT JOIN dl_obj d ON d.anorm = o.anorm ORDER BY o.adrese`);
   const inh = await dlInherit(db).catch(() => ({}));
   return { objekti: all_o.map(o => ({ anorm: o.anorm, adrese: o.adrese, vaditajs: o.vaditajs, grupa: o.grupa, kods: o.kods || '', vajag_uzk: o.kods ? !!o.vajag_uzk : true, vajag_set: o.kods ? !!o.vajag_set : true, aktivs: !!(o.kods && o.aktivs), apv: inh[o.anorm] || null })),
-    darbinieki: await all(db, 'SELECT phone, vards, amats, anorm, aktivs, pievienoja FROM dl_worker ORDER BY vards, phone'), piesaistes: await all(db, 'SELECT phone, anorm, amats FROM dl_assign'), cfg: await cfgOf(db) };
+    darbinieki: await all(db, 'SELECT phone, vards, amats, anorm, aktivs, pievienoja FROM dl_worker ORDER BY vards, phone'), piesaistes: await all(db, 'SELECT phone, anorm, amats FROM dl_assign'), cfg: await cfgOf(db),
+    ru: (await all(db, "SELECT k FROM kv WHERE k LIKE 'dl:lang:%' AND v = ?", '"ru"')).map(r => r.k.slice(8)) };   // darbinieki, kam SMS atbild krieviski
 }
 export async function api(request, env, X) {
   if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -810,8 +815,10 @@ export async function api(request, env, X) {
       return out({ ok: true }); }
     if (a === 'welcome') { need(2); const p = normPhone(b.phone); if (!p) throw new Error('Nepareizs tālrunis');
       if (W < 3 && (await myPhones(db, me.name)).phones.indexOf(p) === -1) throw new Error('Šis darbinieks ir cita vadītāja');
-      if (b.preview) return out({ ok: true, text: await welcomeText(db, p) });
-      return out(Object.assign({ ok: true }, await sendWelcome(env, p, true))); }
+      const lg = b.lang === 'ru' ? 'ru' : 'lv';   // bez b.lang — latviski (kā līdz šim)
+      if (b.preview) { const P = await welcomeParts(db, p, lg); return out({ ok: true, text: P.join('\n\n'), parts: P, lang: lg, langNow: (await kv(db, 'dl:lang:' + p)) || 'lv' }); }
+      if (b.lang) await kvSet(db, 'dl:lang:' + p, lg).run();   // turpmākās atbildes tajā pašā valodā
+      return out(Object.assign({ ok: true }, await sendWelcome(env, p, true, lg))); }
     if (a === 'saveCfg') { need(3); const c = Object.assign({}, await cfgOf(db));
       if (okT(b.rits)) c.rits = b.rits; if (okT(b.vakars)) c.vakars = b.vakars; if (okT(b.noshow)) c.noshow = b.noshow; if (typeof b.atgadinat === 'boolean') c.atgadinat = b.atgadinat; if (typeof b.brivdienas === 'boolean') c.brivdienas = b.brivdienas; if (b.numurs != null) c.numurs = normPhone(b.numurs) || '';
       await kvSet(db, 'dl:cfg', c).run(); return out({ ok: true, cfg: c }); }
