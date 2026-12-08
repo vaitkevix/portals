@@ -448,12 +448,15 @@ export async function api(request, env, X) {
     const adm = async (act, body) => { if (!X || !X.adm) throw new Error('Nav pieejams'); const r = await X.adm(act, body, me); if (r && r.ok === false) throw new Error(r.error || 'Kļūda'); return r || {}; };
     const objList = async () => (await master(db)).objects;
     const saveList = async (list) => { await adm('saveObjects', { objects: list }); return out({ ok: true, objects: await objList() }); };
-    if (a === 'objInfo') {   // objekta kartīte; algas un darbinieki (personas dati) — tikai adminam
-      const ad = b.adrese || ((await db.prepare('SELECT adrese FROM objects WHERE anorm = ?').bind(k).first()) || {}).adrese;
+    if (a === 'objInfo') {   // objekta kartīte; algas un darbinieki (personas dati) — adminam visur, darbu vadītājam tikai savos objektos
+      const orow = (await db.prepare('SELECT adrese, vaditajs FROM objects WHERE anorm = ?').bind(k).first().catch(() => null)) || {};
+      const ad = b.adrese || orow.adrese;
       if (!ad) throw new Error('Objekts nav atrasts');
       const d = await objinfo.info(db, ad);
       const inh = (await dlInherit(db).catch(() => ({})))[k]; if (inh) d.dl.apv = { kods: inh.kods, adrese: inh.adrese, anorm: inh.anorm };
-      if ((ROLE_W[role] || 0) < 3) { d.algas = []; d.personals = []; d.dl = { kods: (ROLE_W[role] || 0) >= 2 ? d.dl.kods : '', vajag_uzk: d.dl.vajag_uzk, vajag_set: d.dl.vajag_set, darbinieki: [] }; }
+      const W = ROLE_W[role] || 0, own = W >= 2 && mineObj(orow.vaditajs, me.name);   // tā pati «mans objekts» loģika kā action obj (ed)
+      d.algasRedz = W >= 3 || own;
+      if (!d.algasRedz) { d.algas = []; d.personals = []; d.dl = { kods: (ROLE_W[role] || 0) >= 2 ? d.dl.kods : '', vajag_uzk: d.dl.vajag_uzk, vajag_set: d.dl.vajag_set, darbinieki: [] }; }
       return out(Object.assign({ ok: true }, d));
     }
     if (a === 'objMeta') {
