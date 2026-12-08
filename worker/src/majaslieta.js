@@ -7,7 +7,7 @@ import { personByPin, people } from './portal.js';
 import { master } from './master.js';
 import * as objinfo from './objinfo.js';
 import { aiCall } from './ai.js';
-import { today, nowStr, anorm, akey, splitAddr, CORS, out, cleanAddr, uid } from './util.js';
+import { today, nowStr, anorm, akey, splitAddr, CORS, out, cleanAddr, uid, geoQuery } from './util.js';
 import { audit } from './audit.js';
 import { majaAdmin } from './maja.js';
 import * as mlreq from './mlreq.js';
@@ -24,7 +24,8 @@ const DOC_KINDS = ['Kadastrs', 'Līgums', 'Akts', 'Plāns / rasējums', 'Tehnisk
 
 /** I7 cron: atgādinājumi par pārbaudēm 30 un 7 dienas pirms un nokavētām (vienreiz katram slieksnim), push objekta vadītājam (vai ml adminiem) */
 export async function cron(env, force) {
-  const db = env.DB, t = today(); if (!force && nowStr().slice(11, 16) < '08:30' || (await db.prepare("SELECT v FROM kv WHERE k = 'ml:iekRem'").first().then(r => r && r.v).catch(() => '')) === t) return;
+  const db = env.DB, t = today();
+  await geoFill(db, 6).catch(e => console.error('ml geo', e));   // ik 5 min — trūkstošās koordinātas if (!force && nowStr().slice(11, 16) < '08:30' || (await db.prepare("SELECT v FROM kv WHERE k = 'ml:iekRem'").first().then(r => r && r.v).catch(() => '')) === t) return;
   if (!force) await db.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('ml:iekRem', ?)").bind(t).run();
   const L = (await all(db, 'SELECT i.*, o.adrese, o.vaditajs FROM ml_iek i JOIN objects o ON o.anorm = i.anorm WHERE i.aktivs = 1').catch(() => [])).map(iekOut).filter(r => r.nakama);
   const by = {}, st = [], dd = (a) => Math.round((Date.parse(a + 'T12:00:00Z') - Date.parse(t + 'T12:00:00Z')) / 864e5);
@@ -118,6 +119,43 @@ function partsOf(objs, manual) {   // → { anorm: [{ adrese, anorm }] } tikai a
   return res;
 }
 const manualParts = async (db) => { const m = {}; (await all(db, 'SELECT anorm, parts FROM ml_parts').catch(() => [])).forEach(r => m[r.anorm] = r.parts); return m; };
+
+/* ---------- Koordinātas: Mājas lieta = vienīgais avots (obj_info.lat/lng/geo_src). Lietotnes tās tikai lasa.
+ * Mājai — Nominatim pēc ML adreses (≤ 1/s); apvienotajam — tā māju centrs; admins var pārvilkt kartē (geo_src 'roka' — vairs nepārrēķina). */
+const GEO_UA = { 'User-Agent': 'SH-majaslieta/1.0 (+https://vaitkevix.cloud/sh/)', 'Accept-Language': 'lv' };
+async function nominatim(adrese) {
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=lv&q=' + encodeURIComponent(geoQuery(adrese)), { signal: AbortSignal.timeout(8000), headers: GEO_UA });
+  if (!r.ok) throw new Error('Nominatim ' + r.status);
+  const j = await r.json(); return j && j[0] ? [+j[0].lat, +j[0].lon] : null;
+}
+const geoSet = (db, k, ll, src) => db.prepare('INSERT INTO obj_info (anorm, lat, lng, geo_src) VALUES (?, ?, ?, ?) ON CONFLICT(anorm) DO UPDATE SET lat = excluded.lat, lng = excluded.lng, geo_src = excluded.geo_src')
+  .bind(k, ll ? ll[0] : 0, ll ? ll[1] : 0, ll ? src : 'nav').run();
+/** Aizpilda trūkstošās koordinātas: vispirms mājas (Nominatim, max pieprasījumi), tad apvienotie (centrs). → { found, notFound, apv, left } */
+export async function geoFill(db, max) {
+  const objs = await all(db, 'SELECT o.anorm, o.adrese, i.lat, i.lng, i.geo_src FROM objects o LEFT JOIN obj_info i ON i.anorm = o.anorm');
+  const P = partsOf(objs, await manualParts(db)), by = {}; objs.forEach(o => by[o.anorm] = o);
+  let ok = 0, miss = 0, apv = 0, n = 0;
+  for (const o of objs) {
+    if (P[o.anorm] || o.lat != null) continue;
+    if (n++ >= (max || 6)) break;
+    let ll; try { ll = await nominatim(o.adrese); } catch (e) { break; }
+    await geoSet(db, o.anorm, ll, 'osm'); o.lat = ll ? ll[0] : 0; o.lng = ll ? ll[1] : 0; ll ? ok++ : miss++;
+    await new Promise(res => setTimeout(res, 1100));
+  }
+  for (const k in P) {   // apvienotais: māju centrs (ja nav pārvilkts ar roku)
+    const o = by[k]; if (!o || o.geo_src === 'roka') continue;
+    const pts = P[k].map(x => x.anorm && by[x.anorm]).filter(x => x && x.lat);
+    if (!pts.length) { if (o.lat == null && n++ < (max || 6)) { let ll = null; try { ll = await nominatim(P[k][0].adrese); } catch (e) { continue; } await geoSet(db, k, ll, 'osm'); } continue; }
+    const c = [pts.reduce((a, x) => a + x.lat, 0) / pts.length, pts.reduce((a, x) => a + x.lng, 0) / pts.length].map(v => Math.round(v * 1e6) / 1e6);
+    if (o.lat !== c[0] || o.lng !== c[1]) { await geoSet(db, k, c, 'apv'); apv++; }
+  }
+  const left = objs.filter(o => !P[o.anorm] && o.lat == null).length;
+  return { found: ok, notFound: miss, apv, left };
+}
+/** Visām lietotnēm: { anorm: { lat, lng, src } } (tikai atrastie). Apvienotajam — centrs; tā mājas ir atsevišķi ieraksti. */
+export async function geoMap(db) {
+  const m = {}; (await all(db, 'SELECT anorm, lat, lng, geo_src FROM obj_info WHERE lat IS NOT NULL AND lat != 0').catch(() => [])).forEach(r => m[r.anorm] = { lat: r.lat, lng: r.lng, src: r.geo_src }); return m;
+}
 
 /* Aizvietošanai: adreses, kas ir «tas pats objekts» — pati adrese, apvienotie objekti, kuros tā ietilpst, un (ja tā ir apvienotā) tās sastāvdaļas. Kaimiņu mājas nē.
  * → [{ adrese, apv }] (apv — saistīts caur apvienoto objektu). */
@@ -283,7 +321,7 @@ export async function api(request, env, X) {
     }
     if (a === 'obj') {
       if (!k) throw new Error('Nav objekta');
-      const o = await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, i.ip, i.parv FROM objects o LEFT JOIN obj_info i ON i.anorm = o.anorm WHERE o.anorm = ?').bind(k).first().catch(() => null)
+      const o = await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, i.ip, i.parv, i.lat, i.lng, i.geo_src FROM objects o LEFT JOIN obj_info i ON i.anorm = o.anorm WHERE o.anorm = ?').bind(k).first().catch(() => null)
         || await db.prepare('SELECT anorm, adrese, vaditajs, grupa, piekluve FROM objects WHERE anorm = ?').bind(k).first();
       if (!o) throw new Error('Objekts nav atrasts');
       if ((ROLE_W[role] || 0) < 2) o.piekluve = '';
@@ -297,7 +335,8 @@ export async function api(request, env, X) {
         for (const x of P) {
           const r = x.anorm ? await db.prepare('SELECT dati, atjaunots FROM ml_kad WHERE anorm = ?').bind(x.anorm).first() : null;
           let d = null; if (r) { try { d = JSON.parse(r.dati || '{}'); } catch (e) { d = {}; } }
-          parts.push({ adrese: x.adrese, anorm: x.anorm, kad: d, kad_t: r ? r.atjaunots : '' });
+          const g = x.anorm ? await db.prepare('SELECT lat, lng FROM obj_info WHERE anorm = ? AND lat IS NOT NULL AND lat != 0').bind(x.anorm).first().catch(() => null) : null;
+          parts.push({ adrese: x.adrese, anorm: x.anorm, kad: d, kad_t: r ? r.atjaunots : '', lat: g ? g.lat : null, lng: g ? g.lng : null });
           if (x.anorm) (await history(db, x.anorm, x.adrese, pre)).forEach(h => histParts.push(Object.assign(h, { part: x.adrese })));
         }
         histParts.sort((a, b) => String(b.datums).localeCompare(String(a.datums))); histParts = histParts.slice(0, 300);
@@ -436,6 +475,7 @@ export async function api(request, env, X) {
         const rn = X && X.adm && X.adm.renameObject;
         if (!rn) throw new Error('Pārdēvēšana vēl nav pieejama');
         const old = list[i].adrese; await rn(old, n.adrese, me);
+        await db.prepare("UPDATE obj_info SET lat = NULL, lng = NULL, geo_src = '' WHERE anorm = ? AND geo_src != 'roka'").bind(anorm(n.adrese)).run().catch(() => 0);   // jauna adrese → jāatrod no jauna
         await log(db, me.name + ' · objekts pārdēvēts · ' + old + ' → ' + n.adrese);
         const l2 = await objList(), j = l2.findIndex(x => anorm(x.adrese) === anorm(n.adrese));
         if (j >= 0) { l2[j] = Object.assign({}, l2[j], n); return await saveList(l2); }
@@ -465,6 +505,25 @@ export async function api(request, env, X) {
       await dlSync(db, k).catch(() => 0);
       return out({ ok: true });
     }
+    if (a === 'geoSave') {   // { anorm, lat, lng } — admins pārvilka punktu kartē
+      need('admin'); if (!k) throw new Error('Nav objekta');
+      const la = +b.lat, ln = +b.lng; if (!(la > 55 && la < 58.2 && ln > 20.8 && ln < 28.3)) throw new Error('Punkts nav Latvijā');
+      if (!await db.prepare('SELECT 1 FROM objects WHERE anorm = ?').bind(k).first()) throw new Error('Objekts nav atrasts');
+      const ll = [Math.round(la * 1e6) / 1e6, Math.round(ln * 1e6) / 1e6]; await geoSet(db, k, ll, 'roka');
+      await log(db, me.name + ' · punkts kartē · ' + k + ' → ' + ll.join(', '));
+      return out({ ok: true, lat: ll[0], lng: ll[1], geo_src: 'roka' });
+    }
+    if (a === 'geoAuto') {   // { anorm } — atcelt roku un atrast no jauna pēc adreses / māju centra
+      need('admin'); if (!k) throw new Error('Nav objekta');
+      await db.prepare("UPDATE obj_info SET lat = NULL, lng = NULL, geo_src = '' WHERE anorm = ?").bind(k).run();
+      await log(db, me.name + ' · punkts kartē automātiski · ' + k);
+      const o = await db.prepare('SELECT adrese FROM objects WHERE anorm = ?').bind(k).first(); if (!o) throw new Error('Objekts nav atrasts');
+      if (partsOf(await all(db, 'SELECT anorm, adrese FROM objects'), await manualParts(db))[k]) await geoFill(db, 1).catch(() => 0);   // apvienotais — māju centrs
+      else await geoSet(db, k, await nominatim(o.adrese).catch(() => { throw new Error('Karšu serviss neatbild — mēģiniet vēlāk'); }), 'osm');
+      const g = await db.prepare('SELECT lat, lng, geo_src FROM obj_info WHERE anorm = ?').bind(k).first();
+      return out({ ok: true, lat: g ? g.lat : null, lng: g ? g.lng : null, geo_src: g ? g.geo_src : '' });
+    }
+    if (a === 'geoFill') { need('admin'); return out(Object.assign({ ok: true }, await geoFill(db, 12))); }
     if (a === 'objInfoSave') {   // sastāvdaļai savs Darba laika kods nav — tā manto apvienotā objekta kodu
       need('admin');
       const inh = (await dlInherit(db))[k]; if (inh && b.dl) b.dl.kods = '';
