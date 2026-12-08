@@ -18,6 +18,7 @@ import * as sinv from './siarekini.js';
 import { hzIzv, hzCfgSave } from './horizon.js';
 import { clientReqs, clientReqSet, setViewPin } from './view.js';
 import { majaAdmin } from './maja.js';
+import { guestCfg, guestCfgSave, guestPublic, G_APPS, G_LOCKED, G_DATA } from './guest.js';
 import { week, move as weekMove } from './week.js';
 const AN = { portal: 'Portāls', aizv: 'Aizvietošana', izv: 'Izvešana', kais: 'Kaisāmmateriāls', pers: 'Personāls', budz: 'Budžets', pl: 'Pļaušana', logi: 'Logi', sniegs: 'Sniegs', darz: 'Dārzniecība', stav: 'Stāvvietas', dl: 'Darba laiks', ml: 'Mājas lieta' };
 /* SH | Portāls — vienota ieeja, pilnvaras un kopsavilkums visām lietotnēm. © VAITKEVIX, SIA */
@@ -231,6 +232,7 @@ export async function portal(request, env, ctx, hooks) {
   try {
     if (a === 'login' || a === 'check') await ensureSeed(env.DB);
     if (a === 'lists') return pj(Object.assign({ ok: true }, await hooks.lists()));
+    if (a === 'guest') return pj(Object.assign({ ok: true }, await guestPublic(env.DB)));   // skatīšanās režīms: kuras lietotnes viesim (publiski)
     if (a === 'login') {
       const me = await personByPin(env.DB, b.pin) || await companyBy(env.DB, 'pass', b.pin);
       if (!me) { await new Promise(r => setTimeout(r, 700)); return pj({ ok: false, error: 'Nepareizs PIN vai parole' }); }
@@ -387,6 +389,10 @@ export async function portal(request, env, ctx, hooks) {
       await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('sms:cfg', ?)").bind(JSON.stringify(cur)).run(); return pj({ ok: true, cfg: cur }); }
     if (a === 'audit') return pj(Object.assign({ ok: true }, await auditList(env.DB, { modulis: b.modulis, kas: b.kas, q: b.q })));
     if (a === 'dashboard') return pj(Object.assign({ ok: true }, await dashboard(env.DB)));
+    /* Skatīšanās režīms (pārvaldnieki bez ielogošanās): slēdži */
+    if (a === 'guestCfg') return pj({ ok: true, cfg: await guestCfg(env.DB), apps: G_APPS, locked: G_LOCKED, data: G_DATA.map(([k, n, d, def]) => ({ k, n, d, def })) });
+    if (a === 'guestCfgSave') { const r = await guestCfgSave(env.DB, b.cfg || {}); if (r.changes.length) await audit(env.DB, me.name, 'Skatīšanās režīms', 'Slēdži', r.changes);
+      return pj({ ok: true, cfg: r.cfg }); }
     /* D1 rezerves kopija (R2 backup/) */
     if (a === 'backupInfo') { const g = async (k) => { const r = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind(k).first(); return r ? parse(r.v) : null; }; return pj({ ok: true, info: await g('backup:info'), health: await g('health:backup') }); }
     if (a === 'backupNow') return pj({ ok: true, info: await backupD1(env, true) });

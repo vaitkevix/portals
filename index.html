@@ -719,10 +719,13 @@ const gRole = (k) => S.me && !S.me.company ? (S.me.perms[k] || (S.me.perms.porta
 const plRole = () => gRole('pl');
 const hasApp = (k) => !!(S.me && (S.me.guest ? GUEST.indexOf(k) !== -1 : (S.me.perms[k] || (GRAF.indexOf(k) !== -1 && gRole(k)) || (k === 'ml' && gRole(k)) || (k === 'skait' && S.me.perms.portal === 'admin'))));
 /* Skatīšanās bez ielogošanās (pārvaldniekiem): tikai lietotnes, kuru saraksti ir publiski redzami */
-const GUEST = ['aizv', 'izv', 'kais', 'pl', 'logi', 'sniegs', 'darz', 'stav', 'dl'];   // Personāls un Budžets — tikai ar PIN (personas dati, cenas)
+let GUEST = (() => { try { const v = JSON.parse(localStorage.getItem('sh_gapps') || 'null'); if (Array.isArray(v)) return v; } catch (e) {} return ['aizv', 'izv', 'kais', 'pl', 'logi', 'sniegs', 'darz', 'stav', 'dl']; })();   // viesim atļautās lietotnes — nosaka admins (Iestatījumi → Skatīšanās režīms); Worker atraida pārējās
+async function guestApps() { try { const r = await api('guest'); GUEST = r.apps || []; localStorage.setItem('sh_gapps', JSON.stringify(GUEST)); $('guestBtn').hidden = !r.on; return r.on; } catch (e) { return true; } }
 const GPILL = () => `<span class="gpill" role="status"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="gl">Skatīšanās režīms</span><button type="button" data-glogin title="Ienākt ar PIN, lai pieteiktu vai mainītu">Ienākt</button></span>`;   // pārvaldnieks bez ielogošanās: redz visu, mainīt nevar
 document.addEventListener('click', (e) => { if (e.target.closest('[data-glogin]')) logout(); });
-function guest() { ['shx_izv_user', 'shx_kais_user', 'carrierPin', 'carrierUser', 'shx_kais_courier', 'darbi_pin', 'shd_pin', 'plausana_pin', 'personals_pin', 'budzets_pin'].forEach(ls.del); ls.set('sh_guest', '1'); S.me = { name: 'Pārvaldnieks', guest: true, perms: Object.fromEntries(GUEST.map(k => [k, 'skatitajs'])), color: '' }; S.dash = {}; home(); }
+async function guest() {
+  if (!(await guestApps())) { ls.del('sh_guest'); show('vLogin'); return toast('Skatīšanās režīms izslēgts — ienāciet ar PIN', 'err'); }
+  ['shx_izv_user', 'shx_kais_user', 'carrierPin', 'carrierUser', 'shx_kais_courier', 'darbi_pin', 'shd_pin', 'plausana_pin', 'personals_pin', 'budzets_pin'].forEach(ls.del); ls.set('sh_guest', '1'); S.me = { name: 'Pārvaldnieks', guest: true, perms: Object.fromEntries(GUEST.map(k => [k, 'skatitajs'])), color: '' }; S.dash = {}; home(); }
 function apps() { return ORDER.filter(hasApp); }
 const COLOR = { aizv: 'c-aizv', izv: 'c-izv', kais: 'c-kais', pers: 'c-pers', budz: 'c-budz', pl: 'c-pl', logi: 'c-logi', sniegs: 'c-sniegs', darz: 'c-darz', stav: 'c-stav', dl: 'c-dl', ml: 'c-ml', skait: 'c-skait' };
 const ARROW = '<span class="arrow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span>';
@@ -843,7 +846,7 @@ function home() {
   $('todayN').textContent = '';   // skaitļi tagad ir augšā (kpi) un uz ikonām
   const T = D.todo || {}, ap2 = (attrs, cls, icon, name, sub, bd) => `<button class="ap2" ${attrs}><span class="ii ${cls}">${icon}</span><span class="nm"><b><span class="lf">${esc(name)}</span><span class="sf">${esc(AP_SHORT[name] || name)}</span></b><small>${esc(sub)}</small></span>${bd ? `<span class="bd" aria-label="${bd} jāpievērš uzmanība">${bd}</span>` : ''}</button>`;
   $('tiles').innerHTML = list.map(k => ap2(`data-app="${k}" data-q="${esc(APPS[k].name)}"`, COLOR[k], gl(k, 22), APPS[k].name, appSub(k), appBadge(k))).join('')
-    + (me.admin ? ap2('data-adm data-q="Administrēšana pilnvaras objekti"', 'c-adm', SHIELD, 'Administrēšana', 'Cilvēki, objekti, uzņēmumi, rēķini', (T.sinvKave || 0) + (T.claims || 0)) : '')
+    + (me.admin ? ap2('data-adm data-q="Administrēšana pilnvaras objekti"', 'c-adm', SHIELD, 'Administrēšana', 'Lietotāji, objekti, uzņēmumi, rēķini', (T.sinvKave || 0) + (T.claims || 0)) : '')
     + (me.company ? ap2('data-sia="month" data-q="Mans mēnesis izpildītie darbi rēķini"', 'c-budz', SIA_IC.cal, 'Mans mēnesis', 'Darbi, akts, rēķini pārvaldniekiem', 0)
       + (me.siaAdmin ? ap2('data-sia="people" data-q="Mani darbinieki"', 'c-pers', SIA_IC.ppl, 'Mani darbinieki', 'Savi cilvēki ar savu PIN', 0) : '') : '')
     + (list.length ? '' : '<div class="card" style="grid-column:1/-1;padding:20px;text-align:center;font-weight:700;color:var(--ink-3)">Jums vēl nav piešķirta neviena lietotne. Sazinieties ar administratoru.</div>');
@@ -1054,6 +1057,21 @@ function drawSms() {
   document.querySelector('.smsl').onchange = async (e) => { const c = e.target.closest('[data-k]'); if (!c) return; const k = c.dataset.k, v = c.checked; c.disabled = true;
     try { await api('smsCfgSave', { cfg: { [k]: v } }); A.SMS.list.find(x => x.k === k).on = v; toast((v ? 'Ieslēgts: ' : 'Izslēgts: ') + A.SMS.list.find(x => x.k === k).n); drawSms(); }
     catch (err) { c.checked = !v; toast(netMsg(err), 'err'); } finally { c.disabled = false; } };
+}
+/* ---------- Skatīšanās režīms: ko pārvaldnieki redz bez ielogošanās (Worker guest.js, kv guest:cfg) ---------- */
+function drawGuest() {
+  if (!A.GC) { adminShell('<div class="skel"></div>', null); api('guestCfg').then(r => { A.GC = r; if (A.tab === 'guest') drawGuest(); }).catch(e => toast(netMsg(e), 'err')); return; }
+  const R = A.GC, C = R.cfg, sw = (g, k, n, d, on, dis) => `<label class="smsr"><span><b>${esc(n)}</b><small>${esc(d)}</small></span><input type="checkbox" role="switch" data-g="${g}" data-k="${esc(k)}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''} aria-label="${esc(n)}"><i aria-hidden="true"></i></label>`;
+  adminShell(`<div class="dash-h"><span>Poga «Esmu pārvaldnieks — tikai apskatīt» ielaiž bez paroles: to, kas ieslēgts, redz ikviens ar saiti. Pieteikt vai mainīt viesis nevar nekad. PIN, paroles un piekļuves kodi netiek rādīti nekad.</span></div>
+    <div class="dsec" style="margin-top:0"><div class="smsl" data-sec="on">${sw('on', 'on', 'Skatīšanās režīms', C.on ? 'Ieslēgts — poga ir ieejas lapā' : 'Izslēgts — ieiet var tikai ar PIN vai SIA paroli', C.on)}</div></div>
+    <div class="dsec"${C.on ? '' : ' style="opacity:.5"'}><h4>Lietotnes</h4><p class="copy" style="text-align:left;margin:0 0 6px">Izslēgtu lietotni viesis portālā neredz, un serveris tās datus viesim neatdod.</p>
+      <div class="smsl">${R.apps.map(([k, n]) => sw('apps', k, n, C.apps[k] ? 'Redz' : 'Neredz', C.apps[k], !C.on)).join('')}${R.locked.map(([k, n]) => sw('x', k, n, 'Tikai ar PIN (personas dati)', false, true)).join('')}</div></div>
+    <div class="dsec"${C.on ? '' : ' style="opacity:.5"'}><h4>Dati</h4><p class="copy" style="text-align:left;margin:0 0 6px">Izslēgtos datus serveris izņem no visām lietotnēm, pirms tos nosūta viesim.</p>
+      <div class="smsl">${R.data.map(x => sw('data', x.k, x.n, x.d + (x.def ? '' : ' · ieteicams izslēgt'), C.data[x.k], !C.on)).join('')}</div></div>`, null);
+  document.querySelectorAll('.smsl').forEach(el => el.onchange = async (e) => { const c = e.target.closest('[data-k]'); if (!c) return; const g = c.dataset.g, k = c.dataset.k, v = c.checked; c.disabled = true;
+    const cfg = g === 'on' ? { on: v } : { [g]: { [k]: v } };
+    try { const r = await api('guestCfgSave', { cfg }); A.GC.cfg = r.cfg; toast((v ? 'Ieslēgts' : 'Izslēgts') + ' · ' + (c.getAttribute('aria-label') || '')); drawGuest(); }
+    catch (err) { c.checked = !v; c.disabled = false; toast(netMsg(err), 'err'); } });
 }
 /* ---------- I5 E-pasta pieteikumi (pieteikumi@vaitkevix.cloud → melnraksti; darbu izveido tikai «Apstiprināt») ---------- */
 const MB = { st: 'jauns' };
@@ -1271,7 +1289,7 @@ function drawPanel() {
   $('dBk').onclick = async (e) => { const b = e.target; b.disabled = true; b.textContent = 'Veido…'; try { await api('backupNow'); toast('Rezerves kopija izveidota'); A.D.stale = 1; drawPanel(); } catch (err) { toast(netMsg(err), 'err'); b.disabled = false; b.textContent = 'Izveidot tagad'; } };
 }
 /* ---------- Administrēšana: cilvēki un pilnvaras + pamatdati (viens saraksts visām lietotnēm) ---------- */
-const TABS = [['export', 'Eksports'], ['month', 'Saskaņošana'], ['close', 'Slēgt mēnesi'], ['panel', 'Kopskats'], ['people', 'Cilvēki'], ['objects', 'Objekti'], ['groups', 'Objektu grupas'], ['clients', 'Klienti'], ['reports', 'Izpildes akti'], ['invoices', 'Rēķini klientiem'], ['sinv', 'Rēķini no izpildītājiem'], ['companies', 'Darbu izpildītāji'], ['parv', 'Pārvaldnieki'], ['kreq', 'Papilddarbi no klientiem'], ['maja', 'Iedzīvotāju lapas'], ['season', 'Ziemas krājumi'], ['inv', 'Noliktava un tehnika'], ['lists', 'Izvēļu saraksti'], ['mail', 'E-pasts'], ['mbox', 'Pieteikumi pa e-pastu'], ['sms', 'SMS'], ['audit', 'Izmaiņu vēsture'], ['review', 'Dubultās adreses']];
+const TABS = [['export', 'Eksports'], ['month', 'Saskaņošana'], ['close', 'Slēgt mēnesi'], ['panel', 'Kopskats'], ['people', 'Lietotāji'], ['objects', 'Objekti'], ['groups', 'Objektu grupas'], ['clients', 'Klienti'], ['reports', 'Izpildes akti'], ['invoices', 'Rēķini klientiem'], ['sinv', 'Rēķini no izpildītājiem'], ['companies', 'Darbu izpildītāji'], ['parv', 'Pārvaldnieki'], ['kreq', 'Papilddarbi no klientiem'], ['maja', 'Iedzīvotāju lapas'], ['season', 'Ziemas krājumi'], ['inv', 'Noliktava un tehnika'], ['lists', 'Izvēļu saraksti'], ['mail', 'E-pasts'], ['mbox', 'Pieteikumi pa e-pastu'], ['sms', 'SMS'], ['guest', 'Skatīšanās režīms'], ['audit', 'Izmaiņu vēsture'], ['review', 'Dubultās adreses']];
 /* Viens teikums katrai sadaļai — kas tā ir (rāda lapas augšā) */
 const SEC_DESC = { export: 'Lejupielādējiet datus Excel failā — pārskatam vai ielādei Horizon.', month: 'Katru mēnesi: pārbaudiet izpildītāju (SIA) darbus un saskaņojiet tos.', close: 'Kad viss saskaņots — aizslēdziet mēnesi, lai neviens vairs nemaina darbus.',
   panel: 'Kopējais skats: cik izdarīts, kas nokavēts, līgumi, apkopes un rezerves kopija.', people: 'Visi, kas var ieiet portālā ar PIN, un ko katrs drīkst katrā lietotnē.', groups: 'Objektu grupas (piem. pēc rajona), lai vienā reizē piešķirtu darbus.',
@@ -1279,11 +1297,13 @@ const SEC_DESC = { export: 'Lejupielādējiet datus Excel failā — pārskatam 
   sinv: 'Rēķini, ko darbu izpildītāji (SIA) izraksta mums vai pārvaldniekiem. Atzīmējiet apmaksātos.', companies: 'Uzņēmumi (SIA), kas dara darbus: izved, kaisa, pļauj u.c. Ienāk portālā ar SIA paroli un redz tikai savus darbus.', parv: 'Uzņēmumi, kas pārvalda mājas (SELECTUM HOME, UPA u.c.), un biedrības. Mājas lietā katram objektam norāda pārvaldnieku.',
   kreq: 'Papilddarbi, ko klienti piesaka no sava skata.', mbox: 'Vēstules uz pieteikumi@vaitkevix.cloud, ko sistēma pārvērš pieteikumos.', maja: 'Iedzīvotāju lapas ar QR kodu — paziņojumi un pieteikumi mājai.',
   season: 'Sāls un smilts krājumi ziemai un to atlikums.', inv: 'Materiāli, instrumenti un tehnika: atlikumi un apkopes.', lists: 'Izvēlnes, ko lieto lietotnēs (darbu veidi, bankas, amati u.c.).',
-  mail: 'No kuras adreses un kam sistēma sūta e-pastus.', sms: 'SMS telefons un kādos gadījumos sūtīt SMS.', audit: 'Kas, kad un ko mainīja.', review: 'Līdzīgas adreses, kas varētu būt viens objekts — apvienot vai atstāt.' };
+  mail: 'No kuras adreses un kam sistēma sūta e-pastus.', sms: 'SMS telefons un kādos gadījumos sūtīt SMS.', guest: 'Ko pārvaldnieki redz bez ielogošanās (poga «Esmu pārvaldnieks — tikai apskatīt»).', audit: 'Kas, kad un ko mainīja.', review: 'Līdzīgas adreses, kas varētu būt viens objekts — apvienot vai atstāt.' };
 /* Objekti pārcelti uz Mājas lietu (2026-11-24): cilne paslēpta, kods paliek (atgriezt — izņemt 'objects' no ADM_HIDE) */
 /* Rēķinu izrakstīšana pagaidām izslēgta (2026-12-01, lietotāja lēmums): paslēpts UI, kods un dati paliek. Ieslēgt — INV_OFF = false */
 const INV_OFF = true, MONTH_OFF = true;   // MONTH_OFF: «Mēneša noslēgums» (saskaņošana, slēgšana) arī paslēpts
-const ADM_HIDE = ['objects'].concat(INV_OFF ? ['invoices', 'sinv', 'clients', 'reports'] : [], MONTH_OFF ? ['month', 'close'] : []);   // INV_OFF: arī «Klienti un rēķini» (2026-12-01)
+/* Pieteikumi (kreq, mbox, maja) un Noliktava (inv, season) paslēpti 2026-12-08 (lietotāja lēmums): kods un dati paliek. Atgriezt — REQ_OFF = false */
+const REQ_OFF = true;
+const ADM_HIDE = ['objects'].concat(REQ_OFF ? ['kreq', 'mbox', 'maja', 'inv', 'season'] : [], INV_OFF ? ['invoices', 'sinv', 'clients', 'reports'] : [], MONTH_OFF ? ['month', 'close'] : []);   // INV_OFF: arī «Klienti un rēķini» (2026-12-01)
 const LK = { types: 'Darbu veidi (Aizvietošana)', materiali: 'Materiāli (Kaisāmmateriāls)', bankas: 'Bankas', atv_veidi: 'Atvaļinājuma veidi', amati: 'Amati', tel_kodi: 'Tālruņa kodi' };
 const KN = { izvedejs: 'Izvedējs', kurjers: 'Kurjers', plausejs: 'Pļāvējs', darba_devejs: 'Darba devējs' };
 /* Darbu izpildītāja (SIA) pilnvaras pa projektiem: projekts → veids */
@@ -1298,13 +1318,14 @@ const AGR = [
   ['money', 'Klienti un rēķini', AIC('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/>'), ['clients', 'reports', 'invoices'], INV_OFF ? 'Cenas un izpildes akti' : 'Cenas, akti, rēķini klientiem', 'mint'],
   ['sia', 'Darbu izpildītāji', AIC('<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'), ['companies', 'sinv'], INV_OFF ? 'SIA, kas izved, kaisa, pļauj' : 'SIA, viņu cenas un rēķini', 'sand'],
   ['pv', 'Pārvaldnieki', AIC('<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 10h.01M15 10h.01"/>'), ['parv'], 'Kas pārvalda mājas', 'mint'],
-  ['ppl', 'Cilvēki', AIC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'), ['people', 'groups'], 'Kas var ieiet un ko drīkst', 'sky'],
+  ['ppl', 'Lietotāji', AIC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>'), ['people', 'groups'], 'Kas var ieiet un ko drīkst', 'sky'],
   ['req', 'Pieteikumi', AIC('<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9.5h8M8 12.5h5"/>'), ['kreq', 'mbox', 'maja'], 'No klientiem, e-pasta, QR lapām', 'lilac'],
   ['exp', 'Eksports', AIC('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v2.5h16V17"/>'), ['export'], 'Excel un Horizon', 'sky'],
-  ['sys', 'Iestatījumi', AIC('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'), ['lists', 'mail', 'sms', 'review', 'audit'], 'Saraksti, e-pasts, SMS, vēsture', 'peach']];
+  ['sys', 'Iestatījumi', AIC('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'), ['lists', 'mail', 'sms', 'guest', 'review', 'audit'], 'Saraksti, e-pasts, SMS, vēsture', 'peach']];
 AGR.unshift(['dash', 'Kopskats', AIC('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'), ['panel'], 'Izpilde, nokavētie, rezerves kopija', 'sky']);
 AGR.splice(AGR.findIndex(g => g[0] === 'sys'), 0, ['stock', 'Noliktava', AIC('<path d="M3 9 12 4l9 5v11H3z"/><path d="M8 20v-6h8v6"/>'), ['inv', 'season'], 'Tehnika, materiāli, ziemas krājumi', 'sand']);
 if (INV_OFF) AGR.splice(AGR.findIndex(g => g[0] === 'money'), 1);
+if (REQ_OFF) ['req', 'stock'].forEach(k => AGR.splice(AGR.findIndex(g => g[0] === k), 1));
 if (MONTH_OFF) AGR.splice(AGR.findIndex(g => g[0] === 'month'), 1);
 const ATN = (k) => k === 'home' ? 'Sākums' : ((TABS.find(t => t[0] === k) || [])[1] || k);
 function admBadge(k) {
@@ -1471,6 +1492,7 @@ function drawAdmin() {
   if (A.tab === 'month') return drawMonth();
   if (A.tab === 'panel') return drawPanel();
   if (A.tab === 'sms') return drawSms();
+  if (A.tab === 'guest') return drawGuest();
   if (A.tab === 'mbox') return drawMbox();
   if (A.tab === 'inv') return drawInv();
   if (A.tab === 'invoices') return drawInvoices();
@@ -2678,11 +2700,11 @@ addEventListener('hashchange', () => { const k = location.hash.slice(1); if (S.m
 
 /* ---------- Starts ---------- */
 (async function boot() {
-  $('guestBtn').onclick = guest;
+  $('guestBtn').onclick = guest; guestApps();
   { const pm = $('pinMode'), setM = (txt) => { const i = $('pin'); i.inputMode = txt ? 'text' : 'numeric'; i.placeholder = txt ? 'Uzņēmuma parole' : 'PIN'; i.setAttribute('aria-label', i.placeholder); pm.textContent = txt ? 'Ienākt ar PIN' : 'Ienākt ar uzņēmuma paroli'; ls.set('sh_pinmode', txt ? 'txt' : ''); };
     setM(ls.get('sh_pinmode') === 'txt'); pm.onclick = () => { setM($('pin').inputMode !== 'text'); const i = $('pin'); i.blur(); i.focus(); }; }
   if (/[?&]skats\b/.test(location.search) && !S.t) { history.replaceState(null, '', location.pathname + location.hash); ls.set('sh_guest', '1'); }   // pārvaldnieku saite vaitkevix.cloud/sh/?skats
-  if (!S.t && ls.get('sh_guest')) { guest(); const k = location.hash.slice(1); if (APPS[k] && hasApp(k)) openApp(k, true); return; }
+  if (!S.t && ls.get('sh_guest')) { await guest(); if (!S.me) return; const k = location.hash.slice(1); if (APPS[k] && hasApp(k)) openApp(k, true); return; }
   if (!S.t) { show('vLogin'); setTimeout(() => $('pin').focus(), 200); return; }
   try { S.me = JSON.parse(ls.get('sh_me') || 'null'); S.dash = S.dash || JSON.parse(ls.get('sh_dash') || 'null') || undefined; } catch (e) {}   // pēdējie skaitļi uzreiz, līdz atnāk svaigi
   if (S.me) { home(); const k = location.hash.slice(1); if (APPS[k]) openApp(k, true); }

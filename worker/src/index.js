@@ -47,6 +47,7 @@ const noGoogle = async (db) => (await kvGet(db, 'noGoogle')) === '1';
 const GS_OPS = new Set(['config', 'people', 'master', 'addObjects', 'importObjects']);
 /* Grafika lietotnes — katra savā failā: maršruts /<KEY> → modulis */
 const GRAF = { logi, sniegs, darz: darznieciba, stav: stavvietas, dl: darbalaiks, ml: majaslieta };
+import { guestAllowed, guestDenied, guestClean, G_APPS } from './guest.js';
 import { master, objMoveStmts, importAll as importMaster, legacyPayload, publicLists, objectsStmts, personCanon, companiesStmts, listsStmts, typesStmts, kvGet, kvSet, resolveReview, clearInfoReview, autoMergePrefixed, groupsOf, groupsStmts } from './master.js';
 const TZ = 'Europe/Riga';
 const PROMBUTNE = ['Atvaļinājums', 'DNL', 'Vakance'];
@@ -141,10 +142,10 @@ async function handleFetch(request, env, ctx) {
     if (url.pathname === '/pers' || url.pathname.endsWith('/pers')) return pers(request, env, ctx);
     if (url.pathname.endsWith('/budz/akc')) return budzN.acceptPage(request, env, url);   // klienta akcepts (publiska saite ar atslēgu)
     if (url.pathname === '/budz' || url.pathname.endsWith('/budz')) return budz(request, env, ctx);
-    if (url.pathname === '/pl' || url.pathname.endsWith('/pl')) { const bj = await bojApi(request, env, ctx, 'pl'); if (bj) return bj; return guestSafe(request, () => plausana(request, env, new Ctx(env, ctx))); }
+    if (url.pathname === '/pl' || url.pathname.endsWith('/pl')) { const bj = await bojApi(request, env, ctx, 'pl'); if (bj) return bj; return guestSafe(request, () => plausana(request, env, new Ctx(env, ctx)), 'pl'); }
     if (url.pathname === '/dl/sms' || url.pathname.endsWith('/dl/sms')) return darbalaiks.hook(request, env, new Ctx(env, ctx), url);   // SMS vārtejas webhook
     if (url.pathname.endsWith('/apv.js')) return majaslieta.apvScript(env, ctx);   // apvienotie objekti visām lietotnēm
-    { const sk = url.pathname.replace(/^.*\//, ''); if (GRAF[sk] && !url.pathname.startsWith('/sh')) { const bj = await bojApi(request, env, ctx, sk); if (bj) return bj; const X = new Ctx(env, ctx); X.adm = (act, b, me) => masterAdmin(X, act, b, me); X.adm.renameObject = async (old, adrese, me) => { const r = await masterAdmin(X, 'renameObject', { old, adrese }, me); if (!r || !r.ok) throw new Error((r && r.error) || 'Neizdevās pārdēvēt'); return r; }; return guestSafe(request, () => GRAF[sk].api(request, env, X, fetchWx)); } }   // X.adm — Mājas lietai (objekti caur to pašu administrēšanas loģiku)
+    { const sk = url.pathname.replace(/^.*\//, ''); if (GRAF[sk] && !url.pathname.startsWith('/sh')) { const bj = await bojApi(request, env, ctx, sk); if (bj) return bj; const X = new Ctx(env, ctx); X.adm = (act, b, me) => masterAdmin(X, act, b, me); X.adm.renameObject = async (old, adrese, me) => { const r = await masterAdmin(X, 'renameObject', { old, adrese }, me); if (!r || !r.ok) throw new Error((r && r.error) || 'Neizdevās pārdēvēt'); return r; }; return guestSafe(request, () => GRAF[sk].api(request, env, X, fetchWx), sk); } }   // X.adm — Mājas lietai (objekti caur to pašu administrēšanas loģiku)
     if (url.pathname === '/who' || url.pathname.endsWith('/who')) return who(request, env);
     if (url.pathname === '/portal' || url.pathname.endsWith('/portal')) { const X = new Ctx(env, ctx); return portal(request, env, ctx, { saved: (list) => peopleSaved(X, list), admin: (a, b, me) => masterAdmin(X, a, b, me), lists: async () => publicLists(await master(env.DB)) }); }
     if (url.pathname === '/img' || url.pathname.endsWith('/img')) return img(url, ctx, env);
@@ -178,7 +179,7 @@ async function handleFetch(request, env, ctx) {
       if (req.action === 'import') return json(Object.assign({ ok: true }, await importAll(X, req)));
       if (req.action === 'syncConfig') { checkKey(env, req.key); return json(Object.assign({ ok: true }, await syncConfig(X))); }
       if (req.action === 'export') return json(Object.assign({ ok: true }, await exportTable(X, req)));
-      if (req.action === 'teamView') return json(Object.assign({ ok: true }, await teamView(X, req, await teamOk(X, req))));
+      if (req.action === 'teamView') { const ok = await teamOk(X, req); if (!ok && !(await guestAllowed(env.DB, 'aizv'))) return json(guestDenied()); const r = Object.assign({ ok: true }, await teamView(X, req, ok)); return json(ok ? r : await guestClean(env.DB, r)); }   // bez saites/PIN — skatīšanās režīms (slēdži)
       if (/^team(Done|Cant|Problem|Start)$/.test(req.action) && !(await teamOk(X, req))) return json({ ok: false, error: 'Lai atzīmētu, vajag brigādes saiti no vadītāja vai PIN', code: 'teamkey' });
       if (req.action === 'teamStart') return json(Object.assign({ ok: true }, await startJob(X, null, req)));
       if (req.action === 'teamThread' || req.action === 'teamThreadAdd') {   // G2 komentāri — brigādes saite (lasīt var arī bez atslēgas tikai, ja ir atslēga)
@@ -419,13 +420,14 @@ async function izv(request, url, env, ctx, app) {
         if ((me.perms || {}).izv === 'skatitajs' && (me.perms || {}).portal !== 'admin') throw new Error('Jums ir tikai skatīšanās tiesības');
         if (/^ai/.test(fn) && !((me.perms || {}).izv === 'admin' || (me.perms || {}).portal === 'admin' || (me.perms || {}).izv === 'pieteicejs')) throw new Error('Nav atļauts');
       }
+      if (!me && !(await guestAllowed(env.DB, 'izv'))) return new Response(JSON.stringify(guestDenied()), { headers: H });   // skatīšanās režīms izslēgts
       let a = []; try { a = JSON.parse((await request.text()) || '[]'); } catch (e) {}
       const r = await izvN.handle(env, fn, a, me, ctx);
-      if (r !== undefined) return new Response(JSON.stringify({ ok: true, result: r }), { headers: H });
+      if (r !== undefined) return new Response(JSON.stringify({ ok: true, result: me ? r : await guestClean(env.DB, r) }), { headers: H });
     }
     if (app === 'kais' && await kais.isNative(env)) {   // bez Apps Script (D1 + tabulas kopija)
-      let me = null;
-      if (fn === 'getInitialData') me = await session(env, url.searchParams.get('t') || '');   // tālruņi tikai ielogotiem
+      let me = await session(env, url.searchParams.get('t') || '');   // bez sesijas — skatīšanās režīms (slēdži guest:cfg)
+      if (!me && !(await guestAllowed(env.DB, 'kais'))) return new Response(JSON.stringify(guestDenied()), { headers: H });
       if (A.open.indexOf(fn) === -1) {
         me = await session(env, url.searchParams.get('t') || '');
         if (!me || !((me.perms || {}).kais || (me.perms || {}).portal === 'admin')) throw Object.assign(new Error('Lai pieteiktu vai atzīmētu, ienāciet portālā vaitkevix.cloud/sh'), { code: 'login' });
@@ -434,7 +436,7 @@ async function izv(request, url, env, ctx, app) {
       }
       let a = []; try { a = JSON.parse((await request.text()) || '[]'); } catch (e) {}
       const r = await kais.handle(env, ctx, fn, a, (f, body) => appGas(env, 'kais', f, body), me);
-      if (r !== undefined) return new Response(JSON.stringify({ ok: true, result: r }), { headers: H });
+      if (r !== undefined) return new Response(JSON.stringify({ ok: true, result: me ? r : await guestClean(env.DB, r) }), { headers: H });
     }
     if (!env[A.gas]) throw new Error('Serveris nav iestatīts');
     if (A.reads.indexOf(fn) !== -1) {
@@ -697,9 +699,9 @@ async function site(request, url, base) {
 }
 
 
-/* Grafika lietotnes bez ielogošanās (pārvaldnieku skatīšanās režīms, 2026-12-08): redz to pašu, ko ielogots skatītājs (vārdi, piezīmes, bildes),
-   bet ne tālruņus, personas kodus, algas, cenas un piekļuves kodus. Rakstīt nevar — moduļi bez PIN pieņem tikai boot/month/obj (vai prasa need()). */
-const GUEST_DROP = ['vaditajs_tel', 'tel', 'phone', 'phones', 'talrunis', 'telefons', 'pk', 'personas_kods', 'alga', 'algas', 'likme', 'cena', 'cenas', 'price', 'prices', 'piekluve', 'pin', 'pass', 'key', 'token'];
+/* Grafika lietotnes bez ielogošanās (pārvaldnieku skatīšanās režīms): ko redz, nosaka admina slēdži (guest.js, kv guest:cfg).
+   Rakstīt nevar — moduļi bez PIN pieņem tikai boot/month/obj (vai prasa need()). */
+const G_KEYS = G_APPS.map(x => x[0]);
 async function withMgrPhones(res) {
   let j; try { j = await res.clone().json(); } catch (e) { return res; }
   if (!j || !j.ok || !Array.isArray(j.objects)) return res;
@@ -721,14 +723,14 @@ async function bojApi(request, env, ctx, app) {
     return json({ ok: true, id: r.id });
   } catch (e) { return json({ ok: false, error: String(e.message || e) }); }
 }
-async function guestSafe(request, run) {
+async function guestSafe(request, run, app) {
   let b = {}; try { b = await request.clone().json(); } catch (e) {}
+  if (!b.pin && G_KEYS.indexOf(app) !== -1 && !(await guestAllowed(envRef.DB, app))) return json(guestDenied());   // admins izslēdzis šo lietotni viesiem
   const res = await run();
   if (b.pin && b.action === 'boot') return withMgrPhones(res);   // ielogotam — objekta vadītāja tālrunis pogai «Zvanīt vadītājam»
   if (b.pin) return res;
   let j; try { j = await res.clone().json(); } catch (e) { return res; }
-  const clean = (x) => { if (Array.isArray(x)) return x.map(clean); if (x && typeof x === 'object') { const o = {}; for (const k in x) if (GUEST_DROP.indexOf(k) === -1) o[k] = clean(x[k]); return o; } return x; };
-  j = clean(j);
+  j = await guestClean(envRef.DB, j);
   return new Response(JSON.stringify(j), { status: res.status, headers: res.headers });
 }
 function json(o) { return new Response(JSON.stringify(o), { headers: Object.assign({ 'Content-Type': 'application/json;charset=utf-8' }, CORS) }); }
