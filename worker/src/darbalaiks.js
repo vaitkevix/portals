@@ -535,7 +535,7 @@ async function boot(db, d, role) {
     r.ppl = keys.map(p => { const x = mine.filter(s => (s.phone || s.vards) === p), as = AS.find(w => w.anorm === r.anorm && w.phone === p);
       const ab = x.length ? '' : abOf(p), pend = !x.length && !ab && PEND.some(q => q.phone === p), open = x.filter(z => !z.beidz);
       const o = { amats: as ? as.amats : (x[0] && x[0].amats) || '', s: x.length ? (open.length ? 'darba' : 'beidza') : ab ? (ab === 'A' ? 'atv' : ab === 'B' || ab === 'S' ? 'slims' : 'cits') : pend ? 'slims' : 'nav',
-        sak: x.length ? (open.length ? open[0].sak : x[0].sak) : '', beidz: x.length && !open.length ? x[x.length - 1].beidz : '' };
+        sak: x.length ? (open.length ? open[0].sak : x[0].sak) : '', beidz: x.length && !open.length ? x[x.length - 1].beidz : '', min: x.reduce((n, z) => n + (+z.min || 0), 0) };
       if (pend) o.sms = 1;
       if (role >= 2) { o.v = Wn[p] || (isPh(p) ? '' : p); o.phone = isPh(p) ? p : ''; }
       return o; }); });
@@ -710,7 +710,8 @@ export async function api(request, env, X) {
       const to = await recipients(db, b); if (!to.length) throw new Error('Nav kam sūtīt');
       return out({ ok: true, nosutits: await sendSms(env, to.map(w => w.phone), t, b.kam === 'obj' ? b.anorm : '') }); }
     if (a === 'atgadinat') { need(2); const o = (await objs(db)).find(x => x.anorm === b.anorm); if (!o) throw new Error('Objekts nav atrasts'); const am = b.amats === 'set' ? 'set' : 'uzk';
-      const to = (await recipients(db, { kam: 'obj', anorm: o.anorm, amats: am })).map(w => w.phone); if (!to.length) throw new Error('Šim objektam nav ' + (am === 'set' ? 'sētnieka' : 'uzkopēja') + ' ar tālruni');
+      let to; if (b.phone) { const ph = normPhone(b.phone); if (!ph || !(await workersAt(db, o.anorm)).some(w => w.phone === ph)) throw new Error('Šis darbinieks nav piesaistīts objektam'); to = [ph]; }   // viens cilvēks (Objektu saraksts)
+      else to = (await recipients(db, { kam: 'obj', anorm: o.anorm, amats: am })).map(w => w.phone); if (!to.length) throw new Error('Šim objektam nav ' + (am === 'set' ? 'sētnieka' : 'uzkopēja') + ' ar tālruni');
       return out({ ok: true, nosutits: await sendSms(env, to, 'Atgādinājums: ' + o.adrese + '\nNeesi atzīmējies darbā.\nSākot darbu sūti:\nSTART ' + o.kods, o.anorm) }); }
     if (a === 'gaida') { need(2); let L = (await kv(db, 'dl:pending')) || [];
       if (W < 3) { const m = await myPhones(db, me.name); L = L.filter(p => m.phones.indexOf(p.phone) !== -1 || m.objekti.indexOf(p.anorm) !== -1); }
