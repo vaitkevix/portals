@@ -154,7 +154,7 @@ export async function api(request, env, X, fetchWx) {
   try {
     if (a === 'boot') {
       const t = today(), from = b.from || addDays(t, -7), to = b.to || addDays(t, 21);
-      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.qty, s.intervals, s.aktivs, s.brigade, s.piezime, s.veidi, s.dati, s.lat, s.lng FROM objects o JOIN logi_obj s ON s.anorm = o.anorm AND (' + objinfo.svcFilled.logi('s') + " OR COALESCE(json_extract(s.dati, '$.reizes'), 0) > 0) JOIN obj_info i ON i.anorm = o.anorm AND i.logi = 1 ORDER BY o.ord").all()).results || [];
+      const objects = (await db.prepare('SELECT o.anorm, o.adrese, CASE WHEN ' + objinfo.svcFilled.logi('s') + " OR COALESCE(json_extract(s.dati, '$.reizes'), 0) > 0 THEN 0 ELSE 1 END nf, " + 'o.vaditajs, o.grupa, o.piekluve, s.qty, s.intervals, s.aktivs, s.brigade, s.piezime, s.veidi, s.dati, s.lat, s.lng FROM objects o JOIN logi_obj s ON s.anorm = o.anorm ' + " JOIN obj_info i ON i.anorm = o.anorm AND i.logi = 1 ORDER BY o.ord").all()).results || [];
       if (ROLE_W[role] < 1) objects.forEach(o => { o.piekluve = ''; });
       let visits = (await db.prepare("SELECT * FROM logi_visit WHERE (datums >= ? AND datums <= ?) OR (avots = 'pieteikums' AND statuss = 'plan') ORDER BY datums, steidzami DESC, prio DESC, adrese").bind(from, to).all()).results || [];
       if (me.company) visits = visits.filter(v => !v.brigade || v.brigade === me.name);   // SIA redz savus darbus

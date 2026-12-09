@@ -198,7 +198,7 @@ export async function plausana(request, env, X) {
   try {
     if (a === 'boot') {
       const t = today(), from = b.from || addDays(t, -7), to = b.to || addDays(t, 14);
-      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, p.m2, p.intervals, p.aktivs, p.brigade, p.piezime, p.lat, p.lng FROM objects o JOIN pl_obj p ON p.anorm = o.anorm AND ' + objinfo.svcFilled.zale('p') + ' JOIN obj_info i ON i.anorm = o.anorm AND i.zale = 1 ORDER BY o.ord').all()).results || [];
+      const objects = (await db.prepare('SELECT o.anorm, o.adrese, CASE WHEN ' + objinfo.svcFilled.zale('p') + ' THEN 0 ELSE 1 END nf, o.vaditajs, o.grupa, o.piekluve, p.m2, p.intervals, p.aktivs, p.brigade, p.piezime, p.lat, p.lng FROM objects o JOIN pl_obj p ON p.anorm = o.anorm JOIN obj_info i ON i.anorm = o.anorm AND i.zale = 1 ORDER BY o.ord').all()).results || [];
       if (ROLE_W[role] < 1) objects.forEach(o => { o.piekluve = ''; });   // vārtu / atslēgu kodi — tikai izpildītājam un vadītājam
       let visits = (await db.prepare("SELECT * FROM pl_visit WHERE (datums >= ? AND datums <= ?) OR (avots = 'pieteikums' AND statuss = 'plan') ORDER BY datums, steidzami DESC, prio DESC, adrese").bind(from, to).all()).results || [];
       if (me.company) visits = visits.filter(v => !v.brigade || v.brigade === me.name);   // SIA redz savus darbus

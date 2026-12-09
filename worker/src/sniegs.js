@@ -120,7 +120,7 @@ export async function api(request, env, X, fetchWx) {
   try {
     if (a === 'boot') {
       const t = today();
-      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.aktivs, s.brigade, s.piezime, s.seq, s.dati, CASE WHEN i.lat != 0 THEN i.lat END lat, CASE WHEN i.lat != 0 THEN i.lng END lng FROM objects o JOIN sniegs_obj s ON s.anorm = o.anorm AND ' + objinfo.svcFilled.sniegs('s') + ' JOIN obj_info i ON i.anorm = o.anorm AND i.sniegs = 1 ORDER BY o.ord').all()).results || [];
+      const objects = (await db.prepare('SELECT o.anorm, o.adrese, CASE WHEN ' + objinfo.svcFilled.sniegs('s') + ' THEN 0 ELSE 1 END nf, o.vaditajs, o.grupa, o.piekluve, s.aktivs, s.brigade, s.piezime, s.seq, s.dati, CASE WHEN i.lat != 0 THEN i.lat END lat, CASE WHEN i.lat != 0 THEN i.lng END lng FROM objects o JOIN sniegs_obj s ON s.anorm = o.anorm JOIN obj_info i ON i.anorm = o.anorm AND i.sniegs = 1 ORDER BY o.ord').all()).results || [];
       if (ROLE_W[role] < 1) objects.forEach(o => { o.piekluve = ''; });
       const own = await ownOf(db); let objs2 = objects;
       if (me.company) objs2 = objects.filter(o => isMine(own, me, o.brigade));   // SIA — tikai savu maršrutu objekti

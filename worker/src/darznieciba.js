@@ -145,7 +145,7 @@ export async function api(request, env, X, fetchWx) {
   try {
     if (a === 'boot') {
       const t = today(), from = b.from || addDays(t, -7), to = b.to || addDays(t, 21);
-      const objects = (await db.prepare('SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, o.piekluve, s.qty, s.intervals, s.aktivs, s.brigade, s.piezime, s.veidi, s.dati, s.lat, s.lng FROM objects o JOIN darz_obj s ON s.anorm = o.anorm AND ' + objinfo.svcFilled.darz('s') + ' JOIN obj_info i ON i.anorm = o.anorm AND i.darz = 1 ORDER BY o.ord').all()).results || [];
+      const objects = (await db.prepare('SELECT o.anorm, o.adrese, CASE WHEN ' + objinfo.svcFilled.darz('s') + ' THEN 0 ELSE 1 END nf, o.vaditajs, o.grupa, o.piekluve, s.qty, s.intervals, s.aktivs, s.brigade, s.piezime, s.veidi, s.dati, s.lat, s.lng FROM objects o JOIN darz_obj s ON s.anorm = o.anorm JOIN obj_info i ON i.anorm = o.anorm AND i.darz = 1 ORDER BY o.ord').all()).results || [];
       if (ROLE_W[role] < 1) objects.forEach(o => { o.piekluve = ''; });
       let visits = (await db.prepare("SELECT * FROM darz_visit WHERE cena_st = '' AND ((datums >= ? AND datums <= ?) OR (avots = 'pieteikums' AND statuss = 'plan')) ORDER BY datums, steidzami DESC, prio DESC, adrese").bind(from, to).all()).results || [];
       if (me.company) visits = visits.filter(v => !v.brigade || v.brigade === me.name);   // SIA redz savus darbus
