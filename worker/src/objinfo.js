@@ -1,6 +1,6 @@
 // SH | Objekta kartīte administrēšanā: viss par objektu vienuviet — algas pa amatiem, Darba laiks (kods, vajadzība, darbinieki),
 // Personāla darbinieki, klients, grafiki. Algas izmanto Personāls (piedāvājums pieņemot darbā). © VAITKEVIX
-import { anorm } from './util.js';
+import { anorm, kvSet } from './util.js';
 
 const all = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).all()).results || [];
 const first = (db, sql, ...a) => db.prepare(sql).bind(...a).first();
@@ -39,6 +39,30 @@ export async function orphanSweep(db) {
     r += ((await db.prepare(q + " AND avots != 'pieteikums'").run().catch(() => db.prepare(q).run().catch(() => null))) || { meta: {} }).meta.changes || 0;
   }
   return { changes: r };
+}
+/* Mājas lieta → lietotnes (Pļaušana, Logi, Dārzniecība, Stāvvietas, Sniegs): pakalpojuma atzīme obj_info.<atslēga> (SVC) ir vienīgais avots.
+   1) atzīmēts objekts bez *_obj ieraksta → izveido (aktīvs, noklusējumi; parādās lietotnē, kad Mājas lietā aizpilda pakalpojuma laukus — svcFilled;
+      Sniegam brigade='' = «nepiešķirts maršrutam», maršrutus neaiztiek);
+   2) atzīme noņemta → aktivs = 0 un ieplānotie automātiskie izbraukumi pazūd (vēsture, izpildes, pieteikumi paliek — nekas netiek dzēsts);
+   3) atzīme tikko ieslēgta (nav iepriekšējā momentuzņēmumā kv svc:snap:<atslēga>) un ieraksts neaktīvs → atkal aktīvs ar saglabātajiem iestatījumiem.
+   Esošos iestatījumus nemaina. Sargs: objektu < 20 → neko nedara. only — tikai viena atslēga (masveida darbībai). */
+export async function svcSync(db, only) {
+  const n = (await first(db, 'SELECT COUNT(*) n FROM objects').catch(() => null) || {}).n || 0; if (n < 20) return { skip: n };
+  const run = async (q, ...a) => ((await db.prepare(q).bind(...a).run().catch(() => null)) || { meta: {} }).meta.changes || 0;
+  const out = {};
+  for (const key of Object.keys(SVC)) {
+    if (only && key !== only) continue;
+    const [T, V] = SVC[key], r = out[key] = { created: 0, off: 0, on: 0, visits: 0 };
+    const ON = 'SELECT anorm FROM obj_info WHERE ' + key + ' = 1', NOTON = ' AND anorm NOT IN (' + ON + ')';
+    r.created = await run('INSERT INTO ' + T + ' (anorm, aktivs) SELECT anorm, 1 FROM obj_info WHERE ' + key + ' = 1 AND anorm IN (SELECT anorm FROM objects) AND anorm NOT IN (SELECT anorm FROM ' + T + ')');
+    const cur = (await all(db, ON + ' AND anorm IN (SELECT anorm FROM objects)').catch(() => [])).map(x => x.anorm), sk = 'svc:snap:' + key;
+    const snapRow = await first(db, 'SELECT v FROM kv WHERE k = ?', sk).catch(() => null), snap = snapRow ? new Set(pj(snapRow.v, [])) : null;
+    if (snap) for (const k of cur) if (!snap.has(k)) r.on += await run('UPDATE ' + T + ' SET aktivs = 1 WHERE aktivs = 0 AND anorm = ?', k);
+    r.off = await run('UPDATE ' + T + ' SET aktivs = 0 WHERE aktivs = 1' + NOTON);
+    if (r.off) r.visits = await run('DELETE FROM ' + V + " WHERE statuss = 'plan'" + NOTON + ' AND anorm IN (SELECT anorm FROM ' + T + ' WHERE aktivs = 0)' + " AND avots != 'pieteikums'");
+    await kvSet(db, sk, cur).run();
+  }
+  return out;
 }
 const pj = (s, d) => { try { return JSON.parse(s || '') || d; } catch (e) { return d; } };
 
@@ -150,7 +174,11 @@ export async function save(db, b) {
     .bind(k, JSON.stringify(algas), String(b.piezimes || '').trim().slice(0, 2000), now).run();
   if ('pazemes' in b && !b.svc) b.svc = { pazemes: !!b.pazemes };
   const was = await first(db, 'SELECT * FROM obj_info WHERE anorm = ?', k).catch(() => null) || {};
-  if (b.svc) for (const x of Object.keys(SVC)) if (x in b.svc) await setSvc(db, k, x, !!b.svc[x]);
+  if (b.svc) for (const x of Object.keys(SVC)) if (x in b.svc) {
+    await setSvc(db, k, x, !!b.svc[x]);
+    if (b.svc[x] && !was[x]) await db.prepare('UPDATE ' + SVC[x][0] + ' SET aktivs = 1 WHERE anorm = ?').bind(k).run().catch(() => 0);   // atzīme tikko ieslēgta → esošais ieraksts atkal aktīvs
+    if (b.svc[x]) await db.prepare('INSERT OR IGNORE INTO ' + SVC[x][0] + ' (anorm, aktivs) VALUES (?, 1)').bind(k).run().catch(() => 0);   // uzreiz parādās lietotnē (kad aizpildīti lauki)
+  }
   if (b.svcData) for (const x of Object.keys(SVC)) if (b.svcData[x]) {
     const on = b.svc && x in b.svc ? !!b.svc[x] : !!was[x];
     await svcDataSave(db, k, x, b.svcData[x], on, on && !was[x]);
@@ -173,6 +201,7 @@ export async function bulk(db, key, list) {
   const L = (list || []).filter(x => anorm(x && x.adrese)); if (L.length > 300) throw new Error('Vienā reizē līdz 300 objektiem — sadaliet sarakstu');
   const st = []; L.forEach(x => st.push(...svcStmts(db, anorm(x.adrese), key, !!x.on)));
   for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));   // D1: ≤1000 vaicājumu uz izsaukumu
+  await svcSync(db, key).catch(() => 0);   // masveida atzīme → uzreiz Pļaušanas objekti
   return L.length;
 }
 /** Kopsavilkums objektu sarakstam: { anorm: { pazemes, zale, ... } } */
