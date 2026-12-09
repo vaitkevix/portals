@@ -1,6 +1,6 @@
-/* SH | Darba laiks — sētnieki un uzkopēji atzīmējas TIKAI ar SMS: «START <objekta kods>» un «STOP» (arī «?» — statuss).
+/* SH | Darba laiks — sētnieki un apkopēji atzīmējas TIKAI ar SMS: «START <objekta kods>» un «STOP» (arī «?» — statuss).
  * SMS vārteja: Android telefons birojā ar «SMS Gateway for Android» (sms-gate.app, Cloud režīms) → webhook POST /dl/sms?key=<DL_HOOK_KEY>.
- * Adminam svarīga adrese: pie katra objekta uzkopējs un sētnieks — darbā / beidza / nav.
+ * Adminam svarīga adrese: pie katra objekta apkopējs un sētnieks — darbā / beidza / nav.
  * API POST /dl (PIN): perms.dl = admin | vaditajs (pieteicējs) | skatitajs (neredz tālruņus). Vecās dl_mark rindas paliek.
  * Noslēpumi (Worker secrets): SMS_USER, SMS_PASS, DL_HOOK_KEY, pēc izvēles DL_SIGN_KEY (lietotnes Settings → Webhooks → Signing Key). © VAITKEVIX */
 import { personByPin } from './portal.js';
@@ -10,13 +10,14 @@ import { today, addDays, dow, nowStr, uid, kv, kvSet, CORS, out, assertOpen } fr
 import { notify, managers } from './webpush.js';
 import { absMap, absSave, absList, vkey as absKey, ABS_T, standingDrafts } from './prombutnes.js';
 import { normas } from './objinfo.js';
+import { aiCall, aiLimit } from './ai.js';
 import { audit } from './audit.js';
 import { notStarted } from './noshow.js';
 import * as mlreq from './mlreq.js';
 
 export const KEY = 'dl';
 const ROLE_W = { admin: 3, vaditajs: 2, skatitajs: 0 };
-const AM = { uzk: 'uzkopējs', set: 'sētnieks', abi: 'uzkopējs un sētnieks' };
+const AM = { uzk: 'apkopējs', set: 'sētnieks', abi: 'apkopējs un sētnieks' };
 const AMS = ['uzk', 'set', 'abi'];
 /* Darbiniekam «abi» — amatu šajā reizē nosaka objekts: ko objektam vajag, kuram amatam nav cita darbinieka, kas vēl nav atzīmēts šodien */
 async function roleAt(db, W, o, S) {
@@ -714,6 +715,11 @@ export async function api(request, env, X) {
       return out({ ok: true }); }
     if (a === 'smsZurnals') { need(2); const O = await objs(db), Wk = await all(db, 'SELECT phone, vards, amats FROM dl_worker');
       return out({ ok: true, sms: (await all(db, 'SELECT laiks, virziens, phone, anorm, teksts, statuss FROM dl_sms WHERE laiks >= ? ORDER BY laiks DESC LIMIT 300', addDays(d, -2))).map(x => smsRow(x, O, Wk, W)) }); }
+    if (a === 'smsAi') { need(2); const t = String(b.teksts || '').trim().slice(0, 600); if (!t) throw new Error('Uzraksti dažus vārdus, un AI tos noformēs');
+      await aiLimit(db, 'dl', 40);
+      const x = await aiCall(env, 'Tu raksti īsas SMS ziņas apsaimniekošanas uzņēmuma sētniekiem un apkopējiem latviešu valodā. Pārraksti lietotāja tekstu skaidri, mierīgi, cieņpilni un sirsnīgi, bez izsaukumu pārpilnības, ar pareizu gramatiku un garumzīmēm. ' +
+        'Saglabā visus faktus un norādījumus, neko neizdomā. Bez emoji. Ne vairāk kā 150 rakstzīmes (lai bez garumzīmēm ietilptu 1 SMS). Beigās īss paldies. Atbildē raksti TIKAI gatavo ziņu, bez pēdiņām un paskaidrojumiem.', t, 600);
+      return out({ ok: true, teksts: String(x || '').trim().replace(/^["„“]|["”“]$/g, '') }); }
     if (a === 'smsPrev') { need(2); const to = await recipients(db, b), nmx = {}; (await all(db, 'SELECT phone, vards FROM dl_worker')).forEach(w => nmx[w.phone] = w.vards);
       return out({ ok: true, n: to.length, vardi: to.map(w => nmx[w.phone] || w.phone).sort((x, y) => String(x).localeCompare(y, 'lv')).slice(0, 80) }); }
     if (a === 'sms') { need(2); const t = String(b.teksts || '').trim(); if (!t) throw new Error('Ieraksti tekstu'); if (t.length > 640) throw new Error('Teksts par garu (līdz 640 zīmēm)');
@@ -722,7 +728,7 @@ export async function api(request, env, X) {
       return out({ ok: true, nosutits: await sendSms(env, to.map(w => w.phone), t, b.kam === 'obj' ? b.anorm : '') }); }
     if (a === 'atgadinat') { need(2); const o = (await objs(db)).find(x => x.anorm === b.anorm); if (!o) throw new Error('Objekts nav atrasts'); const am = b.amats === 'set' ? 'set' : 'uzk';
       let to; if (b.phone) { const ph = normPhone(b.phone); if (!ph || !(await workersAt(db, o.anorm)).some(w => w.phone === ph)) throw new Error('Šis darbinieks nav piesaistīts objektam'); to = [ph]; }   // viens cilvēks (Objektu saraksts)
-      else to = (await recipients(db, { kam: 'obj', anorm: o.anorm, amats: am })).map(w => w.phone); if (!to.length) throw new Error('Šim objektam nav ' + (am === 'set' ? 'sētnieka' : 'uzkopēja') + ' ar tālruni');
+      else to = (await recipients(db, { kam: 'obj', anorm: o.anorm, amats: am })).map(w => w.phone); if (!to.length) throw new Error('Šim objektam nav ' + (am === 'set' ? 'sētnieka' : 'apkopēja') + ' ar tālruni');
       return out({ ok: true, nosutits: await sendSms(env, to, 'Atgādinājums: ' + o.adrese + '\nNeesi atzīmējies darbā.\nSākot darbu sūti:\nSTART ' + o.kods, o.anorm) }); }
     if (a === 'gaida') { need(2); let L = (await kv(db, 'dl:pending')) || [];
       if (W < 3) { const m = await myPhones(db, me.name); L = L.filter(p => m.phones.indexOf(p.phone) !== -1 || m.objekti.indexOf(p.anorm) !== -1); }

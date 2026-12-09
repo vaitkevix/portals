@@ -1028,7 +1028,7 @@ const RL = { admin: 'Administrators', vaditajs: 'Pieteicējs', izpilditajs: 'Izp
    Katras lietotnes lomas atslēga kolonnā (pieteicējs = agrākais «darbu vadītājs»; Budžetā vadība apstiprina, gatavotājs sagatavo) */
 const RCOL = [['', 'Nav piekļuves'], ['skatitajs', 'Skatītājs'], ['P', 'Pieteicējs'], ['I', 'Izpildītājs'], ['admin', 'Administrators']];
 const RKEY = { P: ['pieteicejs', 'vaditajs', 'vadība'], I: ['izpilditajs', 'gatavotājs'] };
-const RNO = { dl: 'Darba laiku sētnieki un uzkopēji atzīmē ar SMS', aizv: 'Aizvietošanā darbus izpilda brigādes ar brigāžu saiti', izv: 'Izvedēji ir uzņēmumi (SIA) ar savu paroli', kais: 'Kurjeri ir uzņēmumi (SIA) ar savu paroli', pers: 'Personālā nav izpildītāja lomas', ml: 'Mājas lietā: skatītājs redz, pieteicējs (vadītājs) pievieno kadastra datus un dokumentus' };
+const RNO = { dl: 'Darba laiku sētnieki un apkopēji atzīmē ar SMS', aizv: 'Aizvietošanā darbus izpilda brigādes ar brigāžu saiti', izv: 'Izvedēji ir uzņēmumi (SIA) ar savu paroli', kais: 'Kurjeri ir uzņēmumi (SIA) ar savu paroli', pers: 'Personālā nav izpildītāja lomas', ml: 'Mājas lietā: skatītājs redz, pieteicējs (vadītājs) pievieno kadastra datus un dokumentus' };
 const rcol = (k, c) => { const L = S.roles[k] || []; return RKEY[c] ? RKEY[c].find(r => L.indexOf(r) !== -1) : (L.indexOf(c) !== -1 ? c : null); };
 const COLORS = ['#0f6b5c', '#2563eb', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#0891b2', '#475569'];
 
@@ -1584,7 +1584,7 @@ function mObj1() {
   const o = MV.obj, m = o.m, rows = [];
   const st = (s) => s === 'nav' ? L3('nav atzīmējies', 'не отметился', 'not checked in') : s === 'ir' ? L3('šodien darbā', 'сегодня на работе', 'at work today') : '';
   if (m && m.dl) { const bad = m.dl.u === 'nav' || m.dl.s === 'nav';
-    rows.push(['dl', L3('Sētnieks / uzkopējs', 'Дворник / уборщик', 'Caretaker / cleaner'), [m.dl.s && m.dl.s !== 'nevajag' ? L3('sētnieks ', 'дворник ', 'caretaker ') + st(m.dl.s) : '', m.dl.u && m.dl.u !== 'nevajag' ? L3('uzkopējs ', 'уборщик ', 'cleaner ') + st(m.dl.u) : ''].filter(Boolean).join(' · '), bad ? ['warn', L3('Trūkst', 'Нет', 'Missing')] : ['ok', L3('Darbā', 'На работе', 'At work')]]); }
+    rows.push(['dl', L3('Sētnieks / apkopējs', 'Дворник / уборщик', 'Caretaker / cleaner'), [m.dl.s && m.dl.s !== 'nevajag' ? L3('sētnieks ', 'дворник ', 'caretaker ') + st(m.dl.s) : '', m.dl.u && m.dl.u !== 'nevajag' ? L3('apkopējs ', 'уборщик ', 'cleaner ') + st(m.dl.u) : ''].filter(Boolean).join(' · '), bad ? ['warn', L3('Trūkst', 'Нет', 'Missing')] : ['ok', L3('Darbā', 'На работе', 'At work')]]); }
   if (m && m.aizv[0]) rows.push(['aizv', AN('aizv'), L3('Šodien ', 'Сегодня ', 'Today ') + PLN(m.aizv[0], ...W_JOB), m.aizv[1] ? ['warn', m.aizv[1] + L3(' neizpildīti', ' не выполнено', ' not done')] : ['ok', L3('Izdarīts', 'Сделано', 'Done')]]);
   if (m && m.izv) rows.push(['izv', AN('izv'), PLN(m.izv, ['pieteikums gaida', 'pieteikumi gaida'], ['заявка ждёт', 'заявки ждут', 'заявок ждут'], ['request waiting', 'requests waiting']), ['warn', L3('Gaida', 'Ждёт', 'Waiting')]]);
   if (m && m.kais) rows.push(['kais', AN('kais'), PLN(m.kais, ['pieteikums gaida', 'pieteikumi gaida'], ['заявка ждёт', 'заявки ждут', 'заявок ждут'], ['request waiting', 'requests waiting']), ['warn', L3('Gaida', 'Ждёт', 'Waiting')]]);
@@ -1680,7 +1680,7 @@ async function refresh(quiet) {
 }
 
 /* ---------- Lietotnes rāmī (atvērtās paliek ielādētas — pārslēgšanās uzreiz) ---------- */
-/* Vadītāja panelis: viena objekta rinda — Darba laiks (uzkopējs/sētnieks), aizvietošana, grafiki, izvešana, kaisāmmateriāls */
+/* Vadītāja panelis: viena objekta rinda — Darba laiks (apkopējs/sētnieks), aizvietošana, grafiki, izvešana, kaisāmmateriāls */
 const RAPP = { aizv: 'Aizvietošana', pl: 'Pļaušana', logi: 'Logi', darz: 'Dārzs', stav: 'Stāvvieta', sniegs: 'Sniegs' };
 function openRits(R) {
   const sec = (h, L, fn) => L && L.length ? `<div class="u-card rits"><p class="u-cap">${esc(h)} · ${L.length}</p>${L.slice(0, 40).map(x => `<div>${fn(x)}</div>`).join('')}</div>` : '';
@@ -2397,7 +2397,7 @@ function drawAdmin() {
     const groups = [...new Set(GORD.filter(g => A.M.types.some(t => (t.group || 'Papilddarbs') === g)).concat(A.M.types.map(t => t.group || 'Papilddarbs'), A.newGroups || []))];
     const board = `<div class="perm"><div class="pt">Darbu veidi (Aizvietošana)</div><p class="hint" style="margin:0 0 10px">Pārvelciet darbu uz citu kolonnu vai pieskarieties tam, lai mainītu grupu.</p>
       <div class="tboard">${groups.map(g => { const L = A.M.types.map((t, i) => Object.assign({ i }, t)).filter(t => (t.group || 'Papilddarbs') === g);
-        return `<div class="tcol" data-g="${esc(g)}"><div class="th"><b>${esc(g)}</b><span>${L.length}</span></div><div class="tlist">${L.map(t => `<div class="titem" draggable="true" data-ti="${t.i}"><span>${esc(t.name)}</span><a href="#" class="cdel" data-tdel="${t.i}" aria-label="Dzēst">×</a></div>`).join('') || '<div class="tempty">Ievelciet darbu šeit</div>'}</div>
+        return `<div class="tcol" data-g="${esc(g)}"><div class="th"><b>${esc(g)}</b><span>${L.length}</span></div><div class="tlist">${L.map(t => `<div class="titem" draggable="true" data-ti="${t.i}"><span>${esc(t.name === 'Uzkopēja' ? 'Apkopēja' : t.name)}</span><a href="#" class="cdel" data-tdel="${t.i}" aria-label="Dzēst">×</a></div>`).join('') || '<div class="tempty">Ievelciet darbu šeit</div>'}</div>
           <div class="tadd"><input type="text" class="tnew" placeholder="Jauns darbs" data-g="${esc(g)}"><button class="btn ghost" data-tadd="${esc(g)}" aria-label="Pievienot">+</button></div></div>`; }).join('')}
         <div class="tcol tcol-new"><div class="th"><b>Jauna grupa</b></div><div class="tadd"><input type="text" id="tGroupNew" placeholder="Grupas nosaukums"><button class="btn ghost" id="tGroupAdd">+</button></div></div></div></div>`;
     const s = adminShell(board + Object.keys(LK).filter(k => k !== 'types').map(k => `<div class="perm"><div class="pt">${LK[k]}</div><div class="chips" style="margin-bottom:8px">${vals(k).map((v, i) => `<span class="chip">${esc(v)} <a href="#" class="cdel" data-del="${k}:${i}" aria-label="Dzēst">×</a></span>`).join('') || '<span class="chip">tukšs</span>'}</div>
@@ -2416,11 +2416,11 @@ function drawAdmin() {
       const td = e.target.closest('[data-tdel]'), ta = e.target.closest('[data-tadd]'), ti = e.target.closest('.titem'), gn = e.target.closest('#tGroupAdd');
       if (td) { e.preventDefault(); const t = A.M.types.slice(), x = t[+td.dataset.tdel]; if (!confirm('Dzēst darbu «' + x.name + '»?')) return; t.splice(+td.dataset.tdel, 1); return saveT(t); }
       if (ta) { const g = ta.dataset.tadd, inp = s.querySelector(`.tnew[data-g="${CSS.escape(g)}"]`), v = inp.value.trim(); if (!v) return inp.focus();
-        if (A.M.types.some(t => t.name.toLowerCase() === v.toLowerCase())) return toast('Šāds darbs jau ir', 'err'); return saveT(A.M.types.concat([{ name: v, group: g }])); }
+        if (A.M.types.some(t => t.name.toLowerCase() === v.toLowerCase() || (t.name === 'Uzkopēja' && v.toLowerCase() === 'apkopēja'))) return toast('Šāds darbs jau ir', 'err'); return saveT(A.M.types.concat([{ name: v, group: g }])); }
       if (gn) { const v = $('tGroupNew').value.trim(); if (!v) return; A.newGroups = [...new Set((A.newGroups || []).concat([v]))]; remember(); return drawAdmin(); }
       if (ti) { const i = +ti.dataset.ti, cur = A.M.types[i].group || 'Papilddarbs';
         const menu = groups.filter(g => g !== cur).map(g => `<button type="button" class="btn ghost" data-mv="${esc(g)}" style="width:100%;margin:0 0 8px">→ ${esc(g)}</button>`).join('');
-        const bg = document.createElement('div'); bg.className = 'tmove'; bg.innerHTML = `<div class="tmove-box"><b>${esc(A.M.types[i].name)}</b><p class="hint">Pārvietot uz grupu:</p>${menu}<button type="button" class="btn" data-mv="" style="width:100%">Atcelt</button></div>`;
+        const bg = document.createElement('div'); bg.className = 'tmove'; bg.innerHTML = `<div class="tmove-box"><b>${esc(A.M.types[i].name === 'Uzkopēja' ? 'Apkopēja' : A.M.types[i].name)}</b><p class="hint">Pārvietot uz grupu:</p>${menu}<button type="button" class="btn" data-mv="" style="width:100%">Atcelt</button></div>`;
         document.body.appendChild(bg); bg.onclick = (ev) => { const b = ev.target.closest('[data-mv]'); if (!b && ev.target !== bg) return; bg.remove(); if (b && b.dataset.mv) moveT(i, b.dataset.mv); };
         return; }
     });

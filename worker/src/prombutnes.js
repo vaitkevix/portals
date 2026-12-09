@@ -64,7 +64,7 @@ export async function absDel(db, who, id) {
 }
 
 /* ---------- C4: atvaļinājums / prombūtne → Aizvietošanas pastāvīgās aizvietošanas melnraksts darbinieka objektos ---------- */
-const typeOf = (am) => { am = String(am || '').toLowerCase(); const s = /s[eē]tn|set\b/.test(am), u = /uzkop|uzk\b/.test(am); return s && u || am === 'abi' ? 'Abi' : s ? 'Sētnieks' : 'Uzkopēja'; };
+const typeOf = (am) => { am = String(am || '').toLowerCase(); const s = /s[eē]tn|set\b/.test(am), u = /uzkop|apkop|uzk\b/.test(am); return s && u || am === 'abi' ? 'Abi' : s ? 'Sētnieks' : 'Uzkopēja'; };
 /** Darbinieka objekti: Darba laika piesaistes (pēc vārda) + Personāla pieņemšanas/grozījumu objekti; papildus — objektu nosaukumi tekstā */
 async function objectsOf(db, vards, extra) {
   const k = vkey(vards), O = await all(db, 'SELECT anorm, adrese, vaditajs FROM objects'), byKey = {}; O.forEach(o => byKey[akey(o.adrese)] = o);

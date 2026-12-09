@@ -335,7 +335,7 @@ async function setAssign(db, phone, list, fallback) {
 async function dlObj(db, objekts) {
   const first = splitObj(objekts).map(objPair)[0]; if (!first) return { anorm: '', amats: '' };
   const k = anorm(first.name), o = await db.prepare('SELECT anorm FROM objects WHERE anorm = ?').bind(k).first();
-  const all = [...new Set(splitObj(objekts).map(objPair).flatMap(x => x.amati).map(dlAmats))];   // visos objektos gan uzkopējs, gan sētnieks → «abi»
+  const all = [...new Set(splitObj(objekts).map(objPair).flatMap(x => x.amati).map(dlAmats))];   // visos objektos gan apkopējs, gan sētnieks → «abi»
   return { anorm: o ? o.anorm : '', amats: all.length > 1 ? 'abi' : all[0] || '' };
 }
 export async function dlSync(env) {
@@ -407,7 +407,7 @@ async function employee(db, user, vards) {
     const o = w.anorm ? await db.prepare('SELECT adrese FROM objects WHERE anorm = ?').bind(w.anorm).first() : null, t = todayIso(), y = +t.slice(0, 4), m = +t.slice(5, 7);
     const span = (yy, mm) => [yy + '-' + p2(mm) + '-01', iso(new Date(Date.UTC(yy, mm, 0)))], prev = m === 1 ? [y - 1, 12] : [y, m - 1];
     const hrs = async (a) => { const x = await workerHours(db, a[0], a[1]).catch(() => ({})), r = x[w.phone] || Object.values(x).find(v => String(v.vards || '').trim().toLowerCase() === k); return r ? { h: Math.round(r.min / 6) / 10, d: r.dienas } : { h: 0, d: 0 }; };
-    dl = { phone: w.phone, objekts: o ? o.adrese : '', amats: w.amats === 'set' ? 'Sētnieks' : 'Uzkopējs', aktivs: !!w.aktivs, sis: await hrs(span(y, m)), iepr: await hrs(span(prev[0], prev[1])) };
+    dl = { phone: w.phone, objekts: o ? o.adrese : '', amats: w.amats === 'set' ? 'Sētnieks' : 'Apkopējs', aktivs: !!w.aktivs, sis: await hrs(span(y, m)), iepr: await hrs(span(prev[0], prev[1])) };
   }
   const ev = [];
   H.forEach(r => ev.push({ t: 'hire', id: r.id, d: r.iesniegts, txt: 'Pieņemšana darbā · sāk ' + r.sakums, st: r.statuss }));
