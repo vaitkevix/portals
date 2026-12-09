@@ -1012,6 +1012,8 @@ const W_JOB = [['darbs', 'darbi'], ['работа', 'работы', 'работ'
 const W_OPEN = () => L3('Atvērt', 'Открыть', 'Open'), W_VIEW = () => L3('Skatīt', 'Смотреть', 'View');
 /* #lietotne/papildu → papildu nodod lietotnei rāmī (piem. #budz/kadastrs=…) */
 const HX = (function () { const m = location.hash.match(/^#(\w+)\/(.+)$/); if (!m) return null; history.replaceState(history.state, '', '#' + m[1]); return { k: m[1], x: m[2] }; })();
+/* SPA mēģinājums (tikai ar karogu sh_spa=1 / ?spa=1): lietotne Shadow DOM bez iframe (spa.js); kļūdas gadījumā — tā pati lietotne iframe */
+const SPA = { apps: ['pl'], on: (() => { try { const q = new URLSearchParams(location.search).get('spa'); if (q === '0') localStorage.removeItem('sh_spa'); return q === '1' || (q !== '0' && localStorage.getItem('sh_spa') === '1'); } catch (e) { return false; } })() };
 const ORDER = ['aizv', 'izv', 'kais', 'pers', 'budz', 'pl', 'logi', 'sniegs', 'darz', 'stav', 'dl', 'ml', 'skait'];
 /* Grafika lietotnes: tās redz visi portāla cilvēki (skatīšanās); tiesības dod labošanu */
 const GRAF = ['pl', 'logi', 'sniegs', 'darz', 'stav', 'dl'], DARBI = ['logi', 'sniegs', 'darz', 'stav', 'dl'];
@@ -1708,10 +1710,23 @@ function openApp(k, noPush) {
   if (!hasApp(k)) return;
   show('vApp'); $('appTitle').textContent = AN(k); { const g = $('appTitle').nextElementSibling; if (g && g.classList.contains('gpill')) g.remove(); if (S.me && S.me.guest) $('appTitle').insertAdjacentHTML('afterend', GPILL()); }
   const pin = ls.get('sh_pin'); if (pin || (S.me && S.me.company)) sso(pin);
-  if (!S.frames[k]) { const f = document.createElement('iframe'); f.src = APPS[k].path + (HX && HX.k === k ? '#' + HX.x : (S.me.company ? '#carrier' : '')); f.title = APPS[k].name; f.allow = 'geolocation; camera; clipboard-write'; $('frames').appendChild(f); frameLoading(k, f); S.frames[k] = f; }
+  if (!S.frames[k]) { const f = mkFrame(k); $('frames').appendChild(f); frameLoading(k, f); S.frames[k] = f; }
   Object.keys(S.frames).forEach(x => S.frames[x].hidden = x !== k);
   $('appSw').innerHTML = apps().map(x => `<button data-sw="${x}" class="${x === k ? 'on' : ''}" title="${APPS[x].name}" aria-label="${APPS[x].name}">${ib(x, 18)}</button>`).join('');
   if (!noPush) history.pushState({ app: k }, '', '#' + k);
+}
+function mkFrame(k, noSpa) {
+  const src = APPS[k].path + (HX && HX.k === k ? '#' + HX.x : (S.me.company ? '#carrier' : ''));
+  if (!noSpa && SPA.on && SPA.apps.indexOf(k) !== -1) return spaFrame(k, src);
+  const f = document.createElement('iframe'); f.src = src; f.title = APPS[k].name; f.allow = 'geolocation; camera; clipboard-write'; return f;
+}
+function spaFrame(k, src) {
+  const h = document.createElement('div'); h.className = 'spah'; h.dataset.app = k; h.style.cssText = 'position:absolute;inset:0;background:var(--bg)';
+  const lib = SPA.lib || (SPA.lib = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'spa.js?v=7855c52d'; s.onload = ok; s.onerror = () => { SPA.lib = null; no(new Error('spa.js')); }; document.head.appendChild(s); }));
+  lib.then(() => window.shSpa.mount(h, k, src)).then(() => h.dispatchEvent(new Event('load')), (e) => {
+    console.warn('SPA → iframe', k, e); SPA.apps = SPA.apps.filter(x => x !== k); h.dispatchEvent(new Event('load'));
+    if (!h.isConnected || S.frames[k] !== h) return; const f = mkFrame(k, true); f.hidden = h.hidden; h.replaceWith(f); S.frames[k] = f; frameLoading(k, f); });
+  return h;
 }
 $('appSw').onclick = (e) => { const b = e.target.closest('[data-sw]'); if (b) openApp(b.dataset.sw, true), history.replaceState({ app: b.dataset.sw }, '', '#' + b.dataset.sw); };
 $('backBtn').onclick = () => { if (history.state && history.state.app) history.back(); else { home(); refresh(true); } };
@@ -1723,7 +1738,7 @@ function frameLoading(k, f) {
   o.innerHTML = `<h3>${esc(APPS[k].name)} — atveras…</h3><div class="sk t"></div><div class="sk"></div><div class="sk"></div>`; $('frames').appendChild(o);
   const sync = () => { o.hidden = f.hidden; }; const mo = new MutationObserver(sync); mo.observe(f, { attributes: true, attributeFilter: ['hidden'] });
   let tm = setTimeout(() => { if (!o.isConnected) return; o.innerHTML = `<h3>${esc(APPS[k].name)}</h3><div class="er">Neizdevās atvērt — vājš tīkls?<button class="btn" type="button">Mēģināt vēlreiz</button></div>`;
-    o.querySelector('button').onclick = () => { o.remove(); mo.disconnect(); const n = f.cloneNode(); n.src = f.src; f.replaceWith(n); S.frames[k] = n; frameLoading(k, n); }; }, 15000);
+    o.querySelector('button').onclick = () => { o.remove(); mo.disconnect(); const n = f.src ? f.cloneNode() : mkFrame(k, true); if (f.src) n.src = f.src; f.replaceWith(n); S.frames[k] = n; frameLoading(k, n); }; }, 15000);
   f.addEventListener('load', () => { clearTimeout(tm); mo.disconnect(); o.remove(); }, { once: true });
 }
 
