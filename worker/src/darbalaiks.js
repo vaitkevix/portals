@@ -520,8 +520,8 @@ export function medianEnd(days) {
   if (v.length < 5) return null; const m = v.length >> 1; return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2);
 }
 /* Vai šim darbiniekam tagad sūtīt atgādinājumu (tīra funkcija — testējama): n = pašreizējais laiks minūtēs, med = mediāna, open = šodien ir vaļējs posms, closedToday = šodien jau bija STOP */
-export function stopDue({ n, med, open, closedToday, away }) {
-  if (med == null || !open || closedToday || away) return false; if (n < 6 * 60 || n >= 22 * 60) return false; return n >= med + 60;
+export function stopDue({ n, med, open, closedToday, away, sak }) {
+  if (med == null || !open || closedToday || away) return false; if (n < 6 * 60 || n >= 22 * 60) return false; return n >= Math.max(med, sak == null ? 0 : sak) + 60;   // sak = vaļējā posma sākums (min): jauns posms pēc STOP — slieksnis no tā sākuma
 }
 export async function stopReminders(env, dry) {
   const db = env.DB, d = today(), C = await cfgOf(db), res = [];
@@ -538,7 +538,7 @@ export async function stopReminders(env, dry) {
     const days = []; for (const [dd, ss] of Object.entries(byP[phone] || {})) { if (ss.some(x => !x.beidz)) continue; const e = Math.max(...ss.map(x => mins(x.beidz)).filter(v => v != null && v < 1440)); if (isFinite(e)) days.push({ datums: dd, min: e }); }
     const mine = today_.filter(s => s.phone === phone), med = medianEnd(days);
     const away = !!(AB[absKey(W.vards)] || {})[d];
-    if (!stopDue({ n, med, open: mine.some(s => !s.beidz), closedToday: false, away })) continue;
+    if (!stopDue({ n, med, open: mine.some(s => !s.beidz), closedToday: false, away, sak: Math.max(...mine.filter(s => !s.beidz).map(s => mins(s.sak) || 0)) })) continue;
     const ru = (await kv(db, 'dl:lang:' + phone)) === 'ru';
     const txt = ru ? 'Не забыл нажать STOP? Если уже закончил, ответь STOP или STOP 15:30.' : 'Neaizmirsi nospiest STOP? Ja jau beidzi, atbildi STOP vai STOP 15:30.';
     const open = mine.find(s => !s.beidz);
