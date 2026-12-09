@@ -54,7 +54,7 @@ import { master, objMoveStmts, importAll as importMaster, legacyPayload, publicL
 const TZ = 'Europe/Riga';
 const PROMBUTNE = ['Atvaļinājums', 'DNL', 'Vakance'];
 const STAND_PROMB = ['DNL', 'Vakance'];
-const JOB_F = ['id', 'datums', 'adrese', 'tips', 'apraksts', 'vaditajs', 'brigade', 'statuss', 'publicets', 'izpildits', 'izveidots', 'komentars', 'foto', 'iemesls', 'lidz', 'serija', 'prombutne', 'steidzami', 'laiks', 'parbaude', 'parbKom', 'grupa', 'sakts', 'parcelts'];
+const JOB_F = ['id', 'datums', 'adrese', 'tips', 'apraksts', 'vaditajs', 'brigade', 'statuss', 'publicets', 'izpildits', 'izveidots', 'komentars', 'foto', 'iemesls', 'lidz', 'serija', 'prombutne', 'steidzami', 'laiks', 'parbaude', 'parbKom', 'grupa', 'sakts', 'parcelts', 'apjoms'];
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
 
 /* ---------------- HTTP ---------------- */
@@ -828,6 +828,8 @@ function requireAdmin(u) { if (u.role !== 'admin') throw new Error('Tikai admina
 async function peopleColors(X) { try { const r = (await X.all("SELECT name, color FROM people WHERE active = 1 AND color != ''")); const o = {}; r.forEach(x => o[x.name] = x.color); return o; } catch (e) { return {}; } }
 function pubUser(u) { return { name: u.name, role: u.role, color: u.color }; }
 
+/** Cita darba apjoms: «reizes:5» / «dienas:5» / «datums:2026-12-15» (neobligāts; vecie darbi — tukšs) */
+function cleanApjoms(v) { const m = /^(reizes|dienas):(\d{1,3})$/.exec(String(v || '')); if (m && +m[2] >= 1) return m[1] + ':' + +m[2]; return /^datums:\d{4}-\d\d-\d\d$/.test(String(v || '')) ? String(v) : ''; }
 function jobOut(r) { const j = {}; JOB_F.forEach(f => j[f] = r[f] == null ? '' : String(r[f])); return j; }
 let SEQ = 0;
 function seq() { return Date.now() * 100 + (SEQ++ % 100); }
@@ -1162,11 +1164,12 @@ const ACTIONS = {
       if (j.prombutne !== undefined) job.prombutne = PROMBUTNE.indexOf(j.prombutne) !== -1 ? j.prombutne : '';
       if (j.steidzami !== undefined) job.steidzami = j.steidzami ? '1' : '';
       if (j.laiks !== undefined) job.laiks = cleanTime(j.laiks);
+      if (j.apjoms !== undefined) job.apjoms = cleanApjoms(j.apjoms);
       await updJob(X, job).run();
       return { job };
     }
     const job = { id: uid(), datums: j.datums, adrese: cleanAddr(j.adrese), tips: j.tips || 'Sētnieks', apraksts: j.apraksts || '', vaditajs: u.role === 'admin' ? (j.vaditajs || u.name) : u.name,
-      brigade: u.role === 'admin' ? (j.brigade || '') : '', izveidots: now() };
+      brigade: u.role === 'admin' ? (j.brigade || '') : '', izveidots: now(), apjoms: cleanApjoms(j.apjoms) };
     job.statuss = job.brigade ? 'piešķirts' : 'jauns';
     if (!(j.jaunsObj && u.role === 'admin')) await needKnown(X, [job.adrese]);
     await dupCheck(X, [{ adrese: job.adrese, tips: job.tips, dates: [job.datums] }]);
@@ -1205,7 +1208,7 @@ const ACTIONS = {
       }
       dates.forEach(d => { count++; st.push(insJob(X, { id: uid(), datums: d, adrese, tips: j.tips, apraksts: String(j.apraksts || '').trim(), vaditajs: mgr, brigade: '', statuss: 'jauns',
         izveidots: now(), lidz: j.lidz && dates.length > 1 ? j.lidz : '', serija, foto: j.fotoIds || '', prombutne: PROMBUTNE.indexOf(j.prombutne) !== -1 ? j.prombutne : '',
-        steidzami: j.steidzami ? '1' : '', laiks: cleanTime(j.laiks), grupa: String(j.grupa || '').slice(0, 120) })); });
+        steidzami: j.steidzami ? '1' : '', laiks: cleanTime(j.laiks), grupa: String(j.grupa || '').slice(0, 120), apjoms: cleanApjoms(j.apjoms) })); });
     }
     if (st.length > 900) throw new Error('Pārāk daudz darbu vienā reizē (' + st.length + ') — sadaliet pa mazākām daļām vai saīsiniet periodu');
     await X.db.batch(st);
@@ -1748,7 +1751,7 @@ async function mirrorSheets(X, force) {
   return out;
 }
 const EXPORT = {
-  jobs: ['SELECT * FROM jobs ORDER BY seq', j => JOB_F.map(f => j[f] || '')],
+  jobs: ['SELECT * FROM jobs ORDER BY seq', j => JOB_F.filter(f => f !== 'apjoms').map(f => j[f] || '')],
   crew: ['SELECT * FROM crew ORDER BY id', c => [c.datums, c.name, c.persons]],
   staff: ['SELECT * FROM staff ORDER BY ord, name', s => [s.name, s.brigade]],
   tokens: ['SELECT * FROM tokens ORDER BY name', t => [t.name, t.token, t.device, t.updated]],

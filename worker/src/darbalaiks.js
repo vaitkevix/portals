@@ -654,6 +654,14 @@ export async function workerHours(db, no, lidz) {
 /** Nostrādātās minūtes pa objektiem (pabeigtie posmi) — rentabilitātei */
 export async function objMinutes(db, no, lidz) { const o = {}; for (const x of sessions(await marksOn(db, no, lidz))) o[x.anorm] = (o[x.anorm] || 0) + (x.min || 0); return o; }
 async function recipients(db, b) {
+  const L = await recipients0(db, b);
+  if (b.vad) {   // sašaurina: tikai šī vadītāja objektu darbinieki
+    const ph = new Set(); for (const o of (await objs(db)).filter(o => o.aktivs && isMine(b.vad === '-' ? '' : b.vad, o.vaditajs) || (b.vad === '-' && !o.vaditajs))) (await workersAt(db, o.anorm)).forEach(w => ph.add(w.phone));
+    return L.filter(w => ph.has(w.phone));
+  }
+  return L;
+}
+async function recipients0(db, b) {
   const W = await all(db, 'SELECT phone, amats, anorm FROM dl_worker WHERE aktivs = 1'), k = b.kam;
   const uniq = (L) => { const m = new Map(); L.forEach(w => m.set(w.phone, w)); return [...m.values()]; };
   if (k === 'set' || k === 'uzk') { const A = await allAssign(db); return uniq(W.filter(w => fits(w.amats, k) || A.some(x => x.phone === w.phone && fits(x.amats, k)))); }
@@ -706,8 +714,11 @@ export async function api(request, env, X) {
       return out({ ok: true }); }
     if (a === 'smsZurnals') { need(2); const O = await objs(db), Wk = await all(db, 'SELECT phone, vards, amats FROM dl_worker');
       return out({ ok: true, sms: (await all(db, 'SELECT laiks, virziens, phone, anorm, teksts, statuss FROM dl_sms WHERE laiks >= ? ORDER BY laiks DESC LIMIT 300', addDays(d, -2))).map(x => smsRow(x, O, Wk, W)) }); }
+    if (a === 'smsPrev') { need(2); const to = await recipients(db, b), nmx = {}; (await all(db, 'SELECT phone, vards FROM dl_worker')).forEach(w => nmx[w.phone] = w.vards);
+      return out({ ok: true, n: to.length, vardi: to.map(w => nmx[w.phone] || w.phone).sort((x, y) => String(x).localeCompare(y, 'lv')).slice(0, 80) }); }
     if (a === 'sms') { need(2); const t = String(b.teksts || '').trim(); if (!t) throw new Error('Ieraksti tekstu'); if (t.length > 640) throw new Error('Teksts par garu (līdz 640 zīmēm)');
       const to = await recipients(db, b); if (!to.length) throw new Error('Nav kam sūtīt');
+      if (b.ver != null && +b.ver !== to.length) throw new Error('Adresātu skaits mainījies (' + to.length + '), pārbaudi vēlreiz');
       return out({ ok: true, nosutits: await sendSms(env, to.map(w => w.phone), t, b.kam === 'obj' ? b.anorm : '') }); }
     if (a === 'atgadinat') { need(2); const o = (await objs(db)).find(x => x.anorm === b.anorm); if (!o) throw new Error('Objekts nav atrasts'); const am = b.amats === 'set' ? 'set' : 'uzk';
       let to; if (b.phone) { const ph = normPhone(b.phone); if (!ph || !(await workersAt(db, o.anorm)).some(w => w.phone === ph)) throw new Error('Šis darbinieks nav piesaistīts objektam'); to = [ph]; }   // viens cilvēks (Objektu saraksts)
