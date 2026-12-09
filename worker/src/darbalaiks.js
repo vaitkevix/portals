@@ -29,7 +29,7 @@ async function roleAt(db, W, o, S) {
   return r[0];
 }
 const SMS_API = 'https://api.sms-gate.app/3rdparty/v1';
-const DEF_CFG = { rits: '07:30', vakars: '20:00', atgadinat: true, brivdienas: false, numurs: '', noshow: '08:00' };   // noshow — «Neieradās» pārbaudes laiks (noshow.js)   // numurs — SMS telefona numurs uzlīmēm
+const DEF_CFG = { rits: '07:30', vakars: '20:00', atgadinat: true, brivdienas: false, numurs: '', noshow: '08:00', stopRem: true };   // noshow — «Neieradās» pārbaudes laiks (noshow.js)   // numurs — SMS telefona numurs uzlīmēm
 async function all(db, sql, ...a) { return (await db.prepare(sql).bind(...a).all()).results || []; }
 const hm = () => nowStr().slice(11, 16);
 const mins = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
@@ -513,7 +513,42 @@ export async function reminders(env, force) {
   }
   return { rits: a, vakars: b };
 }
-export async function cron(env) { if (env.SMS_USER) await reminders(env); }
+/* ---------- gudrais STOP atgādinājums ---------- */
+/* Mediāna (minūtēs) no pēdējo ≤20 pabeigto dienu beigu laikiem; <5 dienu — null. days = [{datums, min}] */
+export function medianEnd(days) {
+  const v = days.slice().sort((a, b) => a.datums < b.datums ? -1 : 1).slice(-20).map(x => x.min).sort((a, b) => a - b);
+  if (v.length < 5) return null; const m = v.length >> 1; return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2);
+}
+/* Vai šim darbiniekam tagad sūtīt atgādinājumu (tīra funkcija — testējama): n = pašreizējais laiks minūtēs, med = mediāna, open = šodien ir vaļējs posms, closedToday = šodien jau bija STOP */
+export function stopDue({ n, med, open, closedToday, away }) {
+  if (med == null || !open || closedToday || away) return false; if (n < 6 * 60 || n >= 22 * 60) return false; return n >= med + 60;
+}
+export async function stopReminders(env, dry) {
+  const db = env.DB, d = today(), C = await cfgOf(db), res = [];
+  if (C.stopRem === false || dow(d) > 5 || lvHolidays(+d.slice(0, 4)).has(d)) return res;
+  const n = mins(hm()); if (n < 6 * 60 || n >= 22 * 60) return res;
+  const O = await objs(db), sent = (await kv(db, 'dl:stopRemSent')) || {}, S = sent.d === d ? sent : { d, p: [] };
+  const today_ = sessions(await marksOn(db, d)).filter(s => s.phone); if (!today_.some(s => !s.beidz)) return res;
+  const hist = await marksOn(db, addDays(d, -60), addDays(d, -1)), byP = {};
+  for (const s of sessions(hist)) { if (!s.phone) continue; const x = (byP[s.phone] = byP[s.phone] || {}); (x[s.datums] = x[s.datums] || []).push(s); }
+  const AB = await absMap(db, d, d).catch(() => ({})), remVak = (await kv(db, 'dl:remVak')) === d;
+  for (const phone of [...new Set(today_.filter(s => !s.beidz).map(s => s.phone))]) {
+    if (S.p.includes(phone) || remVak) continue;
+    const W = await workerOf(db, phone); if (!W || !W.aktivs) continue;
+    const days = []; for (const [dd, ss] of Object.entries(byP[phone] || {})) { if (ss.some(x => !x.beidz)) continue; const e = Math.max(...ss.map(x => mins(x.beidz)).filter(v => v != null && v < 1440)); if (isFinite(e)) days.push({ datums: dd, min: e }); }
+    const mine = today_.filter(s => s.phone === phone), med = medianEnd(days);
+    const away = !!(AB[absKey(W.vards)] || {})[d];
+    if (!stopDue({ n, med, open: mine.some(s => !s.beidz), closedToday: false, away })) continue;
+    const ru = (await kv(db, 'dl:lang:' + phone)) === 'ru';
+    const txt = ru ? 'Не забыл нажать STOP? Если уже закончил, ответь STOP или STOP 15:30.' : 'Neaizmirsi nospiest STOP? Ja jau beidzi, atbildi STOP vai STOP 15:30.';
+    const open = mine.find(s => !s.beidz);
+    res.push({ phone, med, txt });
+    if (dry) continue;
+    await sendSms(env, [phone], txt, open.anorm); S.p.push(phone); await kvSet(db, 'dl:stopRemSent', S).run();
+  }
+  return res;
+}
+export async function cron(env) { if (env.SMS_USER) { await reminders(env); await stopReminders(env).catch(e => console.error('stopRem', e)); } }
 
 /* ---------- API portālam un lietotnei ---------- */
 const hidePh = (p) => p ? p.slice(0, 5) + '•••' + p.slice(-2) : '';
@@ -850,7 +885,7 @@ export async function api(request, env, X) {
       if (b.lang) await kvSet(db, 'dl:lang:' + p, lg).run();   // turpmākās atbildes tajā pašā valodā
       return out(Object.assign({ ok: true }, await sendWelcome(env, p, true, lg))); }
     if (a === 'saveCfg') { need(3); const c = Object.assign({}, await cfgOf(db));
-      if (okT(b.rits)) c.rits = b.rits; if (okT(b.vakars)) c.vakars = b.vakars; if (okT(b.noshow)) c.noshow = b.noshow; if (typeof b.atgadinat === 'boolean') c.atgadinat = b.atgadinat; if (typeof b.brivdienas === 'boolean') c.brivdienas = b.brivdienas; if (b.numurs != null) c.numurs = normPhone(b.numurs) || '';
+      if (okT(b.rits)) c.rits = b.rits; if (okT(b.vakars)) c.vakars = b.vakars; if (okT(b.noshow)) c.noshow = b.noshow; if (typeof b.atgadinat === 'boolean') c.atgadinat = b.atgadinat; if (typeof b.brivdienas === 'boolean') c.brivdienas = b.brivdienas; if (typeof b.stopRem === 'boolean') c.stopRem = b.stopRem; if (b.numurs != null) c.numurs = normPhone(b.numurs) || '';
       await kvSet(db, 'dl:cfg', c).run(); return out({ ok: true, cfg: c }); }
     if (a === 'noshowPreview') { need(2); const C = await cfgOf(db), d = today(); return out({ ok: true, laiks: C.noshow, on: (await smsCfg(db)).neieradas, datums: d, list: await notStarted(db, d, C.noshow || '08:00'), log: await kv(db, 'noshow:log') }); }   // I2: kas šodien nav atnācis (bez sūtīšanas)
     if (a === 'smsTxt') { need(3); return out(Object.assign({ ok: true }, await smsTxtGet(db))); }
