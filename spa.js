@@ -49,7 +49,7 @@
 
     let dead = false; const busy = new Set(), ivs = new Set(), real = [], local = Object.create(null), L = { message: [], storage: [], load: [], DOMContentLoaded: [], hashchange: [], popstate: [] };
     const vis = () => !dead && !host.hidden && host.isConnected;
-    const fixNode = (n) => { if (n && n.tagName === 'STYLE' && /(html|body|:root)/.test(n.textContent)) n.textContent = rwCss(n.textContent, base); return n; };
+    const fixNode = (n) => { if (n && n.tagName === 'STYLE' && /(html|body|:root|\d[dsl]?vh)/.test(n.textContent)) n.textContent = rwCss(n.textContent, base); return n; };
     const isScript = (n) => n && n.tagName === 'SCRIPT';
     /* <head> lietotnei: stili → ēnā (pārrakstīti), skripti → īstajā dokumentā (izpildās kā parasti) */
     ['appendChild', 'insertBefore', 'append', 'prepend'].forEach((f) => {
@@ -118,6 +118,16 @@
       scrollX: () => htmlEl.scrollLeft, scrollY: () => htmlEl.scrollTop, pageXOffset: () => htmlEl.scrollLeft, pageYOffset: () => htmlEl.scrollTop,
       innerWidth: () => host.clientWidth || innerWidth, innerHeight: () => host.clientHeight || innerHeight,
       SHEMBED: () => SHEMBED,
+      /* print(): iframe drukā tikai savu saturu — te lietotnes kopija pagaidu ēnā, pārējais portāls drukā paslēpts */
+      print: () => () => {
+        if (!document.getElementById('spa-print-css')) { const c = document.createElement('style'); c.id = 'spa-print-css'; c.textContent = '@media print{html.spa-printing body>*:not(.spa-print){display:none!important}}'; document.head.appendChild(c); }
+        const tmp = document.createElement('div'); tmp.className = 'spa-print'; const sr = tmp.attachShadow({ mode: 'open' });
+        [].forEach.call(root.childNodes, (n) => sr.appendChild(n.cloneNode(true)));
+        const st = document.createElement('style'); st.textContent = '.spa-html{position:static!important;overflow:visible!important}'; sr.appendChild(st);
+        document.body.appendChild(tmp); document.documentElement.classList.add('spa-printing');
+        const done = () => { document.documentElement.classList.remove('spa-printing'); tmp.remove(); };
+        addEventListener('afterprint', done, { once: true }); setTimeout(done, 120000); window.print();
+      },
       setInterval: () => sI, clearInterval: () => cI, setTimeout: () => sT, requestAnimationFrame: () => rAF,
       /* Leaflet: L.map('id') meklē document.getElementById — ēnā elements jāatrod pašiem */
       L: () => { const RL = window.L; if (!RL) return local.L; if (!lw || lw.t !== RL) lw = { t: RL, p: new Proxy(RL, { get: (t, q) => q === 'map' ? (el, o) => RL.map(typeof el === 'string' ? root.getElementById(el) : el, o) : t[q] }) }; return lw.p; }
