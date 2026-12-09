@@ -66,9 +66,14 @@
       get port() { return url.port; }, get pathname() { return url.pathname; }, get search() { return url.search; },
       reload() { reload(); }, assign(v) { nav(v); }, replace(v) { nav(v); }, toString() { return base + hash; }
     };
-    function nav(v) { const u = new URL(v, base); if (u.href.split('#')[0] === base && u.hash) { loc.hash = u.hash; return; } window.location.assign(u.href); }
+    function nav(v) { const u = new URL(v, base); if (u.href.split('#')[0] === base && u.hash) { loc.hash = u.hash; return; } if (/^(blob|data):/.test(u.protocol)) { window.open(u.href, '_blank'); return; } window.location.assign(u.href); }   // blob/data (dokumenta atvēršana) — jaunā cilnē, portāls paliek
     function reload() { window.location.reload(); }   // portāls pēc pārlādes atkal atver to pašu lietotni (#k)
-    const hist = { length: 1, state: null, scrollRestoration: 'auto', pushState() {}, replaceState() {}, back() {}, forward() {}, go() {} };
+    /* history: īsts (portāla) vēstures steks, ieraksti marķēti {spa:k, st}; lietotnes «Atpakaļ» (popstate) strādā kā iframe. Adrese netiek mainīta (hash — portāla). */
+    const ours = () => { const s = history.state; return s && s.spa === k ? s : null; };
+    const mkSt = (st) => Object.assign({}, history.state && typeof history.state === 'object' ? history.state : {}, { spa: k, st });
+    const hist = { get length() { return history.length; }, get state() { const s = ours(); return s ? s.st : null; }, scrollRestoration: 'auto',
+      pushState(st) { if (!dead) history.pushState(mkSt(st), ''); }, replaceState(st) { if (dead) return; if (!ours() && st == null) return; history.replaceState(mkSt(st), ''); },
+      back() { history.back(); }, forward() { history.forward(); }, go(n) { history.go(n); } };
     function fire(t, ev) { (L[t] || []).slice().forEach((f) => { try { f.call(win, ev); } catch (e) { setTimeout(() => { throw e; }); } }); }
 
     /* ---------- localStorage: tas pats, bet izmaiņas paziņo portālam (kā no iframe — storage notikums) ---------- */
@@ -99,6 +104,7 @@
       if (L[t] && L[t].indexOf(f) !== -1) { L[t].splice(L[t].indexOf(f), 1); return; }
       const i = real.findIndex((x) => x.tgt === tgt && x.t === t && x.f === f); if (i === -1) return; const x = real.splice(i, 1)[0]; x.el.removeEventListener(t, x.g, o);
     }
+    { const pop = () => { if (vis()) fire('popstate', new PopStateEvent('popstate', { state: hist.state })); }; window.addEventListener('popstate', pop); real.push({ el: window, t: 'popstate', g: pop }); }
     function destroy() { if (dead) return; dead = true; ro.disconnect(); ivs.forEach(clearInterval); ivs.clear(); real.forEach((x) => x.el.removeEventListener(x.t, x.g, x.o)); real.length = 0; Object.keys(L).forEach((t) => { L[t].length = 0; }); }
 
     /* ---------- window ---------- */
@@ -136,7 +142,8 @@
       body: () => bodyEl, documentElement: () => htmlEl, head: () => headEl, scrollingElement: () => htmlEl, defaultView: () => win, location: () => loc,
       currentScript: () => null, activeElement: () => root.activeElement || bodyEl,
       getElementById: () => (id) => root.getElementById(id),
-      querySelector: () => (s) => root.querySelector(gq(s)), querySelectorAll: () => (s) => root.querySelectorAll(gq(s)),
+      querySelector: () => (s) => root.querySelector(gq(s)) || (/^\s*(meta|link)\b/i.test(s) ? doc.head.querySelector(s) : null),   // meta/link (theme-color, manifest) — lietotnes parsētā <head>, portāla netiek aiztikts
+      querySelectorAll: () => (s) => root.querySelectorAll(gq(s)),
       getElementsByClassName: () => (c) => htmlEl.getElementsByClassName(c), getElementsByTagName: () => (t) => /^(html|body|head)$/i.test(t) ? [{ html: htmlEl, body: bodyEl, head: headEl }[t.toLowerCase()]] : htmlEl.getElementsByTagName(t),
       getElementsByName: () => (n) => root.querySelectorAll('[name="' + CSS.escape(n) + '"]'),
       elementFromPoint: () => (x, y) => root.elementFromPoint(x, y), elementsFromPoint: () => (x, y) => root.elementsFromPoint(x, y),
@@ -209,6 +216,8 @@
 
     host.__spa = { destroy, win, doc: fdoc, root, k };
     host.contentWindow = { postMessage: (data) => setTimeout(() => fire('message', new MessageEvent('message', { data, origin: location.origin, source: window }))) };
+    /* valoda: portāla SHI.set iframes paziņo ar postMessage — bez iframe paziņo mēs (lietotnes SHI klausās 'message') */
+    if (window.SHI && window.SHI.on) window.SHI.on((l) => { if (dead) return; const a = local.SHI; if (a && a.get && a.get() === l) return; fire('message', new MessageEvent('message', { data: { sh: 'lang', l }, origin: location.origin, source: window })); });
     const rm = host.remove; host.remove = function () { destroy(); return rm.call(this); };
     try { main(scope, __x, __exp); parts.filter((p) => p.defer).forEach((p) => compile(p.text, 'defer')(scope)); }
     catch (e) { destroy(); throw e; }
