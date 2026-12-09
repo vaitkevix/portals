@@ -1013,7 +1013,7 @@ const W_OPEN = () => L3('Atvērt', 'Открыть', 'Open'), W_VIEW = () => L3(
 /* #lietotne/papildu → papildu nodod lietotnei rāmī (piem. #budz/kadastrs=…) */
 const HX = (function () { const m = location.hash.match(/^#(\w+)\/(.+)$/); if (!m) return null; history.replaceState(history.state, '', '#' + m[1]); return { k: m[1], x: m[2] }; })();
 /* SPA mēģinājums (tikai ar karogu sh_spa=1 / ?spa=1): lietotne Shadow DOM bez iframe (spa.js); kļūdas gadījumā — tā pati lietotne iframe */
-const SPA = { apps: ['pl', 'ml', 'pers', 'aizv', 'skait', 'logi', 'sniegs', 'darz', 'stav', 'dl', 'izv'], on: (() => { try { const q = new URLSearchParams(location.search).get('spa'); if (q === '0') localStorage.removeItem('sh_spa'); return q === '1' || (q !== '0' && localStorage.getItem('sh_spa') === '1'); } catch (e) { return false; } })() };
+const SPA = { apps: ['pl', 'ml', 'pers', 'aizv', 'skait', 'logi', 'sniegs', 'darz', 'stav', 'dl', 'izv', 'kais', 'budz'], on: (() => { try { const q = new URLSearchParams(location.search).get('spa'); if (q === '0') localStorage.removeItem('sh_spa'); return q === '1' || (q !== '0' && localStorage.getItem('sh_spa') === '1'); } catch (e) { return false; } })() };
 const ORDER = ['aizv', 'izv', 'kais', 'pers', 'budz', 'pl', 'logi', 'sniegs', 'darz', 'stav', 'dl', 'ml', 'skait'];
 /* Grafika lietotnes: tās redz visi portāla cilvēki (skatīšanās); tiesības dod labošanu */
 const GRAF = ['pl', 'logi', 'sniegs', 'darz', 'stav', 'dl'], DARBI = ['logi', 'sniegs', 'darz', 'stav', 'dl'];
