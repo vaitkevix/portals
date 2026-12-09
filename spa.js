@@ -47,7 +47,7 @@
     const base0 = document.createElement('style'); base0.textContent = BASE_CSS; root.appendChild(base0);
     root.appendChild(headEl); htmlEl.appendChild(bodyEl);
 
-    let dead = false; const busy = new Set(), ivs = new Set(), real = [], local = Object.create(null), L = { message: [], storage: [], load: [], DOMContentLoaded: [], hashchange: [], popstate: [] };
+    let dead = false, mo2 = null; const busy = new Set(), ivs = new Set(), real = [], local = Object.create(null), L = { message: [], storage: [], load: [], DOMContentLoaded: [], hashchange: [], popstate: [] };
     const vis = () => !dead && !host.hidden && host.isConnected;
     const fixNode = (n) => { if (n && n.tagName === 'STYLE' && /(html|body|:root|\d[dsl]?vh)/.test(n.textContent)) n.textContent = rwCss(n.textContent, base); return n; };
     const isScript = (n) => n && n.tagName === 'SCRIPT';
@@ -105,7 +105,7 @@
       const i = real.findIndex((x) => x.tgt === tgt && x.t === t && x.f === f); if (i === -1) return; const x = real.splice(i, 1)[0]; x.el.removeEventListener(t, x.g, o);
     }
     { const pop = () => { if (vis()) fire('popstate', new PopStateEvent('popstate', { state: hist.state })); }; window.addEventListener('popstate', pop); real.push({ el: window, t: 'popstate', g: pop }); }
-    function destroy() { if (dead) return; dead = true; ro.disconnect(); ivs.forEach(clearInterval); ivs.clear(); real.forEach((x) => x.el.removeEventListener(x.t, x.g, x.o)); real.length = 0; Object.keys(L).forEach((t) => { L[t].length = 0; }); }
+    function destroy() { if (dead) return; dead = true; ro.disconnect(); try { mo2 && mo2.disconnect(); } catch (e) {} ivs.forEach(clearInterval); ivs.clear(); real.forEach((x) => x.el.removeEventListener(x.t, x.g, x.o)); real.length = 0; Object.keys(L).forEach((t) => { L[t].length = 0; }); }
 
     /* ---------- window ---------- */
     const WIN = {
@@ -137,7 +137,9 @@
     const WIN_NAMES = Object.keys(WIN);
     const win = new Proxy(Object.create(null), {
       get(_, p) { if (typeof p === 'symbol') return window[p]; if (WIN[p]) return WIN[p](); if (p in local) return local[p]; if (LOCAL_ONLY.test(p)) return undefined; return bind(window, window[p], p); },
-      set(_, p, v) { if (p === 'location') { nav(v); return true; } local[p] = v; return true; },
+      set(_, p, v) { if (p === 'location') { nav(v); return true; } const m = typeof p === 'string' && /^on(message|storage|load|hashchange|popstate)$/.exec(p);
+        if (m) { const t = m[1], old = local[p]; if (typeof old === 'function') remL('w', t, old); if (typeof v === 'function') addL('w', t, v); }   // window.onload = fn → kā addEventListener
+        local[p] = v; return true; },
       has(_, p) { return p in WIN || p in local || p in window; },
       deleteProperty(_, p) { delete local[p]; return true; },
       defineProperty(_, p, d) { Object.defineProperty(local, p, d); return true; },
@@ -208,21 +210,29 @@
     /* importNode jau nokopēja on… atribūtus; tos nomaina ar funkcijām tvērumā */
     const map = new Map(); { const a = doc.body.querySelectorAll('*'), b = bodyEl.querySelectorAll('*'); for (let i = 0; i < a.length && i < b.length; i++) map.set(a[i], b[i]); }
     inl.forEach(([n, at, code]) => { const el = map.get(n); if (!el) return; el.removeAttribute(at); const f = new Function('__s', 'return function(event){with(__s){' + code + '\n}}')(scope); el[at] = f; });
+    /* dinamiski (innerHTML veidnes): on…="fn()" atribūti jaunos elementos → funkcijas tvērumā (MutationObserver, izpildās pirms nākamā lietotāja notikuma) */
+    const ONA = /^on[a-z]+$/;
+    const conv = (el) => { if (!el || el.nodeType !== 1) return; [].slice.call(el.attributes).forEach((a) => { if (!ONA.test(a.name)) return; const code = a.value, at = a.name; el.removeAttribute(at); try { el[at] = new Function('__s', 'return function(event){with(__s){' + code + '\n}}')(scope); } catch (e) { console.warn('SPA on-atribūts', at, code, e); } }); };
+    const convAll = (n) => { conv(n); if (n.querySelectorAll) n.querySelectorAll('*').forEach(conv); };
+    const mo = new MutationObserver((ms) => { if (dead) return; ms.forEach((m) => { if (m.type === 'attributes') conv(m.target); else m.addedNodes.forEach(convAll); }); });
+    mo.observe(bodyEl, { childList: true, subtree: true, attributes: true });
+    mo2 = mo;
 
     /* izpilde: iekļautie skripti vienā funkcijā (kopīgi const/let/function kā vienā lapā), ārējie — atsevišķi tajā vietā */
     const ext = [], names = new Set();
     const strict = parts.some((p) => p.code && /^\s*['"]use strict['"]/.test(p.code));
     const run = parts.filter((p) => !p.defer);
-    const body = run.map((p) => { if (p.code != null) { (p.code.match(/^(?:(?:async\s+)?function\s*\*?|const|let|var|class)\s+[A-Za-z_$][\w$]*/gm) || []).forEach((m) => names.add(m.split(/[\s*]+/).pop())); return p.code.replace(/^\s*['"]use strict['"];?/, ''); }
+    const body = run.map((p) => { if (p.code != null) { const ind = ((p.code.match(/^([ \t]*)\S/m) || [])[1]) || ''; (p.code.match(new RegExp('^' + ind + '(?:(?:async\\s+)?function\\s*\\*?|const|let|var|class)\\s+[A-Za-z_$][\\w$]*', 'gm')) || []).forEach((m) => names.add(m.trim().split(/[\s*]+/).pop())); return p.code.replace(/^\s*['"]use strict['"];?/, ''); }
       ext.push(compile(p.text, p.src.split('/').pop().split('?')[0])); return '__x[' + (ext.length - 1) + '](__s);'; }).join('\n;\n');
     /* lapas augšējā līmeņa vārdi ir globāli arī ārējiem skriptiem (window.toast, SHX konfigurācijā u.c.) — dod tos kā getterus */
     WIN_NAMES.forEach((n) => names.delete(n));
-    const exp = '__exp({' + [...names].map((n) => JSON.stringify(n) + ':()=>' + n).join(',') + '});';
+    const exp = '__exp({' + [...names].map((n) => JSON.stringify(n) + ':[()=>' + n + ',(v)=>{' + n + '=v}]').join(',') + '});';
     const main = compile((strict ? "'use strict';" : '') + exp + '\n' + body, 'main');
     const __x = ext.map((f) => (s) => f(s));
     const __exp = (o) => Object.keys(o).forEach((n) => { if (n in local) return; Object.defineProperty(local, n, { configurable: true, enumerable: true,
-      get() { if (busy.has(n)) return undefined; busy.add(n); try { return o[n](); } catch (e) { if (e instanceof ReferenceError && !/before initialization/.test(e.message)) return undefined; throw e; } finally { busy.delete(n); } },
-      set(v) { Object.defineProperty(local, n, { configurable: true, enumerable: true, writable: true, value: v }); } }); });
+      get() { if (busy.has(n)) return undefined; busy.add(n); try { return o[n][0](); } catch (e) { if (e instanceof ReferenceError && !/before initialization/.test(e.message)) return undefined; throw e; } finally { busy.delete(n); } },
+      set(v) { try { o[n][1](v); } catch (e) {}   // window.fn = wrapper → ar lapas augšējā līmeņa vārdu (function/let/var) saistīto arī lexiski, kā īstā window īpašība
+        Object.defineProperty(local, n, { configurable: true, enumerable: true, writable: true, value: v }); } }); });
 
     host.__spa = { destroy, win, doc: fdoc, root, k };
     host.contentWindow = { postMessage: (data) => setTimeout(() => fire('message', new MessageEvent('message', { data, origin: location.origin, source: window }))) };
