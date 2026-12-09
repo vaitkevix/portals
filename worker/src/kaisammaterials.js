@@ -10,7 +10,7 @@ import { geocodeAddresses } from './izvesana.js';
 
 const TAB = 'Kaisāmmateriāls · Pieteikumi';
 const BAG_KG = 25, PENDING = 'Gaida piegādi', DONE = 'Piegādāts', CANCELLED = 'Atcelts';
-const DUE_DAYS = 3, DUE_MAX = 14, MAX_PHOTOS = 5, MAX_ALL = 15, AI_DAILY = 200;
+const DUE_DAYS = 3, DUE_MAX = 14, MAX_PHOTOS = 6, MAX_ALL = 15, AI_DAILY = 200;
 const HEAD = ['ID', 'Datums', 'Adrese', 'Pasūtītājs', 'Materiāls', 'Pasūtīti maisi', 'Komentārs', 'Bilde (pieteikums)', 'Statuss', 'Kurjers',
   'Bilde (pēc piegādes)', 'Piegādāti maisi', 'Kurjera komentārs', 'Piegādes laiks', 'Pasūtīts (kg)', 'Piegādāts (kg)'];
 const all = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).all()).results || [];

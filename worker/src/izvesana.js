@@ -8,7 +8,7 @@ import { audit } from './audit.js';
 import { today as todayR, addDays } from './util.js';
 
 const TAB = 'Izvešana · Pieteikumi';
-const DUE_DAYS = 7, MAX_PHOTOS = 5, MAX_AFTER = 15, BAG_M3 = 0.15, COEF_HEAVY = 0.10, COEF_MIXED = 0.05, AI_DAILY = 400;
+const DUE_DAYS = 7, MAX_PHOTOS = 6, MAX_AFTER = 15, BAG_M3 = 0.15, COEF_HEAVY = 0.10, COEF_MIXED = 0.05, AI_DAILY = 400;
 const ST_PENDING = 'Neizpildīts', ST_DONE = 'Izpildīts', ST_CANCELLED = 'Atcelts', ST_DELETED = 'Dzēsts';
 const all = async (db, sql, ...a) => (await db.prepare(sql).bind(...a).all()).results || [];
 const kvGet = async (db, k) => { const r = await db.prepare('SELECT v FROM kv WHERE k = ?').bind(k).first(); return r ? r.v : null; };
@@ -136,6 +136,8 @@ async function updateDone(env, t, d, me) {
     if (!(v >= 0 && v <= 200)) return fail('Nepareizi m³ (0–200)');
     m3 = String(v);
   }
+  /* Izvedējs (SIA) labo tikai izpildi: m³, savu komentāru, bildes. Adresi, pasūtītāju, pieteikto daudzumu un pieteikuma komentāru var mainīt tikai administrators. */
+  if (!pc.admin) d = Object.assign({}, d, { address: t.adrese, requester: t.pasutitajs, bagsEst: t.maisi, comment: t.komentars });
   const F = [['adrese', t.adrese, d.address], ['pasūtītājs', t.pasutitajs, d.requester], ['daudzums', t.maisi, d.bagsEst], ['komentārs', t.komentars, d.comment],
     ['m³', t.m3, m3], ['izvedēja komentārs', t.izv_kom, d.carrierComment === undefined ? t.izv_kom : d.carrierComment]];
   const changed = F.filter(f => String(f[1] || '').trim() !== String(f[2] == null ? '' : f[2]).trim()).map(f => f[0] === 'm³' ? 'm³ ' + (f[1] || '—') + ' → ' + f[2] : f[0]);
