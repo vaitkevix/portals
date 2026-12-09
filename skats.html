@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f1f4f2;--surface:#fff;--surface-2:#f5f7f6;--line:rgba(20,40,32,.09);--ink:#17201c;--ink-2:#47504c;--ink-3:#5f6864;--brand:#0f6b5c;--red:#b42318;
+:root{--bg:#f1f4f2;--surface:#fff;--surface-2:#f5f7f6;--line:#dfe5e2;--ink:#17201c;--ink-2:#47504c;--ink-3:#5f6864;--brand:#0f6b5c;--red:#b42318;
   --mint:#d6e8e1;--sand:#f4e4b4;--sky:#d8e6f2;--lime:#dcecc4;--aqua:#cbe9ef;--frost:#e0e6ec;--olive:#e6e7c6;--peach:#f8dcc6;--pill:#fff;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0b120f;--surface:#151d1a;--surface-2:#1b2521;--line:rgba(255,255,255,.08);--ink:#eef2ef;--ink-2:#b4bdb8;--ink-3:#9aa39e;--brand:#22a08c;--red:#f97066;
+@media (prefers-color-scheme:dark){:root{--bg:#0b120f;--surface:#151d1a;--surface-2:#1b2521;--line:#2b3833;--ink:#eef2ef;--ink-2:#b4bdb8;--ink-3:#9aa39e;--brand:#22a08c;--red:#f97066;
   --mint:#1e3a32;--sand:#3d3520;--sky:#1e2f3d;--lime:#27381c;--aqua:#173a40;--frost:#262d34;--olive:#33341c;--peach:#40291b;--pill:#1b2521;color-scheme:dark}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -24,79 +24,69 @@ body{margin:0;font-family:'Manrope',system-ui,-apple-system,'Segoe UI',sans-seri
 h1{margin:4px 0 2px;font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:-.03em;line-height:1.1;overflow-wrap:anywhere}
 .sub{margin:0;color:var(--ink-3);font-weight:700;font-size:14px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
-.mon{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+.mon{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
 .mon b{min-width:150px;text-align:center;font-weight:800;font-size:15px}
 .mon b::first-letter{text-transform:uppercase}
 button,select{font:inherit;color:inherit}
-.ib{width:44px;height:44px;border-radius:50%;border:0;background:var(--surface-2);display:grid;place-items:center;cursor:pointer}
+.ib{width:44px;height:44px;border-radius:10px;border:0;background:var(--surface-2);display:grid;place-items:center;cursor:pointer}
 .ib:disabled{opacity:.35;cursor:default}
 .ib:focus-visible,select:focus-visible,.th:focus-visible,.pr:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
-select{height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:0 36px 0 16px;font-weight:700;font-size:16px;max-width:100%;min-width:0;flex:1 1 220px;
+select{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 36px 0 16px;font-weight:700;font-size:16px;max-width:100%;min-width:0;flex:1 1 220px;
   appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
-.pr{height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:0 18px;font-weight:800;cursor:pointer;margin-left:auto}
+.pr{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 18px;font-weight:800;cursor:pointer;margin-left:auto}
 .sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 18px}
-.sc{border-radius:20px;padding:14px 16px;color:#17201c}
-@media (prefers-color-scheme:dark){.sc{color:var(--ink)}}
-.sc b{display:block;font-size:14px;font-weight:800}.sc .n{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;margin-top:6px;line-height:1.1}.sc small{font-size:12.5px;font-weight:700;opacity:.75}
+.sc,.sum .sc[class]{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.sc b{display:block;font-size:14px;font-weight:700;color:var(--ink-3)}.sc .n{display:block;font-size:28px;font-weight:800;letter-spacing:-.03em;margin-top:6px;line-height:1.1}.sc small{font-size:12.5px;font-weight:700;opacity:.75}
 .c-aizv{background:var(--mint)}.c-izv{background:var(--sand)}.c-kais{background:var(--sky)}.c-pl{background:var(--lime)}.c-logi{background:var(--aqua)}.c-sniegs{background:var(--frost)}.c-darz{background:var(--olive)}.c-stav{background:var(--peach)}
 .day{margin:0 0 14px}
 .day h2{margin:0 0 8px;font-size:14px;font-weight:800;color:var(--ink-3)}
 .day h2::first-letter{text-transform:uppercase}
-.it{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:0 0 8px;display:flex;flex-direction:column;gap:6px}
+.it{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 8px;display:flex;flex-direction:column;gap:6px}
 .it .t{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .it .a{font-weight:800;font-size:15.5px;flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
-.ch{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;color:#17201c}
+.ch{display:inline-block;padding:3px 10px;border-radius:8px;font-size:12px;font-weight:800;color:#17201c}
 @media (prefers-color-scheme:dark){.ch{color:var(--ink)}}
 .q{font-weight:800;font-size:13.5px;color:var(--ink-2)}
 .p{margin:0;font-size:13.5px;font-weight:600;color:var(--ink-2);overflow-wrap:anywhere}
 .ph{display:flex;gap:6px;flex-wrap:wrap}
 .th{width:76px;height:76px;border-radius:12px;border:0;padding:0;overflow:hidden;background:var(--surface-2);cursor:zoom-in}
 .th img{width:100%;height:100%;object-fit:cover;display:block}
-.empty,.err{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;text-align:center;font-weight:700;color:var(--ink-3)}
+.empty,.err{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;text-align:center;font-weight:700;color:var(--ink-3)}
 .err{color:var(--red)}
-.skel{height:120px;border-radius:18px;background:linear-gradient(90deg,var(--surface) 0%,var(--surface-2) 50%,var(--surface) 100%);background-size:200% 100%;animation:sk 1.2s infinite}
+.skel{height:120px;border-radius:16px;background:linear-gradient(90deg,var(--surface) 0%,var(--surface-2) 50%,var(--surface) 100%);background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}}
 .lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
 .lb.on{display:flex}.lb img{max-width:100%;max-height:100%;border-radius:10px}
-.lb button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#17201c;font-size:22px;font-weight:800;cursor:pointer}
+.lb button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:12px;border:0;background:#fff;color:#17201c;font-size:22px;font-weight:800;cursor:pointer}
 .bar[hidden],[hidden]{display:none!important}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 14px}
-.tabs button{height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:0 16px;font-weight:800;font-size:14.5px;cursor:pointer}
-.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tabs button:focus-visible,.lang button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
-.top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.lang{display:flex;gap:4px;flex:none}
-.lang button{min-width:44px;height:36px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:800;font-size:12.5px;cursor:pointer}
-.lang button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
-.form{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:12px;max-width:640px}
-.form label{display:grid;gap:6px;font-weight:800;font-size:14px}
-.form small{font-weight:600;color:var(--ink-3)}
-input,textarea{font:inherit;color:inherit}
-.form input,.form textarea,.form select{width:100%;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);padding:10px 14px;font-size:16px;font-weight:600;min-height:44px;flex:none}
-.form select{border-radius:14px}
-.form textarea{min-height:110px;resize:vertical}
-.btn{height:48px;border-radius:999px;border:0;background:var(--brand);color:#fff;font-weight:800;font-size:15.5px;padding:0 22px;cursor:pointer}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);overflow-x:auto;margin:16px 0 14px}
+.tabs button{flex:none;min-height:44px;border:0;border-bottom:2.5px solid transparent;margin-bottom:-1px;background:none;padding:0;font-weight:600;font-size:16px;color:var(--ink-3);cursor:pointer}
+.tabs button.on{font-weight:800;color:var(--brand);border-bottom-color:var(--brand)}
+.tabs button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.form{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px;max-width:640px}
+.form label{display:grid;gap:6px;font-weight:800;font-size:15px}.form small{font-weight:600;color:var(--ink-3)}
+.form input{width:100%;min-height:58px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:inherit;padding:0 16px;font:700 17px 'Manrope',system-ui,sans-serif}
+.btn{height:52px;border-radius:12px;border:0;background:var(--brand);color:#fff;font-weight:800;font-size:15.5px;padding:0 22px;cursor:pointer}
 .btn.ghost{background:var(--surface-2);color:var(--ink)}
 .btn:disabled{opacity:.5;cursor:default}
-.ok{background:var(--mint);border-radius:18px;padding:16px;font-weight:800}
-.tbl{width:100%;border-collapse:collapse;background:var(--surface);border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.tbl{width:100%;border-collapse:collapse;background:var(--surface);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
 .tbl th,.tbl td{padding:10px 12px;text-align:left;font-size:14px;border-bottom:1px solid var(--line);vertical-align:top}
 .tbl th{font-size:12px;color:var(--ink-3);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
 .tbl td.n{text-align:right;white-space:nowrap;font-weight:800}
-.st{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--surface-2)}
+.st{display:inline-block;padding:2px 10px;border-radius:8px;font-size:12px;font-weight:800;background:var(--surface-2)}
 .st.paid{background:var(--lime)}.st.late{background:#fde4e1;color:#8a1c12}
 @media (prefers-color-scheme:dark){.st.late{background:#4a1d19;color:#ffd5d0}}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 @media (max-width:560px){.tbl.inv thead{display:none}.tbl.inv tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}.tbl.inv td{border:0;padding:2px 0}.tbl.inv td.n{text-align:right}}
 .note{background:var(--sand);border-radius:16px;padding:12px 14px;font-weight:700;font-size:14px;margin:0 0 10px}
 .copy{margin:22px 0 0;text-align:center;font-size:11.5px;font-weight:700;color:var(--ink-3)}
-@media print{.bar .ib,.pr,select,.lb,.tabs,.lang{display:none!important}body{background:#fff}.it,.sc{break-inside:avoid}.mon{border:0}}
+@media print{.bar .ib,.pr,select,.lb,.tabs{display:none!important}body{background:#fff}.it,.sc{break-inside:avoid}.mon{border:0}}
 </style>
 </head>
 <body>
 <main class="wrap">
-  <div class="top"><div class="brand">SELECTUM HOME</div><div class="lang" role="group" aria-label="Valoda / Язык / Language"><button data-l="lv">LV</button><button data-l="ru">RU</button><button data-l="en">EN</button></div></div>
+  <div class="brand">SELECTUM HOME</div>
   <h1 id="cl">…</h1>
   <p class="sub" id="sub"></p>
   <div class="tabs" id="tabs" role="tablist"></div>
@@ -117,9 +107,7 @@ input,textarea{font:inherit;color:inherit}
   var k = (location.hash || '').slice(1), D = null, ym = '', obj = '', tab = 'done', PLAN = null, PIN = '', INV = null;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  /* Valoda: ?lang=ru|en (vai pēdējā izvēlētā) */
-  var LANGS = { lv: 'lv-LV', ru: 'ru-RU', en: 'en-GB' }, lang = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
-  if (!LANGS[lang]) { try { lang = localStorage.getItem('sh_lang') || ''; } catch (e) {} } if (!LANGS[lang]) lang = 'lv';
+  var LANGS = { lv: 'lv-LV', ru: 'ru-RU', en: 'en-GB' }, lang = 'lv';   // tikai latviešu (2026-12-08)
   var T = {
     lv: { title: 'Izpildītie darbi', tDone: 'Izpildīts', tPlan: 'Plānots', tReq: 'Pieteikt darbu', tInv: 'Rēķini', all: 'Visi objekti', print: 'Drukāt', prev: 'Iepriekšējais mēnesis', next: 'Nākamais mēnesis',
       parb: 'pārbaudīts', parbT: 'Darba kvalitāti pārbaudījis SELECTUM HOME vadītājs',
@@ -162,7 +150,6 @@ input,textarea{font:inherit;color:inherit}
   function fail(t) { $('out').innerHTML = '<div class="err" role="alert">' + esc(t) + '</div>'; $('prev').disabled = $('next').disabled = true; }
   function chrome() {
     document.documentElement.lang = lang;
-    document.querySelectorAll('.lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.l === lang); b.setAttribute('aria-pressed', b.dataset.l === lang); });
     $('prev').setAttribute('aria-label', L().prev); $('next').setAttribute('aria-label', L().next); $('print').textContent = L().print; $('obj').setAttribute('aria-label', L().rObj); $('lbx').setAttribute('aria-label', L().close);
     var tabs = [['done', L().tDone], ['plan', L().tPlan]];   // «Pieteikt darbu» izņemts 2026-12-08 if (D && D.pin) tabs.push(['inv', L().tInv]);
     $('tabs').innerHTML = tabs.map(function (t) { return '<button role="tab" data-t="' + t[0] + '" aria-selected="' + (tab === t[0]) + '" class="' + (tab === t[0] ? 'on' : '') + '">' + esc(t[1]) + '</button>'; }).join('');
@@ -178,7 +165,7 @@ input,textarea{font:inherit;color:inherit}
       D = j; ym = j.ym; chrome(); render();
     }).catch(function () { fail(L().net); });
   }
-  function render() { chrome(); if (tab === 'done') draw(); else if (tab === 'plan') drawPlan(); else if (tab === 'req') drawReq(); else drawInv(); }
+  function render() { chrome(); if (tab === 'done') draw(); else if (tab === 'plan') drawPlan(); else drawInv(); }
   function photos(f) { return f && f.length ? '<div class="ph">' + f.map(function (x, i) { return '<button class="th" data-f="' + esc(x) + '" aria-label="' + esc(L().photo) + ' ' + (i + 1) + '"><img loading="lazy" src="' + IMG + encodeURIComponent(x) + '&sz=w300" alt=""></button>'; }).join('') + '</div>' : ''; }
   function draw() {
     $('mon').textContent = monName(ym); $('prev').disabled = ym <= D.min; $('next').disabled = ym >= D.max;
@@ -200,32 +187,6 @@ input,textarea{font:inherit;color:inherit}
     $('out').innerHTML = '<p class="sub" style="margin:0 0 12px">' + esc(L().planH) + '</p>' + Object.keys(days).map(function (d) { return '<section class="day"><h2>' + esc(dayName(d)) + '</h2>' + days[d].map(function (r) {
       var tm = r.app === 'stav' && r.no ? '<p class="p"><b>' + esc(L().carOut) + ' ' + esc(r.no) + '</b></p>' : (r.no || r.lidz ? '<p class="p">' + (r.no ? esc(L().from) + ' ' + esc(r.no) + ' ' : '') + (r.lidz ? esc(L().to) + ' ' + esc(r.lidz) : '') + '</p>' : '');
       return '<div class="it"><div class="t"><span class="ch c-' + esc(r.app) + '">' + esc(sv(r.app)) + '</span><span class="a">' + esc(r.adrese) + '</span></div>' + tm + '</div>'; }).join('') + '</section>'; }).join('');
-  }
-  /* Pieteikums (E5): bilde samazināta pārlūkā līdz ≤1600 px JPEG, lai iekļautos 2 MB */
-  function shrink(file) { return new Promise(function (ok, no) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { var m = 1600, w = im.naturalWidth, h = im.naturalHeight, r = Math.min(1, m / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * r); c.height = Math.round(h * r); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); var d = c.toDataURL('image/jpeg', 0.82); d.length * 0.75 > 2 * 1024 * 1024 ? no(new Error(L().rErrBig)) : ok(d); }; im.onerror = function () { URL.revokeObjectURL(u); no(new Error(L().rErrBig)); }; im.src = u; }); }
-  function drawReq(done) {
-    if (done) { $('out').innerHTML = '<div class="ok" role="status">' + esc(done) + '</div><p><button class="btn ghost" id="rMore">' + esc(L().rMore) + '</button></p>'; $('rMore').onclick = function () { drawReq(); }; return; }
-    var t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset()); var td = t.toISOString().slice(0, 10);
-    var apps = Object.keys(D.reqApps || {});
-    $('out').innerHTML = '<form class="form" id="rf" novalidate>' +
-      '<label>' + esc(L().rObj) + '<select id="rO" required>' + D.objekti.map(function (a) { return '<option' + (a === obj ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('') + '</select></label>' +
-      '<label>' + esc(L().rSvc) + '<select id="rS" required><option value="">—</option>' + apps.map(function (a) { return '<option value="' + esc(a) + '">' + esc(sv(a)) + '</option>'; }).join('') + '</select></label>' +
-      '<label>' + esc(L().rDate) + ' <small>' + esc(L().rDateH) + '</small><input type="date" id="rD" min="' + td + '"></label>' +
-      '<label>' + esc(L().rDesc) + '<textarea id="rT" maxlength="1000" required placeholder="' + esc(L().rDescPh) + '"></textarea></label>' +
-      '<label>' + esc(L().rPhoto) + ' <small>' + esc(L().rPhotoH) + '</small><input type="file" id="rP" accept="image/jpeg,image/png,image/webp,image/heic,image/*"></label>' +
-      '<div id="rE" class="err" role="alert" hidden></div><button class="btn" id="rB" type="submit">' + esc(L().rSend) + '</button><small>' + esc(L().rLimit) + '</small></form>';
-    if (!D.objekti.length) $('rB').disabled = true;
-    $('rf').onsubmit = function (e) {
-      e.preventDefault(); var er = $('rE'); er.hidden = true;
-      var app = $('rS').value, txt = $('rT').value.trim(), f = $('rP').files[0];
-      var bad = function (m) { er.textContent = m; er.hidden = false; };
-      if (!app) return bad(L().rErrSvc); if (txt.length < 3) return bad(L().rErrDesc);
-      var b = $('rB'); b.disabled = true; b.textContent = L().rSending;
-      (f ? shrink(f) : Promise.resolve('')).then(function (foto) {
-        return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: k, action: 'req', adrese: $('rO').value, app: app, datums: $('rD').value, apraksts: txt, foto: foto }) }).then(function (r) { return r.json(); });
-      }).then(function (j) { if (!j.ok) throw new Error(j.error || L().load); PLAN = null; drawReq(j.lietotne ? L().rOkApp : L().rOk); })
-        .catch(function (err) { bad(/fetch|network|load failed/i.test(err.message) ? L().net : err.message); b.disabled = false; b.textContent = L().rSend; });
-    };
   }
   /* Rēķini (E7): tikai ar Skata PIN; PIN glabājas tikai šīs lapas atmiņā */
   function post(body) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: k }, body)) }).then(function (r) { return r.json(); }); }
@@ -259,8 +220,6 @@ input,textarea{font:inherit;color:inherit}
     post({ action: 'invOne', pin: PIN, nr: b.dataset.nr }).then(function (j) { if (!j.ok) { w.close(); if (j.code === 'pin' || j.code === 'rate') { INV = null; PIN = ''; drawInv(j.error); } return; } printInv(j.invoice, j.firma, w); }).catch(function () { w.close(); });
   });
   $('tabs').onclick = function (e) { var b = e.target.closest('[data-t]'); if (!b || !D) return; tab = b.dataset.t; render(); };
-  document.querySelector('.lang').onclick = function (e) { var b = e.target.closest('[data-l]'); if (!b) return; lang = b.dataset.l; try { localStorage.setItem('sh_lang', lang); } catch (x) {}
-    var u = new URL(location.href); if (lang === 'lv') u.searchParams.delete('lang'); else u.searchParams.set('lang', lang); history.replaceState(null, '', u.pathname + u.search + u.hash); if (D) render(); else chrome(); };
   $('prev').onclick = function () { ym = shift(ym, -1); load(); };
   $('next').onclick = function () { ym = shift(ym, 1); load(); };
   $('obj').onchange = function (e) { obj = e.target.value; if (D) draw(); };

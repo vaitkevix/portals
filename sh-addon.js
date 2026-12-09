@@ -31,8 +31,8 @@
   .shx-who{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--brand-soft,rgba(15,107,92,.08));font-weight:700}
   .shx-who small{display:block;font-weight:600;color:var(--ink-3,#6b7270);font-size:12px}
   .shx-menu{display:grid;gap:8px;margin:0 0 16px}
-  .shx-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:10px 14px;border-radius:10px;border:1px solid var(--line,rgba(0,0,0,.1));
-    background:var(--surface-solid,#fff);color:var(--ink,#111);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;text-align:left}
+  .shx-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:12px 14px;border-radius:12px;border:1px solid var(--line,rgba(0,0,0,.1));
+    background:var(--surface-solid,#fff);color:var(--ink,#111);font:inherit;font-size:16px;font-weight:800;cursor:pointer;text-align:left}
   .shx-menu button.red{color:#c02626}
   [data-theme="dark"] .shx-menu button.red{color:#ff8f8f}
   .shx-menu svg{flex:none}
