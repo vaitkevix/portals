@@ -1722,7 +1722,7 @@ function mkFrame(k, noSpa) {
 }
 function spaFrame(k, src) {
   const h = document.createElement('div'); h.className = 'spah'; h.dataset.app = k; h.style.cssText = 'position:absolute;inset:0;background:var(--bg)';
-  const lib = SPA.lib || (SPA.lib = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'spa.js?v=8962427a'; s.onload = ok; s.onerror = () => { SPA.lib = null; no(new Error('spa.js')); }; document.head.appendChild(s); }));
+  const lib = SPA.lib || (SPA.lib = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'spa.js?v=943bc860'; s.onload = ok; s.onerror = () => { SPA.lib = null; no(new Error('spa.js')); }; document.head.appendChild(s); }));
   lib.then(() => window.shSpa.mount(h, k, src)).then(() => h.dispatchEvent(new Event('load')), (e) => {
     console.warn('SPA → iframe', k, e); SPA.apps = SPA.apps.filter(x => x !== k); h.dispatchEvent(new Event('load'));
     if (!h.isConnected || S.frames[k] !== h) return; const f = mkFrame(k, true); f.hidden = h.hidden; h.replaceWith(f); S.frames[k] = f; frameLoading(k, f); });

@@ -25,11 +25,21 @@
   function keepTarget(e) { const inner = TG.call(e); if (inner && !Object.prototype.hasOwnProperty.call(e, 'target')) try { Object.defineProperty(e, 'target', { configurable: true, get() { return TG.call(this) || inner; } }); } catch (x) {} }
   const LOCAL_ONLY = /^(SH[A-Z]*|__sh\w*)$/;   // lietotnes kopīgie palīgi (SHX, SHXR, SHI, __shApv) — portālam ir savi
 
+  /* valodas paziņojums: SHI.on nav atrakstīšanās — reģistrējam vienu reizi, aizvērtās lietotnes paši izņemamies no kopas */
+  const langSubs = new Set();
+  function onLang() { if (window.__shSpaLang || !window.SHI || !window.SHI.on) return; window.__shSpaLang = 1; window.SHI.on((l) => langSubs.forEach((f) => f(l))); }
+
+  /* mount ar tīrīšanu: ja kaut kas neizdodas pēc ēnas izveides, noņem visus novērotājus/klausītājus (portāls tad atver iframe) */
   async function mount(host, k, src) {
+    try { return await mount1(host, k, src); }
+    catch (e) { try { host.__spa && host.__spa.destroy(); } catch (x) {} throw e; }
+  }
+  async function mount1(host, k, src) {
     const url = new URL(src, location.href), base = url.href.split('#')[0];
     const r = await fetch(base, { credentials: 'same-origin', cache: 'no-cache' });
     if (!r.ok) throw new Error('HTML ' + r.status);
     const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    if (!host.isConnected) return host;   // lietotni aizvēra, kamēr ielādējās — nekas nav jāveido
     if (doc.querySelector('meta[name="sh-spa"][content="no"]')) throw new Error('lietotne atteicās no SPA');
 
     /* ---------- vide ---------- */
@@ -47,7 +57,8 @@
     const base0 = document.createElement('style'); base0.textContent = BASE_CSS; root.appendChild(base0);
     root.appendChild(headEl); htmlEl.appendChild(bodyEl);
 
-    let dead = false, mo2 = null; const busy = new Set(), ivs = new Set(), real = [], local = Object.create(null), L = { message: [], storage: [], load: [], DOMContentLoaded: [], hashchange: [], popstate: [] };
+    let dead = false, mo2 = null, mo3 = null, langFn = null; const busy = new Set(), ivs = new Set(), real = [], local = Object.create(null), L = { message: [], storage: [], load: [], DOMContentLoaded: [], hashchange: [], popstate: [] };
+    host.__spa = { destroy: () => destroy(), k };   // agrīns — mount() kļūdas gadījumā var iztīrīt
     const vis = () => !dead && !host.hidden && host.isConnected;
     const fixNode = (n) => { if (n && n.tagName === 'STYLE' && /(html|body|:root|\d[dsl]?vh)/.test(n.textContent)) n.textContent = rwCss(n.textContent, base); return n; };
     const isScript = (n) => n && n.tagName === 'SCRIPT';
@@ -94,18 +105,20 @@
       if (!f) return;
       if (tgt === 'w' && L[t]) { if (L[t].indexOf(f) === -1) L[t].push(f); return; }
       if (tgt === 'd' && (t === 'DOMContentLoaded' || t === 'readystatechange')) { if (L.DOMContentLoaded.indexOf(f) === -1) L.DOMContentLoaded.push(f); return; }
+      const cap = o === true || !!(o && o.capture);
+      if (real.some((x) => x.tgt === tgt && x.t === t && x.f === f && x.cap === cap)) return;   // kā addEventListener: tas pats (tips, funkcija, capture) netiek reģistrēts divreiz
       let el, g;
       if (tgt === 'w') { el = t === 'scroll' ? htmlEl : window; g = KEYS.test(t) || t === 'resize' ? function (e) { if (vis()) return f.call(win, e); } : function (e) { if (!dead) return f.call(win, e); }; }
       else if (t === 'visibilitychange' || t === 'selectionchange' || KEYS.test(t)) { el = document; g = KEYS.test(t) ? function (e) { if (vis()) return f.call(fdoc, e); } : function (e) { if (!dead) return f.call(fdoc, e); }; }
       else { el = root; g = f; }
-      real.push({ tgt, t, f, el, g, o }); el.addEventListener(t, g, o);
+      real.push({ tgt, t, f, el, g, o, cap }); el.addEventListener(t, g, o);
     }
     function remL(tgt, t, f, o) {
       if (L[t] && L[t].indexOf(f) !== -1) { L[t].splice(L[t].indexOf(f), 1); return; }
       const i = real.findIndex((x) => x.tgt === tgt && x.t === t && x.f === f); if (i === -1) return; const x = real.splice(i, 1)[0]; x.el.removeEventListener(t, x.g, o);
     }
     { const pop = () => { if (vis()) fire('popstate', new PopStateEvent('popstate', { state: hist.state })); }; window.addEventListener('popstate', pop); real.push({ el: window, t: 'popstate', g: pop }); }
-    function destroy() { if (dead) return; dead = true; ro.disconnect(); try { mo2 && mo2.disconnect(); } catch (e) {} ivs.forEach(clearInterval); ivs.clear(); real.forEach((x) => x.el.removeEventListener(x.t, x.g, x.o)); real.length = 0; Object.keys(L).forEach((t) => { L[t].length = 0; }); }
+    function destroy() { if (dead) return; dead = true; ro.disconnect(); try { mo2 && mo2.disconnect(); mo3 && mo3.disconnect(); } catch (e) {} if (langFn) langSubs.delete(langFn); ivs.forEach(clearInterval); ivs.clear(); real.forEach((x) => x.el.removeEventListener(x.t, x.g, x.o)); real.length = 0; Object.keys(L).forEach((t) => { L[t].length = 0; }); }
 
     /* ---------- window ---------- */
     const WIN = {
@@ -204,6 +217,7 @@
     doc.body.querySelectorAll('*').forEach((n) => [].slice.call(n.attributes).forEach((a) => { if (/^on[a-z]+$/.test(a.name)) { inl.push([n, a.name, a.value]); } }));
 
     const heads = await Promise.all(styleJobs);
+    if (!host.isConnected || dead) { destroy(); return host; }   // aizvērta ielādes laikā (piem. «Mēģināt vēlreiz» nomainīja uz iframe)
     heads.forEach((s) => headEl.appendChild(s));
     [].slice.call(doc.body.childNodes).forEach((n) => bodyEl.appendChild(document.importNode(n, true)));
     root.appendChild(htmlEl);
@@ -235,9 +249,11 @@
         Object.defineProperty(local, n, { configurable: true, enumerable: true, writable: true, value: v }); } }); });
 
     host.__spa = { destroy, win, doc: fdoc, root, k };
+    /* aizvērts jebkādā veidā (replaceWith, replaceChildren, parent.innerHTML), ne tikai host.remove() — tīra */
+    if (host.parentNode) { mo3 = new MutationObserver(() => { if (!host.isConnected) destroy(); }); mo3.observe(host.parentNode, { childList: true }); }
     host.contentWindow = { postMessage: (data) => setTimeout(() => fire('message', new MessageEvent('message', { data, origin: location.origin, source: window }))) };
     /* valoda: portāla SHI.set iframes paziņo ar postMessage — bez iframe paziņo mēs (lietotnes SHI klausās 'message') */
-    if (window.SHI && window.SHI.on) window.SHI.on((l) => { if (dead) return; const a = local.SHI; if (a && a.get && a.get() === l) return; fire('message', new MessageEvent('message', { data: { sh: 'lang', l }, origin: location.origin, source: window })); });
+    onLang(); langFn = (l) => { if (dead) return; const a = local.SHI; if (a && a.get && a.get() === l) return; fire('message', new MessageEvent('message', { data: { sh: 'lang', l }, origin: location.origin, source: window })); }; langSubs.add(langFn);
     const rm = host.remove; host.remove = function () { destroy(); return rm.call(this); };
     try { main(scope, __x, __exp); parts.filter((p) => p.defer).forEach((p) => compile(p.text, 'defer')(scope)); }
     catch (e) { destroy(); throw e; }
