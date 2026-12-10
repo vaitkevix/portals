@@ -1299,9 +1299,9 @@ const ACTIONS = {
       const nm = (x) => String(x || '').trim().toLowerCase();
       for (const b of Object.keys(byBrig)) {
         const ph = [...new Set((crews[b] || []).map(n => (W.find(w => nm(w.vards) === nm(n)) || {}).phone).filter(Boolean))]; if (!ph.length) continue;
-        const L = byBrig[b].map(j => '- ' + j.adrese + (j.tips ? ' (' + j.tips + ')' : '') + (K[j.anorm] ? ' START ' + K[j.anorm] : ''));
+        const L = byBrig[b].map(j => '- ' + j.adrese + (j.tips ? ' (' + String(j.tips).replace(/Uzkopēja/g, 'Apkopējs').replace(/uzkopēja/g, 'apkopējs') + ')' : '') + (K[j.anorm] ? ' START ' + K[j.anorm] : ''));
         const ask = await darbalaiks.smsOn(X.db, 'aizv_ja');   // B4: atbilde JĀ / NĒ
-        await darbalaiks.sendSms(X.env, ph, 'SH Aizvietošana ' + lvDate(r.date) + ':\n' + L.join('\n') + '\nPiekļuves kodi — brigādes saitē vai pie vadītāja.' + (ask ? '\nAtbildi: JA vai NE' : ''), byBrig[b][0].anorm).catch(e => console.error('aizv sms', e));
+        await darbalaiks.sendSms(X.env, ph, 'SH Aizvietošana ' + lvDate(r.date) + ':\n' + L.join('\n') + (ask ? '\nAtbildi: JA vai NE' : ''), byBrig[b][0].anorm).catch(e => console.error('aizv sms', e));
         if (ask) { const v = { datums: r.date, brig: b, vaditaji: [...new Set(byBrig[b].map(j => j.vaditajs).filter(Boolean))], t: now() };
           await X.db.batch(ph.map(p => X.st('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', 'aizv:ask:' + darbalaiks.normPhone(p), JSON.stringify(v)))).catch(e => console.error('aizv ask', e)); }
       }

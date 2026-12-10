@@ -173,24 +173,32 @@ const gwAuth = (env) => 'Basic ' + btoa(env.SMS_USER + ':' + env.SMS_PASS);
 export async function sendSms(env, to, text, anorm) {
   const db = env.DB, list = [...new Set((to || []).map(normPhone).filter(Boolean))]; if (!list.length) return 0;
   text = gsm(text);
-  let st = 'nav vārtejas';
+  let st = 'nav vārtejas', sent = 0;
   for (let i = 0; i < list.length; i += 50) {
     const part = list.slice(i, i + 50);
     let gid = '';
+    // Dublēšanās aizsardzība: tas pats teksts tam pašam numuram pēdējās 45 s netiek sūtīts vēlreiz
+    const recent = [];
+    for (const ph of part) { const r0 = await db.prepare("SELECT 1 FROM dl_sms WHERE virziens = 'izej' AND phone = ? AND teksts = ? AND statuss NOT LIKE 'kļūda%' AND laiks >= ? LIMIT 1").bind(ph, String(text).slice(0, 640), new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Riga', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(Date.now() - 45000))).first().catch(() => null); if (r0) recent.push(ph); }
+    const send = part.filter(ph => !recent.includes(ph)); if (!send.length) continue;
     if (env.SMS_USER && env.SMS_PASS) {
+      const cid = crypto.randomUUID();   // viens id visiem mēģinājumiem — pēc taimauta/5xx vispirms pārbauda, vai vārteja jau pieņēma
       for (let t = 0; t < 4; t++) {   // 429 = vārteja «pārāk bieži» → mēģina vēlreiz (2, 5, 10 s)
-        try { const r = await fetch(SMS_API + '/messages', { method: 'POST', headers: { Authorization: gwAuth(env), 'Content-Type': 'application/json' },
-            body: JSON.stringify({ textMessage: { text: String(text).slice(0, 640) }, phoneNumbers: part, ttl: 3600 }) });
-          if (r.ok) { st = 'rindā'; try { gid = String((await r.json()).id || ''); } catch (e) {} break; }   // telefons vēl nav aizsūtījis — statusu atjauno webhook sms:sent/delivered/failed
+        try {
+          if (t > 0) { const c = await fetch(SMS_API + '/messages/' + cid, { headers: { Authorization: gwAuth(env) } }).catch(() => null); if (c && c.ok) { st = 'rindā'; gid = cid; break; } }
+          const r = await fetch(SMS_API + '/messages', { method: 'POST', headers: { Authorization: gwAuth(env), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: cid, textMessage: { text: String(text).slice(0, 640) }, phoneNumbers: send, ttl: 3600 }) });
+          if (r.ok) { st = 'rindā'; gid = cid; try { gid = String((await r.json()).id || cid); } catch (e) {} break; }   // telefons vēl nav aizsūtījis — statusu atjauno webhook sms:sent/delivered/failed
           st = 'kļūda ' + r.status; console.error('sms', r.status, (await r.text()).slice(0, 200));
           if ((r.status !== 429 && r.status < 500) || t === 3) break;
           const ra = +r.headers.get('Retry-After'); await new Promise(z => setTimeout(z, Math.min(15, ra > 0 ? ra : [2, 5, 10][t]) * 1000)); }
         catch (e) { st = 'kļūda'; console.error('sms', e); if (t === 3) break; await new Promise(z => setTimeout(z, 2000)); }
       }
     }
-    for (const p of part) await logSms(db, 'izej', p, anorm, text, st, gid);
+    for (const p of send) await logSms(db, 'izej', p, anorm, text, st, gid);
+    sent += send.length;
   }
-  return list.length;
+  return sent;
 }
 
 /* Jaunam darbiniekam — īsa instrukcija ar viņa objektu kodiem (sūta vienreiz; atkārtoti — ar pogu). kv dl:welcome:<tel> = laiks */
@@ -249,17 +257,17 @@ async function addMark(db, m) {
 /* SMS atbilžu veidnes (2026-12-08): [atslēga, nosaukums, LV, RU, mainīgie]. Admins var pārrakstīt — kv dl:tpl { k: { lv, ru } }.
  * {mainīgais} aizstāj ar vērtību; rinda, kurā visi mainīgie ir tukši, izkrīt (piem. «Vadītājs: {vaditajs_tel}»). */
 export const TPL = [
-  ['start_ok', 'START — darbs sākts', '{adrese}\n{amats} darbā no {laiks}\nBeigās sūti STOP\nSlimības lapa slēgta līdz {slimiba_lidz}', '{adrese}\n{amats} на работе с {laiks}\nВ конце отправь STOP\nБольничный закрыт до {slimiba_lidz}', 'adrese, amats, laiks, slimiba_lidz'],
-  ['jau_darba', 'START — jau darbā', '{adrese}\nJau esi darbā kopš {sak}\nBeigās sūti STOP', '{adrese}\nТы уже на работе с {sak}\nВ конце отправь STOP', 'adrese, sak'],
+  ['start_ok', 'START — darbs sākts', '{adrese}\nDarbā no {laiks}\nBeigās sūti STOP\nSlimības lapa līdz {slimiba_lidz}', '{adrese}\nНа работе с {laiks}\nВ конце отправь STOP\nБольничный до {slimiba_lidz}', 'adrese, amats, laiks, slimiba_lidz'],
+  ['jau_darba', 'START — jau darbā', '{adrese}\nJau darbā kopš {sak}\nBeigās sūti STOP', '{adrese}\nУже на работе с {sak}\nВ конце отправь STOP', 'adrese, sak'],
   ['kods_nav', 'START — kods nav atrasts', 'Kods {kods} nav atrasts.\nPārbaudi kodu uz uzlīmes un sūti vēlreiz, piem.:\nSTART 104', 'Код {kods} не найден.\nПроверь код на наклейке и отправь ещё раз, напр.:\nSTART 104', 'kods'],
   ['start_bez', 'START — bez koda', 'Sūti START un objekta kodu no uzlīmes, piem.:\nSTART 104', 'Отправь START и код объекта с наклейки, напр.:\nSTART 104', ''],
   ['ne_tavs', 'START — nav tavs objekts', 'Kods {kods} ({adrese}) nav tavos objektos.\nTavi kodi: {tavi_kodi}\nJa strādā šeit - zvani darbu vadītājam.', 'Код {kods} ({adrese}) не в твоих объектах.\nТвои коды: {tavi_kodi}\nЕсли работаешь здесь - позвони руководителю.', 'kods, adrese, tavi_kodi'],
-  ['stop_ok', 'STOP — darbs beigts', '{adrese}\nDarbs beigts {laiks} ({ilgums})\nPaldies!', '{adrese}\nРабота окончена {laiks} ({ilgums})\nСпасибо!', 'adrese, laiks, ilgums'],
-  ['stop_nav', 'STOP — šodien nav START', 'Šodien nav atzīmēts darba sākums.\nSākot darbu sūti:\nSTART kods', 'Сегодня начало работы не отмечено.\nНачиная работу отправь:\nSTART код', ''],
+  ['stop_ok', 'STOP — darbs beigts', '{adrese}\nBeigts {laiks} ({ilgums})', '{adrese}\nЗакончено {laiks} ({ilgums})', 'adrese, laiks, ilgums'],
+  ['stop_nav', 'STOP — šodien nav START', 'Šodien nav START.\nSūti: START kods', 'Сегодня нет START.\nОтправь: START код', ''],
   ['stop_vakar', 'STOP — vakar palika bez STOP', 'Šodien nav atzīmēts darba sākums.\nVakar {adrese} palika bez STOP - sūti: VAKAR un beigu laiku, piem. VAKAR 17:00', 'Сегодня начало работы не отмечено.\nВчера {adrese} остался без STOP - отправь: VAKAR и время, напр. VAKAR 17:00', 'adrese'],
-  ['stat_darba', '? — ir darbā', '{adrese}\nTu esi darbā kopš {sak}\nBeigās sūti STOP', '{adrese}\nТы на работе с {sak}\nВ конце отправь STOP', 'adrese, sak'],
+  ['stat_darba', '? — ir darbā', '{adrese}\nDarbā kopš {sak}\nBeigās sūti STOP', '{adrese}\nНа работе с {sak}\nВ конце отправь STOP', 'adrese, sak'],
   ['stat_beidza', '? — šodien jau beidza', 'Šodien: {adrese}\n{sak}-{beidz}\nŠobrīd neesi darbā.', 'Сегодня: {adrese}\n{sak}-{beidz}\nСейчас не на работе.', 'adrese, sak, beidz'],
-  ['stat_nav', '? — šodien nav atzīmējies', 'Šodien neesi atzīmējies.\nSākot darbu sūti:\nSTART kods', 'Сегодня не отмечался.\nНачиная работу отправь:\nSTART код', ''],
+  ['stat_nav', '? — šodien nav atzīmējies', 'Šodien neesi atzīmējies.\nSūti: START kods', 'Сегодня не отмечался.\nОтправь: START код', ''],
   ['stundas', 'STUNDAS — manas stundas', 'Šis mēnesis: {sis_h} h, {sis_d} dienas\nBez STOP: {bez_stop}\nIepriekšējais: {iepr_h} h, {iepr_d} dienas', 'Этот месяц: {sis_h} ч, {sis_d} дн.\nБез STOP: {bez_stop}\nПрошлый: {iepr_h} ч, {iepr_d} дн.', 'sis_h, sis_d, bez_stop, iepr_h, iepr_d'],
   ['labot_ok', 'VAKAR — labojums pieņemts', '{adrese} ({datums}) {laiks}\nPieņemts, gaida vadītāja apstiprinājumu.', '{adrese} ({datums}) {laiks}\nПринято, ждёт подтверждения руководителя.', 'adrese, datums, laiks'],
   ['labot_err', 'VAKAR — laiks nav saprotams', 'Laiks nav saprotams. Piem.: VAKAR 8-17', 'Непонятное время. Напр.: VAKAR 8-17', ''],
@@ -501,14 +509,14 @@ export async function reminders(env, force) {
       if (!(am === 'uzk' ? o.vajag_uzk : o.vajag_set) || roleState(S, o.anorm, am).statuss !== 'nav') continue;
       const to = [...new Set(W.filter(w => w.anorm === o.anorm && fits(w.amats, am) && !sent.has(w.phone) && !S.some(s => s.phone === w.phone && s.anorm === o.anorm)).map(w => w.phone))];
       to.forEach(p => sent.add(p));
-      if (to.length) a += await sendSms(env, to, 'Atgādinājums: ' + o.adrese + '\nŠodien neesi atzīmējies darbā.\nSākot darbu sūti:\nSTART ' + o.kods, o.anorm);
+      if (to.length) a += await sendSms(env, to, o.adrese + '\nNeesi atzīmējies.\nSūti: START ' + o.kods, o.anorm);
     } }
     await done('dl:remRits');
   }
   if (F.vakars && (force ? force === 'vakars' : (mins(t) >= mins(C.vakars) && mins(t) < mins(C.vakars) + 120)) && await due('dl:remVak')) {
     const O = await objs(db), open = sessions(await marksOn(db, d)).filter(s => !s.beidz && s.phone);
     for (const s of open) { const o = O.find(x => x.anorm === s.anorm) || { adrese: s.anorm };
-      b += await sendSms(env, [s.phone], o.adrese + '\nTu joprojām esi atzīmēts darbā.\nJa esi beidzis, sūti STOP', s.anorm); }
+      b += await sendSms(env, [s.phone], o.adrese + '\nVēl darbā? Ja beidzi, sūti STOP', s.anorm); }
     await done('dl:remVak');
   }
   return { rits: a, vakars: b };
@@ -540,7 +548,7 @@ export async function stopReminders(env, dry) {
     const away = !!(AB[absKey(W.vards)] || {})[d];
     if (!stopDue({ n, med, open: mine.some(s => !s.beidz), closedToday: false, away, sak: Math.max(...mine.filter(s => !s.beidz).map(s => mins(s.sak) || 0)) })) continue;
     const ru = (await kv(db, 'dl:lang:' + phone)) === 'ru';
-    const txt = ru ? 'Не забыл нажать STOP? Если уже закончил, ответь STOP или STOP 15:30.' : 'Neaizmirsi nospiest STOP? Ja jau beidzi, atbildi STOP vai STOP 15:30.';
+    const txt = ru ? 'Не забыл STOP? Если закончил, отправь STOP или STOP 15:30.' : 'Neaizmirsi STOP? Ja jau beidzi, sūti STOP vai STOP 15:30.';
     const open = mine.find(s => !s.beidz);
     res.push({ phone, med, txt });
     if (dry) continue;
@@ -764,7 +772,7 @@ export async function api(request, env, X) {
     if (a === 'atgadinat') { need(2); const o = (await objs(db)).find(x => x.anorm === b.anorm); if (!o) throw new Error('Objekts nav atrasts'); const am = b.amats === 'set' ? 'set' : 'uzk';
       let to; if (b.phone) { const ph = normPhone(b.phone); if (!ph || !(await workersAt(db, o.anorm)).some(w => w.phone === ph)) throw new Error('Šis darbinieks nav piesaistīts objektam'); to = [ph]; }   // viens cilvēks (Objektu saraksts)
       else to = (await recipients(db, { kam: 'obj', anorm: o.anorm, amats: am })).map(w => w.phone); if (!to.length) throw new Error('Šim objektam nav ' + (am === 'set' ? 'sētnieka' : 'apkopēja') + ' ar tālruni');
-      return out({ ok: true, nosutits: await sendSms(env, to, 'Atgādinājums: ' + o.adrese + '\nNeesi atzīmējies darbā.\nSākot darbu sūti:\nSTART ' + o.kods, o.anorm) }); }
+      return out({ ok: true, nosutits: await sendSms(env, to, o.adrese + '\nNeesi atzīmējies.\nSūti: START ' + o.kods, o.anorm) }); }
     if (a === 'gaida') { need(2); let L = (await kv(db, 'dl:pending')) || [];
       if (W < 3) { const m = await myPhones(db, me.name); L = L.filter(p => m.phones.indexOf(p.phone) !== -1 || m.objekti.indexOf(p.anorm) !== -1); }
       const O = await objs(db); return out({ ok: true, gaida: L.map(p => Object.assign({ adrese: (O.find(o => o.anorm === p.anorm) || {}).adrese || '' }, p)) }); }
