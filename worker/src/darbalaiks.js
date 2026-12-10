@@ -229,6 +229,15 @@ export async function welcomeParts(db, phone, lang) {   // lang 'ru' — krievis
   if (cur) parts.push(cur);
   return parts;
 }
+/* Vienreizēja izsūtīšana: kv dl:backfill = 'YYYY-MM-DD' → sveiciena SMS tiem, kuru piesaiste apstiprināta šajā dienā un sveiciens vēl nav sūtīts. Pēc darba atslēgu izdzēš. */
+export async function backfillWelcome(env) {
+  const db = env.DB, d = await kv(db, 'dl:backfill'); if (!d || !/^\d{4}-\d\d-\d\d$/.test(String(d))) return;
+  await db.prepare("DELETE FROM kv WHERE k = 'dl:backfill'").run();   // vispirms izdzēš — lai atkārtots trigeris nesūta divreiz
+  const R = await all(db, "SELECT DISTINCT a.phone FROM dl_assign a JOIN dl_worker w ON w.phone = a.phone WHERE a.statuss = 'apstiprinats' AND w.aktivs = 1 AND a.apst_laiks >= ?", d);
+  let sent = 0, skip = 0;
+  for (const r of R) { try { const x = await sendWelcome(env, r.phone, false); if (x.sent) sent++; else skip++; } catch (e) { console.error('dl backfill', e); } }
+  await kvSet(db, 'dl:backfill:res', d + ' · nosūtīts ' + sent + ', izlaists ' + skip).run();
+}
 export async function sendWelcome(env, phone, force, lang) {
   const db = env.DB, key = 'dl:welcome:' + phone;
   if (!force && await kv(db, key)) return { sent: false, why: 'jau nosūtīts' };

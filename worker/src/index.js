@@ -111,6 +111,7 @@ export default {
     J('izvDrain', () => izvDrain(env, ctx, 60000));
     J('aizvCarry', () => carryOver(new Ctx(env, ctx)));
     J('sessClean', async () => { const t = today(); if ((await kvGet(env.DB, 'sessClean:last')) === t) return; await cleanSessions(env.DB); await kvSet(env.DB, 'sessClean:last', t).run(); });
+    J('dlBackfill', () => darbalaiks.backfillWelcome(env));
     J('plCron', () => plCron(env));
     J('backup', () => backupD1(env));
     J('foto', () => foto.migrateDrive(env));
