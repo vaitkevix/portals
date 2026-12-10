@@ -281,6 +281,9 @@ export const TPL = [
   ['boj_kods_nav', 'BOJ — kods nav atrasts', 'Kods {kods} nav atrasts.\nPiem.: BOJ 104 nedeg lampa 2. stāvā', 'Код {kods} не найден.\nНапр.: BOJ 104 не горит лампа на 2 этаже', 'kods'],
   ['boj_bez', 'BOJ — bez koda', 'Norādi objekta kodu, piem.:\nBOJ 104 nedeg lampa 2. stāvā', 'Укажи код объекта, напр.:\nBOJ 104 не горит лампа на 2 этаже', ''],
   ['nesapratu', 'Nesaprasta ziņa', 'Nesapratu.\nSTART kods - sākot darbu\nSTOP - beidzot\n? - statuss\nSTUNDAS - manas stundas\nVadītājs: {vaditajs_tel}', 'Не понял.\nSTART код - начало работы\nSTOP - конец\n? - статус\nSTUNDAS - мои часы\nРуководитель: {vaditajs_tel}', 'vaditajs_tel'],
+  ['rem_start', 'Atgādinājums rītā (07:30) un vadītāja poga', '{adrese}\nNeesi atzīmējies.\nSūti: START {kods}', '{adrese}\nТы не отметился.\nОтправь: START {kods}', 'adrese, kods'],
+  ['rem_vakars', 'Atgādinājums vakarā (20:00)', '{adrese}\nVēl darbā? Ja beidzi, sūti STOP', '{adrese}\nЕщё на работе? Если закончил, отправь STOP', 'adrese'],
+  ['rem_stop', 'Atgādinājums pēc parastā beigu laika', 'Neaizmirsi STOP? Ja jau beidzi, sūti STOP vai STOP 15:30.', 'Не забыл STOP? Если закончил, отправь STOP или STOP 15:30.', ''],
   ['nereg', 'Nezināms numurs', 'Numurs nav reģistrēts SH Darba laikā.\nZvani darbu vadītājam.', 'Номер не зарегистрирован в SH.\nПозвони руководителю.', ''],
   ['off', 'Funkcija izslēgta', 'Šī SMS funkcija nav ieslēgta. Jautā vadītājam.', 'Эта SMS-функция не включена. Спроси руководителя.', '']];
 const TPLM = Object.fromEntries(TPL.map(x => [x[0], x]));
@@ -310,7 +313,8 @@ export async function smsTxtGet(db) {
 export async function smsTxtSave(db, b) {
   const o = {}, al = {}, seen = {};
   for (const [k, x] of Object.entries((b && b.tpl) || {})) { if (!TPLM[k]) continue; const z = {};
-    for (const L of ['lv', 'ru']) { const t = String((x || {})[L] || '').replace(/\r/g, '').trim(); if (t.length > 480) throw new Error('«' + TPLM[k][1] + '»: teksts par garu (līdz 480 zīmēm)'); if (t && t !== TPLM[k][L === 'lv' ? 2 : 3]) z[L] = t; }
+    for (const L of ['lv', 'ru']) { const t = String((x || {})[L] || '').replace(/\r/g, '').trim(); if (t.length > 320) throw new Error('«' + TPLM[k][1] + '»: teksts par garu (līdz 320 zīmēm)');
+      const okV = (TPLM[k][4] || '').split(', '); for (const m of t.matchAll(/\{(\w+)\}/g)) if (okV.indexOf(m[1]) === -1) throw new Error('«' + TPLM[k][1] + '»: nezināms mainīgais {' + m[1] + '}'); if (t && t !== TPLM[k][L === 'lv' ? 2 : 3]) z[L] = t; }
     if (z.lv || z.ru) o[k] = z; }
   for (const [k, , bi] of CMDS) { const L = [];
     for (const w0 of ((b && b.cmds) || {})[k] || []) { const w = String(w0 || '').trim().toUpperCase(); if (!w) continue; const kk = cmdKey(w);
@@ -509,14 +513,14 @@ export async function reminders(env, force) {
       if (!(am === 'uzk' ? o.vajag_uzk : o.vajag_set) || roleState(S, o.anorm, am).statuss !== 'nav') continue;
       const to = [...new Set(W.filter(w => w.anorm === o.anorm && fits(w.amats, am) && !sent.has(w.phone) && !S.some(s => s.phone === w.phone && s.anorm === o.anorm)).map(w => w.phone))];
       to.forEach(p => sent.add(p));
-      if (to.length) a += await sendSms(env, to, o.adrese + '\nNeesi atzīmējies.\nSūti: START ' + o.kods, o.anorm);
+      if (to.length) a += await sendSms(env, to, mkT('lv', await kv(db, 'dl:tpl'))('rem_start', { adrese: o.adrese, kods: o.kods }), o.anorm);
     } }
     await done('dl:remRits');
   }
   if (F.vakars && (force ? force === 'vakars' : (mins(t) >= mins(C.vakars) && mins(t) < mins(C.vakars) + 120)) && await due('dl:remVak')) {
     const O = await objs(db), open = sessions(await marksOn(db, d)).filter(s => !s.beidz && s.phone);
     for (const s of open) { const o = O.find(x => x.anorm === s.anorm) || { adrese: s.anorm };
-      b += await sendSms(env, [s.phone], o.adrese + '\nVēl darbā? Ja beidzi, sūti STOP', s.anorm); }
+      b += await sendSms(env, [s.phone], mkT('lv', await kv(db, 'dl:tpl'))('rem_vakars', { adrese: o.adrese }), s.anorm); }
     await done('dl:remVak');
   }
   return { rits: a, vakars: b };
@@ -548,7 +552,7 @@ export async function stopReminders(env, dry) {
     const away = !!(AB[absKey(W.vards)] || {})[d];
     if (!stopDue({ n, med, open: mine.some(s => !s.beidz), closedToday: false, away, sak: Math.max(...mine.filter(s => !s.beidz).map(s => mins(s.sak) || 0)) })) continue;
     const ru = (await kv(db, 'dl:lang:' + phone)) === 'ru';
-    const txt = ru ? 'Не забыл STOP? Если закончил, отправь STOP или STOP 15:30.' : 'Neaizmirsi STOP? Ja jau beidzi, sūti STOP vai STOP 15:30.';
+    const txt = mkT(ru ? 'ru' : 'lv', await kv(db, 'dl:tpl'))('rem_stop', {});
     const open = mine.find(s => !s.beidz);
     res.push({ phone, med, txt });
     if (dry) continue;
@@ -772,7 +776,7 @@ export async function api(request, env, X) {
     if (a === 'atgadinat') { need(2); const o = (await objs(db)).find(x => x.anorm === b.anorm); if (!o) throw new Error('Objekts nav atrasts'); const am = b.amats === 'set' ? 'set' : 'uzk';
       let to; if (b.phone) { const ph = normPhone(b.phone); if (!ph || !(await workersAt(db, o.anorm)).some(w => w.phone === ph)) throw new Error('Šis darbinieks nav piesaistīts objektam'); to = [ph]; }   // viens cilvēks (Objektu saraksts)
       else to = (await recipients(db, { kam: 'obj', anorm: o.anorm, amats: am })).map(w => w.phone); if (!to.length) throw new Error('Šim objektam nav ' + (am === 'set' ? 'sētnieka' : 'apkopēja') + ' ar tālruni');
-      return out({ ok: true, nosutits: await sendSms(env, to, o.adrese + '\nNeesi atzīmējies.\nSūti: START ' + o.kods, o.anorm) }); }
+      return out({ ok: true, nosutits: await sendSms(env, to, mkT('lv', await kv(db, 'dl:tpl'))('rem_start', { adrese: o.adrese, kods: o.kods }), o.anorm) }); }
     if (a === 'gaida') { need(2); let L = (await kv(db, 'dl:pending')) || [];
       if (W < 3) { const m = await myPhones(db, me.name); L = L.filter(p => m.phones.indexOf(p.phone) !== -1 || m.objekti.indexOf(p.anorm) !== -1); }
       const O = await objs(db); return out({ ok: true, gaida: L.map(p => Object.assign({ adrese: (O.find(o => o.anorm === p.anorm) || {}).adrese || '' }, p)) }); }
