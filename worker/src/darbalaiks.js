@@ -218,7 +218,7 @@ export async function welcomeParts(db, phone, lang) {   // lang 'ru' — krievis
   const one = O.length === 1 && O[0].kods;
   const RU = lang === 'ru', T = RU ? ['Здравствуйте', 'SMS на этот номер:', 'код', ' - начало работы', 'STOP - конец работы', '? - статус', 'Объект: ', 'Код объекта спросите у руководителя.', 'Коды:', 'без кода']
     : ['Sveiki', 'SMS uz so numuru:', 'kods', ' - sakot darbu', 'STOP - beidzot', '? - statuss', 'Objekts: ', 'Objekta kodu pajauta vaditajam.', 'Kodi:', 'bez koda'];
-  const lines = [(v ? T[0] + ', ' + v + '!' : T[0] + '!'), T[1], 'START ' + (one ? O[0].kods : T[2]) + T[3], T[4], T[5]];
+  const lines = [(v ? T[0] + ', ' + v + '!' : T[0] + '!'), RU ? 'Вас добавили в систему учёта рабочего времени SH.' : 'Jus pievienoja SH darba laika uzskaites sistemai.', T[1], 'START ' + (one ? O[0].kods : T[2]) + T[3], T[4], T[5]];
   if (one) lines.push(T[6] + ascii(O[0].adrese));
   else if (!O.length) lines.push(T[7]);
   else { lines.push(T[8]); O.forEach(o => lines.push((o.kods || T[9]) + ' | ' + ascii(o.adrese))); }
