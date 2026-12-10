@@ -2,7 +2,7 @@
  * Versija: Worker GET /sh/api/ver → { ok, v (visas lietotnes kopā), a: { sh, aizv, … } } no GitHub Pages ETag.
  * Lieto tikai augšējais logs (lietotnes rāmī portālā neko nedara — portāls pārlādē arī rāmjus).
  * <script src="/sh/ver.js" data-app="aizv"> — skatās tikai šīs lietotnes versiju; bez data-app — visas kopā.
- * Atjaunot: notīra Cache Storage + service worker, sesija/PIN/tēma (localStorage) un bezsaistes rinda (IndexedDB) paliek.
+ * Atjaunot: notīra Cache Storage, atjauno service worker (neatreģistrē — push abonements paliek), sesija/PIN/tēma (localStorage) un bezsaistes rinda (IndexedDB) paliek.
  * © VAITKEVIX */
 (function () {
   if (window.top !== window || window.SHVER) return;
@@ -84,7 +84,8 @@
   async function reload() {
     const t = setTimeout(go, 3000);   // ja kešu tīrīšana iestrēgst — pārlādē tāpat
     try {
-      if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); }
+      // service worker NEatreģistrē — tad pazustu push paziņojumu abonements; tikai atjauno (sw.js neko nekešo)
+      if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update().catch(() => 0))); }
       if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) { /* turpina */ }
     clearTimeout(t); go();
