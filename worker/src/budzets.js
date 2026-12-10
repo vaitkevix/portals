@@ -206,6 +206,7 @@ async function save(env, u, p) {
     if (u.role !== 'admin' && norm(m.autors) !== norm(u.name)) throw new Error('Var labot tikai savus budžetus.');
     if (m.statuss === 'Apstiprināts' && u.role !== 'admin') throw new Error('Apstiprinātu budžetu labot nevar — izveido kopiju.');
     exists = true; version = m.versija + 1; created = m.izveidots; autors = m.autors; koment = m.komentars; izsk = m.izskatija;
+    if (p.base != null && Number(p.base) > 0 && Number(p.base) < m.versija) throw new Error('Šo budžetu kāds jau ir mainījis (serverī v' + m.versija + ', jums v' + p.base + '). Aizveriet to bez saglabāšanas un atveriet no jauna.');
     if (!p.statuss) status = m.statuss === 'Noraidīts' ? 'Melnraksts' : m.statuss;
   } else id = await nextId(db);
   const json = JSON.stringify(d);
