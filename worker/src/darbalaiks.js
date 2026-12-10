@@ -871,7 +871,7 @@ async function wkFormPlan(db, b) {
   return { rows, cnt: { darbinieki: new Set(okR.map(r => r.phone)).size, jauni: new Set(okR.filter(r => !r.jau).map(r => r.phone)).size, piesaistes: newL.size, problemas: probl,
     jau: okR.reduce((n, r) => n + r.pairs.filter(p => p.jau).length, 0) } };
 }
-async function wkApi(db, a, b, me, W) {
+async function wkApi(db, a, b, me, W, env, X) {
   const ph = normPhone(b.phone), an = String(b.anorm || '');
   if (a === 'wkCount') return { gaida: await wkCount(db, me, W) };
   if (a === 'wkList') {
@@ -889,7 +889,15 @@ async function wkApi(db, a, b, me, W) {
     if (!ph || !an) throw new Error('Nav datu'); const { o, mine } = await wkObjOk(db, me, W, an); if (!mine) throw new Error('Apstiprināt var tikai savos objektos — šis ir cita vadītāja');
     const st = a === 'wkApprove' ? 'apstiprinats' : 'nestrada', r = await wkSet(db, me, ph, an, st);
     await audit(db, me.name, 'Darba laiks', o.adrese, [st === 'apstiprinats' ? 'Piesaiste apstiprināta' : 'Nestrādā šeit', STL[r.prev] || '', (r.w.vards || ph) + ' · ' + AM[r.amats]]).catch(() => 0);
-    return { statuss: st, gaida: await wkCount(db, me, W) };
+    /* Apstiprinot — darbiniekam aiziet SMS ar objektiem un START/STOP instrukciju: pirmo reizi pilns sveiciens (visi apstiprinātie objekti), vēlāk — «jauns objekts». b.noSms — nesūtīt. */
+    let sms = null;
+    if (st === 'apstiprinats' && !b.noSms && r.prev !== 'apstiprinats' && env) {
+      try {
+        if (!(await kv(db, 'dl:welcome:' + ph)) && await smsOn(db, 'sveiciens')) { const jobW = sendWelcome(env, ph, false); if (X && X.bg) { X.bg(jobW.catch(e => console.error('dl welcome', e))); sms = 'sveiciens'; } else { const w = await jobW; sms = w.sent ? 'sveiciens' : null; } }
+        else if (await smsOn(db, 'objekti')) { const job = sendSms(env, [ph], 'SH Darba laiks: jauns objekts\n+ ' + o.adrese + (o.kods ? ' - START ' + o.kods : ''), an).catch(e => console.error('dl assign sms', e)); if (X && X.bg) X.bg(job); else await job; sms = 'objekts'; }
+      } catch (e) { console.error('dl approve sms', e); }
+    }
+    return { statuss: st, sms, gaida: await wkCount(db, me, W) };
   }
   /* masveida apstiprināšana (wkApproveMany) apzināti nav — katra piesaiste jāapstiprina atsevišķi */
   if (a === 'wkMove') {   // Mainīt objektu ar to pašu amatu: jaunā piesaiste (apstiprināta, ja objekts ir savs), vecā → nestrada
@@ -915,7 +923,7 @@ async function wkApi(db, a, b, me, W) {
   }
   if (a === 'wkAdd') {   // «Pievienot objektam»: savā objektā — apstiprināta, cita vadītāja — gaida. Daļa → apvienotais objekts
     const am = AMS.indexOf(b.amats) !== -1 ? b.amats : ''; if (!ph || !an || !am) throw new Error('Izvēlieties objektu un amatu');
-    { const CMa = await combMap(db); if (CMa[an]) return await wkApi(db, a, Object.assign({}, b, { anorm: CMa[an] }), me, W); }
+    { const CMa = await combMap(db); if (CMa[an]) return await wkApi(db, a, Object.assign({}, b, { anorm: CMa[an] }), me, W, env, X); }
     const w = await workerOf(db, ph); if (!w) throw new Error('Darbinieks nav atrasts');
     const { o, mine } = await wkObjOk(db, me, W, an), cur = await db.prepare('SELECT statuss FROM dl_assign WHERE phone = ? AND anorm = ?').bind(ph, an).first();
     if ((cur && cur.statuss !== 'nestrada') || (!cur && w.anorm === an)) throw new Error('Darbinieks jau ir piesaistīts šim objektam');
@@ -1016,7 +1024,7 @@ export async function api(request, env, X) {
       const m = { datums: d, vards: String(b.vards || '').slice(0, 80), anorm: b.anorm, amats: am, phone: normPhone(b.phone), avots: 'labots', kas: me.name };
       await addMark(db, Object.assign({}, m, { veids: 'sak', laiks: b.sak })); if (b.beidz) await addMark(db, Object.assign({}, m, { veids: 'beidz', laiks: b.beidz }));
       return out({ ok: true }); }
-    if (/^wk[A-Z]/.test(a || '')) { need(2); return out(Object.assign({ ok: true }, await wkApi(db, a, b, me, W))); }
+    if (/^wk[A-Z]/.test(a || '')) { need(2); return out(Object.assign({ ok: true }, await wkApi(db, a, b, me, W, env, X))); }
     if (a === 'iestatijumi') { need(2); const r = await iestatijumi(db), m = await myPhones(db, me.name); return out(Object.assign({ ok: true, mani: m.phones, maniObj: m.objekti }, r)); }
     if (a === 'saveObj') { need(3); const k = String(b.kods || '').trim().toUpperCase();
       if (!b.anorm) throw new Error('Nav objekta');
