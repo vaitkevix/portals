@@ -286,8 +286,6 @@ html.andfix .appv{bottom:var(--safe-b)}   /* Android zem pogu joslas — lietotn
 .acts .btn{flex:1}
 .toast{position:fixed;left:50%;bottom:calc(20px + var(--safe-b, env(safe-area-inset-bottom)));transform:translateX(-50%);z-index:90;background:#17201c;color:#fff;padding:12px 18px;border-radius:var(--r-md,14px);font-weight:700;font-size:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:calc(100vw - 32px);animation:up .25s}
 .toast.err{background:var(--red)}
-.verbar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:95;border:0;background:#17201c;color:#fff;padding:12px 20px;border-radius:999px;font:inherit;font-weight:700;font-size:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);max-width:calc(100vw - 32px);cursor:pointer}
-@media(min-width:900px){.verbar{bottom:24px}}
 .foot{padding:8px 0 calc(28px + var(--safe-b, env(safe-area-inset-bottom)));text-align:center;font-size:11.5px;font-weight:700;color:var(--ink-3)}
 /* ===== Kopskats (koncepts: lieli pasteļkrāsu bloki, SELECTUM HOME zaļais) ===== */
 :root{--mint:#d6e8e1;--sand:#f4e4b4;--sky:#d8e6f2;--rose:#f5dbe3;--lilac:#e2ddf2;--lime:#dcecc4;--aqua:#cbe9ef;--frost:#e0e6ec;--olive:#e6e7c6;--peach:#f8dcc6;--mauve:#ecd8ee;--clay:#eadfd3;--ink-strong:#16201b;--pill:#fff}
@@ -3436,21 +3434,7 @@ addEventListener('hashchange', () => { const k = location.hash.slice(1); if (S.m
 })();
 setInterval(() => { if (S.me && !document.hidden && !$('vHome').hidden) refresh(true); }, 300000);   // ik 5 min (D1 bezmaksas limits); atgriežoties lietotnē — uzreiz
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me && !$('vHome').hidden) refresh(true); });
-/* Jauna portāla versija: salīdzina index.html Last-Modified ar šīs lapas laiku (ielādējot, atgriežoties lietotnē, ik 15 min).
-   Sākumā bez atvērta loga un bez rakstīšanas — pārlādē pati; citur — poga «Atjaunot», lai nepazaudē ievadīto. */
-const VER = { t: 0, base: new Date(document.lastModified).getTime() || Date.now() };
-async function verCheck(force) {
-  if (document.hidden || (!force && Date.now() - VER.t < 5 * 60e3)) return; VER.t = Date.now();
-  try {
-    const r = await fetch('/sh/index.html?ver=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), lm = Date.parse(r.headers.get('last-modified') || '');
-    if (!r.ok || !lm || lm - VER.base < 2000) return;
-    const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-    if ($('vApp').hidden && !$('sheetBg') && !typing && sessionStorage.getItem('sh_ver_rl') !== String(lm)) { sessionStorage.setItem('sh_ver_rl', String(lm)); return location.reload(); }   // tikai vienreiz katrai versijai (ja kešs vēl rāda veco — poga)
-    if (!$('verBar')) { const b = document.createElement('button'); b.id = 'verBar'; b.type = 'button'; b.className = 'verbar'; b.textContent = 'Ir jauna portāla versija · Atjaunot'; b.onclick = () => location.reload(); document.body.appendChild(b); }
-  } catch (e) { /* bez tīkla — pārbaudīs vēlāk */ }
-}
-setTimeout(() => verCheck(true), 4000); setInterval(() => verCheck(), 15 * 60e3);
-document.addEventListener('visibilitychange', () => verCheck());
+/* Jauna versija (portāls vai kāda lietotne) → ver.js: pilnekrāna «Atjaunot» */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 /* Pamācība tikai sākuma ekrānā — ja atvērta lietotne vai logs, atliek līdz atgriešanās sākumā */
 function maybeTour() { if (!$('vApp').hidden || $('sheetBg')) { S.tourLater = 1; return; } S.tourLater = 0; if (window.SHXR) SHXR.maybeTour(); }
@@ -3476,6 +3460,7 @@ window.SHX = { canTour: () => $('vApp').hidden && !$('sheetBg'), tourLater: () =
 SHX.tours.admin = SHX.tours.lietotajs.slice(0, 2).concat([{ sel: '#tiles [data-adm], #bnav [data-bn="me"]', title: ['Administrēšana', 'Администрирование', 'Administration'], text: ['Viens saraksts visām lietotnēm: cilvēki un PIN, pilnvaras, objekti, uzņēmumi un saraksti. Maini šeit — mainās visur.', 'Один список для всех приложений: люди и PIN, права, объекты, компании и списки. Меняете здесь — меняется везде.', 'One list for all apps: people and PINs, permissions, properties, companies and lists. Change it here — it changes everywhere.'] }], SHX.tours.lietotajs.slice(2));
 </script>
 <script src="sh-addon.js?v=86315068"></script>
+<script src="ver.js?v=1"></script><!-- jauna versija → «Atjaunot» -->
 <script src="https://vaitkevix.cloud/sh/api/apv.js" defer></script><!-- apvienotie objekti → «Apvienots» (no Mājas lietas) -->
 </body>
 </html>
