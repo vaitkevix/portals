@@ -506,6 +506,15 @@ export async function hook(request, env, X, url) {
 }
 
 /* ---------- atgādinājumi (no 5 min trigera) ---------- */
+/* Rīta atgādinājums: katram darbiniekam VIENA SMS. Viens objekts — veidne «rem_start» (vienādiem tekstiem kopā);
+   vairāki objekti — «Neesi atzīmējies:\n{adrese1}: START k1\n{adrese2}: START k2». per = { phone: [objekts, …] } */
+export async function sendRem(env, db, per) {
+  const T = mkT('lv', await kv(db, 'dl:tpl')), one = {}; let n = 0;
+  for (const [p, L] of Object.entries(per)) { if (L.length === 1) (one[L[0].anorm] = one[L[0].anorm] || { o: L[0], to: [] }).to.push(p);
+    else n += await sendSms(env, [p], 'Neesi atzīmējies:\n' + L.map(o => o.adrese + ': START ' + o.kods).join('\n'), L[0].anorm); }
+  for (const x of Object.values(one)) n += await sendSms(env, x.to, T('rem_start', { adrese: x.o.adrese, kods: x.o.kods }), x.o.anorm);
+  return n;
+}
 export async function reminders(env, force) {
   const db = env.DB, d = today(), t = hm(), C = await cfgOf(db);
   const F = await smsCfg(db), BR = F.brivdienas || C.brivdienas;
@@ -513,14 +522,14 @@ export async function reminders(env, force) {
   let a = 0, b = 0;
   const due = async (k) => (await kv(db, k)) !== d, done = (k) => kvSet(db, k, d).run();   // atzīme PĒC sūtīšanas
   if (F.rits && (force ? force === 'rits' : (mins(t) >= mins(C.rits) && mins(t) < mins(C.rits) + 120)) && await due('dl:remRits')) {
-    const O = (await objs(db)).filter(o => o.aktivs), S = sessions(await marksOn(db, d)), W = await allAssign(db);
-    for (const o of O) { const sent = new Set();   // «abi» darbiniekam vienā objektā tikai viena SMS
+    const O = (await objs(db)).filter(o => o.aktivs), S = sessions(await marksOn(db, d)), W = await allAssign(db), per = {};
+    for (const o of O) { const sent = new Set();   // «abi» darbiniekam vienā objektā tikai vienreiz
       for (const am of ['uzk', 'set']) {
       if (!(am === 'uzk' ? o.vajag_uzk : o.vajag_set) || roleState(S, o.anorm, am).statuss !== 'nav') continue;
       const to = [...new Set(W.filter(w => w.anorm === o.anorm && fits(w.amats, am) && !sent.has(w.phone) && !S.some(s => s.phone === w.phone && s.anorm === o.anorm)).map(w => w.phone))];
-      to.forEach(p => sent.add(p));
-      if (to.length) a += await sendSms(env, to, mkT('lv', await kv(db, 'dl:tpl'))('rem_start', { adrese: o.adrese, kods: o.kods }), o.anorm);
+      to.forEach(p => { sent.add(p); (per[p] = per[p] || []).push(o); });
     } }
+    a += await sendRem(env, db, per);
     await done('dl:remRits');
   }
   if (F.vakars && (force ? force === 'vakars' : (mins(t) >= mins(C.vakars) && mins(t) < mins(C.vakars) + 120)) && await due('dl:remVak')) {
@@ -810,39 +819,45 @@ export function objMatcher(O) {
     const P2 = P.map(p => allP.includes(p) ? p : near(p)); if (P2.every(Boolean)) { const s2 = bySet([...new Set(P2)]); if (s2) return { sug: s2 }; }
     return {}; };
 }
-async function wkImportPlan(db, b) {
-  const WS = (Array.isArray(b.workers) ? b.workers : []).slice(0, 3000), LS = (Array.isArray(b.links) ? b.links : []).slice(0, 5000);
-  const ex = {}; (await all(db, 'SELECT phone, vards, aktivs FROM dl_worker')).forEach(w => ex[w.phone] = w);
-  const workers = [], byName = {}, badName = {}, seen = {};
-  WS.forEach((x, i) => { const vards = String(x.vards || '').trim().replace(/\s+/g, ' ').slice(0, 80), raw = String(x.phone || '').trim(), dg = raw.replace(/\D/g, '');
-    const phone = raw ? normPhone(raw) : '', bad = raw && (!phone || (!/^\s*(\+|00)/.test(raw) && dg.length !== 8 && !(dg.length === 11 && dg.startsWith('371'))));
-    const am = amatsOf(x.amats), r = { i, vards, phone: bad ? '' : phone, amats: am, amatsTxt: String(x.amats || '').slice(0, 60), tab_nr: String(x.tab_nr || '').trim().slice(0, 20), uznemums: String(x.uznemums || '').trim().slice(0, 80) };
-    if (!vards) r.err = 'nav vārda'; else if (!raw) r.err = 'nav tālruņa'; else if (bad) r.err = 'nederīgs tālrunis';
-    else if (x.amats && !am) r.err = 'cits amats';
-    else if (seen[phone]) r.err = 'dublikāts failā';
-    if (!r.err) { seen[phone] = 1; r.jau = !!ex[phone]; }
-    workers.push(r); const k = nameKey(vards); if (k && !r.err) (byName[k] = byName[k] || []).push(phone); else if (k && r.err) badName[k] = r.err; });
-  const okNames = workers.filter(w => !w.err).map(w => [nameKey(w.vards), w]);
-  const O = await all(db, 'SELECT anorm, adrese FROM objects ORDER BY adrese'), match = objMatcher(O);
+/* ---------- Veidlapas imports (admins): Vārds, Uzvārds, Tālrunis, Objekts N / Amats N. Visas jaunās piesaistes — «gaida», SMS nesūta.
+   Darbinieku identificē pēc tālruņa; bez tālruņa — pēc vārda+uzvārda (bez reģistra/diakritikas), ja tāds ir tieši viens. Ja vārds sakrīt ar
+   esošu darbinieku, bet tālrunis cits — «iespējams dublikāts» (neimportē, kamēr lietotājs neizlemj: pievienot esošajam vai izlaist). ---------- */
+const phoneOk = (raw) => { raw = String(raw || '').trim(); const dg = raw.replace(/\D/g, ''), p = raw ? normPhone(raw) : '';
+  return !raw ? '' : (!p || (!/^\s*(\+|00)/.test(raw) && dg.length !== 8 && !(dg.length === 11 && dg.startsWith('371')))) ? null : p; };
+async function wkFormPlan(db, b) {
+  const RS = (Array.isArray(b.rows) ? b.rows : []).slice(0, 2000);
+  const ex = {}, exByName = {}; (await all(db, 'SELECT phone, vards, aktivs FROM dl_worker')).forEach(w => { ex[w.phone] = w; const k = nameKey(w.vards); if (k) (exByName[k] = exByName[k] || []).push(w.phone); });
+  const O = await all(db, 'SELECT anorm, adrese FROM objects ORDER BY adrese'), byA = {}, match = objMatcher(O); O.forEach(o => byA[o.anorm] = o);
   const A = {}; (await all(db, 'SELECT phone, anorm, statuss FROM dl_assign')).forEach(a => A[a.phone + '|' + a.anorm] = a.statuss);
   (await all(db, "SELECT phone, anorm FROM dl_worker WHERE anorm != ''")).forEach(w => { if (!A[w.phone + '|' + w.anorm]) A[w.phone + '|' + w.anorm] = 'apstiprinats'; });
-  const links = LS.map((x, i) => { const vards = String(x.vards || '').trim().replace(/\s+/g, ' ').slice(0, 80), adrese = String(x.adrese || '').trim().slice(0, 160), am = amatsOf(x.amats);
-    let phone = x.phone ? normPhone(x.phone) : '', nerr = '';
-    let sugV = '', sugP = '';
-    if (!phone) { const k = nameKey(vards), c = [...new Set(byName[k] || [])];   /* tālrunis TIKAI no 1. faila (Horizon) */ if (c.length === 1) phone = c[0];
-      else if (c.length > 1) nerr = 'vairāki ar šo vārdu';
-      else if (badName[k]) nerr = '1. failā: ' + badName[k];
-      else { nerr = 'nav tālruņa'; const kw = k.split(' '), C = okNames.filter(([n]) => { const nw = n.split(' '); return n === kw.slice().reverse().join(' ') || lev(n, k) <= 2 || (kw.length !== nw.length && (kw.every(x => nw.includes(x)) || nw.every(x => kw.includes(x)))); });
-        if (C.length === 1) { nerr = 'vārds atšķiras'; sugV = C[0][1].vards; sugP = C[0][1].phone; } } }
-    const mt = x.anorm ? { o: O.find(z => z.anorm === x.anorm) } : match(adrese), o = mt.o;
-    const r = { i, vards, phone, adrese, amats: am, amatsTxt: String(x.amats || '').slice(0, 60), anorm: o ? o.anorm : '', obj: o ? o.adrese : '', sug: mt.sug ? mt.sug.anorm : '', sugA: mt.sug ? mt.sug.adrese : '' };
-    if (sugV) { r.sugV = sugV; r.sugP = sugP; }
-    if (nerr) r.err = nerr; else if (!am) r.err = 'nezināms amats'; else if (!o) r.err = 'adrese nesakrīt';
-    if (r.phone && r.anorm) r.jau = A[r.phone + '|' + r.anorm] || '';
-    return r; });
-  const okW = workers.filter(w => !w.err), okL = links.filter(l => !l.err);
-  return { workers, links, objekti: O, cnt: { darbinieki: okW.length, jauni: okW.filter(w => !w.jau).length, jauIr: okW.filter(w => w.jau).length, izlaisti: workers.length - okW.length,
-    piesaistes: okL.filter(l => !l.jau).length, jauPiesaistes: okL.filter(l => l.jau).length, nesakrit: links.filter(l => l.err === 'adrese nesakrīt').length, kludas: links.filter(l => l.err && l.err !== 'adrese nesakrīt').length } };
+  const fileByName = {};   // tālrunis no citas šī faila rindas ar to pašu vārdu
+  RS.forEach(x => { const p = phoneOk(x && x.phone), k = nameKey(x && x.vards); if (p && k) (fileByName[k] = fileByName[k] || new Set()).add(p); });
+  const rows = RS.map((x, i) => { x = x || {};
+    const vards = String(x.vards || '').trim().replace(/\s+/g, ' ').slice(0, 80), k = nameKey(vards), raw = String(x.phone || '').trim();
+    let phone = phoneOk(raw), err = '', dupV = '', dupP = '';
+    const pairs = (Array.isArray(x.pairs) ? x.pairs : []).slice(0, 60).map(pr => ({ adrese: String((pr && pr.adrese) || '').trim().slice(0, 160), amatsTxt: String((pr && pr.amats) || '').trim().slice(0, 60), fixA: String((pr && pr.anorm) || ''), fixM: String((pr && pr.am) || '') })).filter(pr => pr.adrese || pr.amatsTxt);
+    if (!vards || vards.split(' ').filter(w => w.length > 1).length < 2) err = 'nav vārda un uzvārda';
+    else if (phone === null) err = 'nederīgs tālrunis';
+    else if (!phone) { const c = [...new Set([...(exByName[k] || []), ...(fileByName[k] || [])])]; if (c.length === 1) phone = c[0]; else err = c.length > 1 ? 'vairāki ar šo vārdu — ierakstiet tālruni' : 'nav tālruņa'; }
+    if (!err && !ex[phone] && !x.dupOk) { const o = (exByName[k] || []).filter(p => p !== phone); if (o.length) { err = 'iespējams dublikāts'; dupV = ex[o[0]].vards; dupP = o[0]; } }
+    const L = pairs.map(pr => { const r = { adrese: pr.adrese, amatsTxt: pr.amatsTxt, anorm: '', obj: '', amats: '' };
+      if (!pr.adrese) { r.err = 'nav objekta'; return r; }
+      let o = null; if (pr.fixA === '-') r.skip = 1; else if (pr.fixA && byA[pr.fixA]) o = byA[pr.fixA]; else { const m = match(pr.adrese); o = m.o || null; if (!o && m.sug) { r.sug = m.sug.anorm; r.sugA = m.sug.adrese; } }
+      r.amats = AMS.indexOf(pr.fixM) !== -1 ? pr.fixM : amatsOf(pr.amatsTxt);
+      if (r.skip) return r;
+      if (!o) r.err = 'adrese nesakrīt'; else { r.anorm = o.anorm; r.obj = o.adrese; }
+      if (!r.amats) r.err = r.err ? r.err + ', nezināms amats' : 'nezināms amats';
+      if (!r.err && phone && A[phone + '|' + o.anorm]) r.jau = STL[A[phone + '|' + o.anorm]] || A[phone + '|' + o.anorm];
+      return r; });
+    if (!err && !L.length) err = 'nav neviena objekta';
+    return { i, vards, phone: err === 'nederīgs tālrunis' ? '' : phone, err, dupV, dupP, jau: !!(phone && ex[phone]), pairs: L };
+  });
+  /* vienā failā tas pats cilvēks vairākās rindās → viens darbinieks */
+  const seen = {}; rows.forEach(r => { if (r.err || !r.phone) return; if (seen[r.phone]) r.merged = seen[r.phone].i + 2; else seen[r.phone] = r; });
+  const okR = rows.filter(r => !r.err), newL = new Set(), probl = rows.filter(r => r.err).length + rows.reduce((n, r) => n + r.pairs.filter(p => p.err).length, 0);
+  okR.forEach(r => r.pairs.filter(p => !p.err && !p.skip && !p.jau).forEach(p => newL.add(r.phone + '|' + p.anorm)));
+  return { rows, cnt: { darbinieki: new Set(okR.map(r => r.phone)).size, jauni: new Set(okR.filter(r => !r.jau).map(r => r.phone)).size, piesaistes: newL.size, problemas: probl,
+    jau: okR.reduce((n, r) => n + r.pairs.filter(p => p.jau).length, 0) } };
 }
 async function wkApi(db, a, b, me, W) {
   const ph = normPhone(b.phone), an = String(b.anorm || '');
@@ -863,20 +878,7 @@ async function wkApi(db, a, b, me, W) {
     await audit(db, me.name, 'Darba laiks', o.adrese, [st === 'apstiprinats' ? 'Piesaiste apstiprināta' : 'Nestrādā šeit', STL[r.prev] || '', (r.w.vards || ph) + ' · ' + AM[r.amats]]).catch(() => 0);
     return { statuss: st, gaida: await wkCount(db, me, W) };
   }
-  if (a === 'wkApproveMany') {
-    let L = Array.isArray(b.items) ? b.items.map(x => ({ phone: normPhone(x && x.phone), anorm: String((x && x.anorm) || '') })).filter(x => x.phone && x.anorm) : [];
-    const G = await all(db, "SELECT a.phone, a.anorm, COALESCE(o.vaditajs, '') vaditajs FROM dl_assign a JOIN objects o ON o.anorm = a.anorm WHERE a.statuss = 'gaida'");
-    const okG = G.filter(g => W >= 3 || wkMineObj(g, me));
-    if (b.all) L = okG; else L = L.filter(x => okG.some(g => g.phone === x.phone && g.anorm === x.anorm));
-    if (!L.length) throw new Error('Nav ko apstiprināt');
-    const t = nowStr(); for (let i = 0; i < L.length; i += 50) await db.batch(L.slice(i, i + 50).map(x => db.prepare("UPDATE dl_assign SET statuss = 'apstiprinats', apst_kas = ?, apst_laiks = ? WHERE phone = ? AND anorm = ? AND statuss = 'gaida'").bind(me.name, t, x.phone, x.anorm)));
-    const P = [...new Set(L.map(x => x.phone))];   // darbinieks aktīvs; galvenais objekts — pirmais apstiprinātais
-    for (const p of P) { const w = await workerOf(db, p); if (!w) continue; const ok = (await all(db, "SELECT anorm FROM dl_assign WHERE phone = ? AND statuss = 'apstiprinats' ORDER BY anorm", p)).map(x => x.anorm);
-      const na = w.anorm && ok.indexOf(w.anorm) !== -1 ? w.anorm : (L.find(x => x.phone === p) || {}).anorm || ok[0] || w.anorm;
-      if (!w.aktivs || na !== w.anorm) await db.prepare('UPDATE dl_worker SET aktivs = 1, anorm = ? WHERE phone = ?').bind(na, p).run(); }
-    await audit(db, me.name, 'Darba laiks', 'Darbinieki', ['Apstiprinātas piesaistes', '', String(L.length)]).catch(() => 0);
-    return { apstiprinati: L.length, gaida: await wkCount(db, me, W) };
-  }
+  /* masveida apstiprināšana (wkApproveMany) apzināti nav — katra piesaiste jāapstiprina atsevišķi */
   if (a === 'wkMove') {   // Mainīt objektu ar to pašu amatu: jaunā piesaiste (apstiprināta, ja objekts ir savs), vecā → nestrada
     const to = String(b.to || ''); if (!ph || !an || !to) throw new Error('Izvēlieties objektu'); if (to === an) throw new Error('Tas pats objekts');
     const { o, mine } = await wkObjOk(db, me, W, an); if (!mine) throw new Error('Mainīt var tikai savos objektos');
@@ -907,26 +909,19 @@ async function wkApi(db, a, b, me, W) {
     await audit(db, me.name, 'Darba laiks', o.adrese, ['Pievienots objektam', '', (w.vards || ph) + ' · ' + AM[am] + (mine ? '' : ' (gaida)')]).catch(() => 0);
     return { statuss: st, gaida: await wkCount(db, me, W) };
   }
-  if (a === 'wkImportPrev') { if (W < 3) throw new Error('Tikai administrators'); return await wkImportPlan(db, b); }
-  if (a === 'wkImport') { if (W < 3) throw new Error('Tikai administrators');
-    const P = await wkImportPlan(db, b), t = nowStr(), st = [], ex = {}; (await all(db, 'SELECT phone, vards, uznemums, tab_nr FROM dl_worker')).forEach(w => ex[w.phone] = w);
-    let jauni = 0, papild = 0, pies = 0;
-    const nmOf = {}; P.workers.filter(w => !w.err).forEach(w => nmOf[w.phone] = w);
-    for (const w of P.workers.filter(x => !x.err)) {
-      const e = ex[w.phone];
-      if (!e) { const L0 = P.links.filter(l => !l.err && l.phone === w.phone), ams = [...new Set(L0.map(l => l.amats))];
-        st.push(db.prepare("INSERT INTO dl_worker (phone, vards, amats, anorm, aktivs, pievienoja, tab_nr, uznemums) VALUES (?, ?, ?, '', 0, ?, ?, ?) ON CONFLICT(phone) DO NOTHING")
-          .bind(w.phone, w.vards, ams.length > 1 ? 'abi' : ams[0] || w.amats || 'uzk', me.name + ' (imports)', w.tab_nr, w.uznemums)); jauni++; ex[w.phone] = { phone: w.phone }; }
-      else if ((!e.vards && w.vards) || (!e.tab_nr && w.tab_nr) || (!e.uznemums && w.uznemums)) {   // esošo papildina tikai tukšos laukos
-        st.push(db.prepare("UPDATE dl_worker SET vards = CASE WHEN vards = '' THEN ? ELSE vards END, tab_nr = CASE WHEN tab_nr = '' THEN ? ELSE tab_nr END, uznemums = CASE WHEN uznemums = '' THEN ? ELSE uznemums END WHERE phone = ?").bind(w.vards, w.tab_nr, w.uznemums, w.phone)); papild++; }
-    }
-    const done = new Set();
-    for (const l of P.links.filter(x => !x.err && !x.jau)) { const k = l.phone + '|' + l.anorm; if (done.has(k)) continue; done.add(k);
-      if (!ex[l.phone]) { if (!l.vards) continue; st.push(db.prepare("INSERT INTO dl_worker (phone, vards, amats, anorm, aktivs, pievienoja) VALUES (?, ?, ?, '', 0, ?) ON CONFLICT(phone) DO NOTHING").bind(l.phone, l.vards, l.amats, me.name + ' (imports)')); ex[l.phone] = { phone: l.phone }; jauni++; }
-      st.push(db.prepare("INSERT INTO dl_assign (phone, anorm, amats, statuss, apst_kas, apst_laiks, avots, izveidots) VALUES (?, ?, ?, 'gaida', '', '', 'imports', ?) ON CONFLICT(phone, anorm) DO NOTHING").bind(l.phone, l.anorm, l.amats, t)); pies++; }
+  if (a === 'wkImportPrev') { if (W < 3) throw new Error('Importēt var tikai administrators'); return await wkFormPlan(db, b); }
+  if (a === 'wkImport') { if (W < 3) throw new Error('Importēt var tikai administrators');
+    const P = await wkFormPlan(db, b), t = nowStr(), st = [], ex = new Set((await all(db, 'SELECT phone FROM dl_worker')).map(w => w.phone)), done = new Set();
+    let jauni = 0, pies = 0;
+    for (const r of P.rows.filter(x => !x.err)) { const L = r.pairs.filter(p => !p.err && !p.skip && !p.jau);
+      if (!ex.has(r.phone)) { const ams = [...new Set(L.map(p => p.amats))];
+        st.push(db.prepare("INSERT INTO dl_worker (phone, vards, amats, anorm, aktivs, pievienoja) VALUES (?, ?, ?, '', 0, ?) ON CONFLICT(phone) DO NOTHING").bind(r.phone, r.vards, ams.length > 1 ? 'abi' : ams[0] || 'uzk', me.name + ' (veidlapa)')); ex.add(r.phone); jauni++; }
+      for (const p of L) { const k = r.phone + '|' + p.anorm; if (done.has(k)) continue; done.add(k);
+        st.push(db.prepare("INSERT INTO dl_assign (phone, anorm, amats, statuss, apst_kas, apst_laiks, avots, izveidots) VALUES (?, ?, ?, 'gaida', '', '', 'veidlapa', ?) ON CONFLICT(phone, anorm) DO NOTHING").bind(r.phone, p.anorm, p.amats, t)); pies++; } }
+    if (!st.length) throw new Error('Nav ko importēt');
     for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
-    await audit(db, me.name, 'Darba laiks', 'Imports no Excel', ['Darbinieki / piesaistes', '', jauni + ' jauni, ' + papild + ' papildināti, ' + pies + ' piesaistes (gaida)']).catch(() => 0);
-    return { jauni, papildinati: papild, piesaistes: pies, gaida: await wkCount(db, me, W) };
+    await audit(db, me.name, 'Darba laiks', 'Imports no veidlapas', ['Darbinieki / piesaistes', '', jauni + ' jauni darbinieki, ' + pies + ' piesaistes (gaida)']).catch(() => 0);
+    return { jauni, piesaistes: pies, gaida: await wkCount(db, me, W) };
   }
   throw new Error('Nezināma darbība');
 }
@@ -1036,6 +1031,9 @@ export async function api(request, env, X) {
         const ok = new Set((await all(db, 'SELECT anorm FROM objects')).map(o => o.anorm)); if (L.some(x => !ok.has(x.anorm))) throw new Error('Objekts nav atrasts sarakstā');
       }
       const wasNew = !(await workerOf(db, normPhone(b.oldPhone) || p));
+      if (wasNew && !b.dupOk) {   // tas pats cilvēks ar citu tālruni → nevis otrs darbinieks, bet piesaiste esošajam
+        const k = nameKey(b.vards), d = (await all(db, 'SELECT phone, vards FROM dl_worker')).find(w => w.phone !== p && nameKey(w.vards) === k);
+        if (d) { const e = new Error('Darbinieks «' + d.vards + '» jau ir sarakstā (' + d.phone + '). Atveriet viņa kartīti un pievienojiet objektu.'); e.code = 'dup'; throw e; } }
       if (W < 3) {   // vadītājs: jauns darbinieks vai savējais
         const ex = normPhone(b.oldPhone) || p, mine = (await myPhones(db, me.name)).phones;
         if ((await workerOf(db, ex)) && mine.indexOf(ex) === -1) throw new Error('Šis darbinieks ir cita vadītāja — labot var administrators');
@@ -1124,5 +1122,5 @@ export async function api(request, env, X) {
           body: JSON.stringify({ url: base + '/dl/sms?key=' + encodeURIComponent(env.DL_HOOK_KEY), event: ev }) }); res.push(ev + ': ' + r.status); }
       return out({ ok: true, rezultats: res }); }
     return out({ ok: false, error: 'Nezināma darbība' });
-  } catch (e) { return out({ ok: false, error: e.message || String(e) }); }
+  } catch (e) { return out(Object.assign({ ok: false, error: e.message || String(e) }, e.code ? { code: e.code } : {})); }
 }
