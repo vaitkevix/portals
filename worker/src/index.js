@@ -1408,6 +1408,7 @@ const ACTIONS = {
   },
 
   problems: async (X, u) => ({ problems: await problems(X, u) }),
+  problemsDone: async (X, u) => ({ done: (await X.all("SELECT id, laiks, adrese, vaditajs, vieniba, apraksts, foto, statuss, atrisinats FROM problems WHERE statuss = 'atrisināts' ORDER BY seq DESC LIMIT 300")).filter(p => u.role === 'admin' || p.vaditajs === u.name).slice(0, 60) }),
 
   stopStanding: async (X, u, r) => {
     const st = (await readStanding(X)).find(x => x.id === String(r.serija));
