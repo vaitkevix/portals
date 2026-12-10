@@ -216,11 +216,39 @@ function add(x){q.push(x);if(!sch){sch=1;(window.requestAnimationFrame||setTimeo
 new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData'){if(m.target.parentElement)add(m.target.parentElement)}else{if(m.target&&m.target.nodeType===1)add(m.target);[].forEach.call(m.addedNodes,function(x){if(x.nodeType===1)add(x)})}})}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 if(document.body)add(document.body);else addEventListener('DOMContentLoaded',function(){add(document.body)});
 })(`;
+
+/* Vilkt uz leju = atjaunot — visām lietotnēm (ielādē apv.js). Aizvietošanai savs (data-ptr). */
+const PTR_JS = `;(function(){
+if(window.__shPtr||window.top===window&&0)return;window.__shPtr=1;
+var d=document,de=d.documentElement;
+function mk(){var ind=d.createElement('div');
+ ind.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#fff;box-shadow:0 4px 16px rgba(16,32,26,.25);display:grid;place-items:center;z-index:2147483000;opacity:0;pointer-events:none;transform:translateY(-60px)';
+ ind.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f6b5c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
+ d.body.appendChild(ind);return ind}
+var ind=null,y0=null,x0=0,dy=0,TH=90;
+function blocked(t){if(de.dataset.ptr)return true;
+ if(d.querySelector('.sheet.open,.modal.open,.sheet-bg.open,[role=dialog][open],dialog[open]'))return true;
+ return !!(t&&t.closest&&t.closest('.sheet,textarea,input,select,[contenteditable],.combo-list,.leaflet-container,[data-noptr]'))}
+d.addEventListener('touchstart',function(e){
+ if(e.touches.length!==1||(window.scrollY||de.scrollTop||d.body.scrollTop)>0||blocked(e.target)){y0=null;return}
+ y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0},{passive:true});
+d.addEventListener('touchmove',function(e){
+ if(y0===null)return;var v=e.touches[0].clientY-y0;
+ if(Math.abs(e.touches[0].clientX-x0)>Math.abs(v)||v<=0){dy=0;if(ind)ind.style.opacity=0;return}
+ if(!ind)ind=mk();dy=Math.min(v,140);var k=Math.min(dy/TH,1);
+ ind.style.transition='none';ind.style.opacity=k;ind.style.transform='translateY('+(dy*0.5-60+k*30)+'px) rotate('+(dy*3)+'deg)'},{passive:true});
+function end(){if(y0===null)return;var go=dy>=TH;y0=null;if(!ind)return;
+ ind.style.transition='all .25s';ind.style.opacity=go?1:0;ind.style.transform=go?'translateY(16px)':'translateY(-60px)';
+ if(go){var b=d.getElementById('refreshBtn');if(b&&b.onclick)b.onclick();else setTimeout(function(){location.reload()},150);
+  setTimeout(function(){ind.style.opacity=0;ind.style.transform='translateY(-60px)'},900)}}
+d.addEventListener('touchend',end,{passive:true});d.addEventListener('touchcancel',end,{passive:true});
+})();
+`;
 export async function apvScript(env, ctx) {
-  const cache = caches.default, key = new Request('https://sh-cache/apv.js?' + APV_JS.length);   // jauns kods → jauns kešs
+  const cache = caches.default, key = new Request('https://sh-cache/apv.js?' + (PTR_JS.length + APV_JS.length));   // jauns kods → jauns kešs
   let r = await cache.match(key); if (r) return r;
   const list = await apvList(env.DB).catch(() => []);
-  r = new Response(APV_JS + JSON.stringify(list).replace(/</g, '\\u003c') + ');', { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' } });
+  r = new Response(PTR_JS + APV_JS + JSON.stringify(list).replace(/</g, '\\u003c') + ');', { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' } });
   ctx.waitUntil(cache.put(key, r.clone()));
   return r;
 }
