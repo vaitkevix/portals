@@ -156,6 +156,22 @@ export async function api(request, env, X, fetchWx) {
         await kvSet(db, key, line).run(); return out({ ok: true, line, min: Math.round(j.routes[0].duration / 60) });
       } catch (e) { return out({ ok: true, line: P }); }
     }
+    if (a === 'legs') {   // pārbraucieni pa ceļiem (OSRM): katram secīgam adrešu pārim km + braukšanas min; kešs kv
+      const S0 = (Array.isArray(b.seqs) ? b.seqs : []).slice(0, 40).map(q => (Array.isArray(q) ? q : []).slice(0, 30).map(x => String(x).slice(0, 200)));
+      const all = [...new Set(S0.flat())]; if (!all.length) return out({ ok: true, legs: {} });
+      const C = {}; for (let i = 0; i < all.length; i += 50) { const ch = all.slice(i, i + 50);
+        ((await db.prepare('SELECT anorm, lat, lng FROM obj_info WHERE lat != 0 AND anorm IN (' + ch.map(() => '?').join(',') + ')').bind(...ch).all()).results || []).forEach(r => { if (r.lat != null && r.lng != null) C[r.anorm] = [Math.round(r.lat * 1e5) / 1e5, Math.round(r.lng * 1e5) / 1e5]; }); }
+      const legs = {}; let fresh = 0;
+      await Promise.all(S0.map(async (q) => {
+        const P = q.filter(x => C[x]); if (P.length < 2) return;
+        const key = 'snleg:' + P.map(x => C[x].join(',')).join(';'); let v = await kv(db, key);
+        if (!v) { if (fresh >= 24) return; fresh++;
+          try { const j = await (await fetch('https://router.project-osrm.org/route/v1/driving/' + P.map(x => C[x][1] + ',' + C[x][0]).join(';') + '?overview=false', { headers: { 'User-Agent': 'sh-portals' } })).json(), L = j && j.routes && j.routes[0] && j.routes[0].legs;
+            if (!L || L.length !== P.length - 1) return; v = L.map(l => [Math.round(l.distance / 100) / 10, Math.round(l.duration / 60)]); await kvSet(db, key, v).run(); } catch (e) { return; } }
+        v.forEach((l, i) => { legs[P[i] + '|' + P[i + 1]] = { km: l[0], min: l[1] }; });
+      }));
+      return out({ ok: true, legs });
+    }
     if (a === 'geo') { need('vaditajs'); return out(Object.assign({ ok: true }, await geocode(db))); }
     if (a === 'saveObj') {
       need('vaditajs');
