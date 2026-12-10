@@ -153,7 +153,7 @@ async function handleFetch(request, env, ctx) {
     if (url.pathname === '/pl' || url.pathname.endsWith('/pl')) { const bj = await bojApi(request, env, ctx, 'pl'); if (bj) return bj; return guestSafe(request, () => plausana(request, env, new Ctx(env, ctx)), 'pl'); }
     if (url.pathname === '/dl/sms' || url.pathname.endsWith('/dl/sms')) return darbalaiks.hook(request, env, new Ctx(env, ctx), url);   // SMS vārtejas webhook
     if (url.pathname.endsWith('/apv.js')) return majaslieta.apvScript(env, ctx);   // apvienotie objekti visām lietotnēm
-    if (url.pathname === '/ver') return verApi(SITES, SITE_KEY);   // frontendu versija → «Atjaunot» (sh/ver.js)
+    if (url.pathname === '/ver') return verApi(env, kvGet, SITE_KEY);   // frontendu versija → «Atjaunot» (sh/ver.js)
     if (url.pathname.endsWith('/kad.js')) return kadScript();   // kadastra skaitļi (uzkopjamā platība u.c.) — tā pati funkcija pārlūkā
     { const sk = url.pathname.replace(/^.*\//, ''); if (GRAF[sk] && !url.pathname.startsWith('/sh')) { const bj = await bojApi(request, env, ctx, sk); if (bj) return bj; const X = new Ctx(env, ctx); X.adm = (act, b, me) => masterAdmin(X, act, b, me); X.adm.renameObject = async (old, adrese, me) => { const r = await masterAdmin(X, 'renameObject', { old, adrese }, me); if (!r || !r.ok) throw new Error((r && r.error) || 'Neizdevās pārdēvēt'); return r; }; return guestSafe(request, () => GRAF[sk].api(request, env, X, fetchWx), sk); } }   // X.adm — Mājas lietai (objekti caur to pašu administrēšanas loģiku)
     if (url.pathname === '/who' || url.pathname.endsWith('/who')) return who(request, env);
