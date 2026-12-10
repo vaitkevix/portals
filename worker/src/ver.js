@@ -1,6 +1,6 @@
 /* SH | Versija frontendiem: GET /sh/api/ver → { ok, v, a: { sh, aizv, … } }.
-   Katras lietotnes index no GitHub Pages ar to pašu CF kešu kā /sh* proxy (cacheTtl 60) → ETag (mtime-izmērs).
-   v = visu kopā īss hash; mainās ar jebkuru push portālā vai lietotnē. Publisks, bez personas datiem. © VAITKEVIX */
+   Katras lietotnes index no GitHub Pages ar to pašu CF kešu kā /sh* proxy (cacheTtl 60) → lapas satura hash (ne ETag).
+   v = visu kopā īss hash; mainās tikai, kad mainās kāda index.html saturs. Publisks, bez personas datiem. © VAITKEVIX */
 let MEM = null;   // { at, body } — izolāta kešs 30 s
 const h12 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join('');
 export async function verApi(SITES, SITE_KEY) {
@@ -10,14 +10,15 @@ export async function verApi(SITES, SITE_KEY) {
   const tags = await Promise.all(keys.map(async (base) => {
     try {
       const r = await fetch(SITES[base] + '/', { headers: { 'User-Agent': 'vaitkevix-proxy' }, cf: { cacheTtl: 60, cacheEverything: true } });
-      const t = r.status === 200 ? (r.headers.get('etag') || r.headers.get('last-modified') || '') : '';
-      if (r.body) r.body.cancel();
-      return t;
+      if (r.status !== 200) { if (r.body) r.body.cancel(); return ''; }
+      // Saturs, nevis ETag: GitHub Pages ETag mainās ar katru pārbūvi (arī PDF/README push), kaut lapa nav mainījusies → viltus «Ir jauna versija»
+      const d = new Uint8Array(await crypto.subtle.digest('SHA-1', await r.arrayBuffer()));
+      return [...d].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
     } catch (e) { return ''; }
   }));
   if (tags.some(t => !t)) return new Response(JSON.stringify({ ok: false, error: 'Versiju neizdevās noteikt' }), { headers: H });   // nepilnīgs → klients neko nedara
   const a = {};
-  for (let i = 0; i < keys.length; i++) a[SITE_KEY[keys[i]] || 'sh'] = await h12(tags[i].replace(/^W\//, ''));
+  for (let i = 0; i < keys.length; i++) a[SITE_KEY[keys[i]] || 'sh'] = tags[i].slice(0, 12);
   const v = await h12(keys.map(k => a[SITE_KEY[k] || 'sh']).join('|'));
   const body = JSON.stringify({ ok: true, v, a, t: new Date().toISOString() });
   MEM = { at: Date.now(), body };
