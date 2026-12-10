@@ -118,6 +118,8 @@ function pdfHtml(d, c, m) {
       <td class="r">${eur(l.men)}</td><td class="r">${eur(l.gada)}</td><td class="r">${l.dala == null ? '' : pct(l.dala)}</td></tr>`).join('');
   const darbi = (c.darbi || []).map((x, i) => `<tr${zebra(i)}><td>${esc(x.nosaukums)}</td><td>${esc(x.izp)}</td><td class="r">${num(x.area)}</td><td class="r">${num(x.reizes, 2)}</td><td class="r">${num(x.raziba)}</td>
       <td class="r">${num(x.h, 1)}</td><td class="r">${eur(x.cost)}</td></tr>`).join('');
+  const pers = (c.pers || []).map((x, i) => `<tr${zebra(i)}><td>${esc(x.nosaukums)}</td><td>${esc(x.zona)}</td><td class="r">${num(x.area)}</td><td class="r">${num(x.cena, 3)}</td><td class="r">${eur(x.bruto)}</td><td class="r">${eur(x.soc)}</td>
+      <td class="r">${eur(x.g13)}</td><td class="r">${eur(x.nep)}</td><td class="r">${eur(x.inv)}</td><td class="r">${eur(x.adm)}</td><td class="r">${eur(x.men)}</td></tr>`).join('');
   const sez = (c.sezon || []).map((x, i) => `<tr${zebra(i)}><td>${esc(x.nosaukums)}</td><td class="r">${num(x.area)}</td><td class="r">${num(x.cena, 3)}</td><td class="r">${num(x.reizes)}</td><td class="r">${eur(x.gada)}</td>
       <td class="r">${eur(x.men)}</td></tr>`).join('');
   const invRows = [].concat((d.invIek || []).filter(x => x.on).map(x => ['Iekštelpas', x]), (d.invPag || []).filter(x => x.on).map(x => ['Pagalms', x]))
@@ -134,11 +136,13 @@ function pdfHtml(d, c, m) {
   <table><tr><td class="card" style="width:50%"><div class="cap">Objekts</div><table class="kv">${objRows}</table></td><td style="width:12px;padding:0;border:0"></td>
   <td class="card"><div class="cap">Rezultāts</div><table class="kv">${resRows}</table></td></tr></table>
   <h2>Tāme</h2><table class="t">${th([['Nr.'], ['Pozīcija (MK 408 — 1.1. Sanitārā apkope)'], ['Mēnesī', 1], ['Gadā', 1], ['Daļa', 1]])}${lines}</table>
-  <div class="note">Pilnā stundas cena: apkopēja ${eur(c.fullA)}, sētnieks ${eur(c.fullS)} (ar atvaļinājuma rezervi un VSAOI). Neproduktīvais laiks ${pct(prm.neprod, 0)}. Minimālās algas pārbaude: ${minChip}.</div>${foot}
-  <div class="pb"></div>${head('Budžets · tāmes pielikumi')}<h2>Pielikums 1 — Regulārie darbi</h2>
+  ${c.m2 ? `<div class="note">Metode: € / m² — alga = m² × € / m², + VSAOI ${pct(prm.vsaoi, 2)}, × 13 (13. alga), + neparedzētie ${pct(prm.nepar, 0)}, + inventārs ${prm.invMen} mēn., + administrācija ${pct(prm.netiesas, 0)}.</div>` : `<div class="note">Pilnā stundas cena: apkopēja ${eur(c.fullA)}, sētnieks ${eur(c.fullS)} (ar atvaļinājuma rezervi un VSAOI). Neproduktīvais laiks ${pct(prm.neprod, 0)}. Minimālās algas pārbaude: ${minChip}.</div>`}${foot}
+  <div class="pb"></div>${head('Budžets · tāmes pielikumi')}${c.m2 ? `<h2>Pielikums 1 — Personāls</h2>
+  <table class="t">${th([['Personāls'], ['Dati'], ['m²', 1], ['€/m²', 1], ['Bruto', 1], ['VSAOI', 1], ['13× bruto+soc. gadā', 1], ['Nep. gadā', 1], ['Inv. gadā', 1], ['Adm. gadā', 1], ['€/mēn.', 1]])}${pers}
+  <tr class="tot"><td colspan="10">Kopā</td><td class="r">${eur(c.persMen)}</td></tr></table>` : `<h2>Pielikums 1 — Regulārie darbi</h2>
   <table class="t">${th([['Darbs'], ['Izpildītājs'], ['m²', 1], ['Reizes/mēn.', 1], ['m²/h', 1], ['h/mēn.', 1], ['€/mēn.', 1]])}${darbi}
-  <tr class="tot"><td colspan="5">Kopā</td><td class="r">${num((c.hA || 0) + (c.hS || 0), 1)}</td><td class="r">${eur(c.darbiCost)}</td></tr></table>
-  <h2>Pielikums 2 — Sezonālie darbi</h2><table class="t">${th([['Darbs'], ['Platība', 1], ['Cena reizē', 1], ['Reizes gadā', 1], ['Gadā', 1], ['Mēnesī', 1]])}${sez}
+  <tr class="tot"><td colspan="5">Kopā</td><td class="r">${num((c.hA || 0) + (c.hS || 0), 1)}</td><td class="r">${eur(c.darbiCost)}</td></tr></table>`}
+  <h2>Pielikums 2 — ${c.m2 ? 'Papildu darbi' : 'Sezonālie darbi'}</h2><table class="t">${th([['Darbs'], ['Platība', 1], ['Cena reizē', 1], ['Reizes gadā', 1], ['Gadā', 1], ['Mēnesī', 1]])}${sez}
   <tr class="tot"><td colspan="4">Kopā</td><td class="r">${eur(c.sezonGada)}</td><td class="r">${eur(c.sezonMen)}</td></tr></table>
   <h2>Pielikums 3 — Inventārs</h2><table class="t">${th([['Grupa'], ['Pozīcija'], ['Apraksts'], ['Cena', 1]])}${invRows}
   <tr class="tot"><td colspan="3">Kopā (nolietojums ${prm.invMen} mēn. → ${eur(c.inv)} mēnesī)</td><td class="r">${eur(c.invTotal)}</td></tr></table>${foot}</body></html>`;
