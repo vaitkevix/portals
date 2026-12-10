@@ -6,6 +6,8 @@ import { personByPin, people } from './portal.js';
 import { audit } from './audit.js';
 import { notify } from './webpush.js';
 import * as KS from './kadstats.js';
+import { master, objectsStmts, personCanon } from './master.js';
+import { cleanAddr, anorm as anormU } from './util.js';
 
 const APP_URL = 'https://vaitkevix.cloud/sh/#budz';
 const STATUSES = ['Melnraksts', 'Iesniegts', 'Apstiprināts', 'Noraidīts', 'Arhivēts'];
@@ -390,7 +392,7 @@ export async function remindCron(env) {
 export async function handle(env, req) {
   const db = env.DB, u = await auth(db, req.pin);
   if (!u || u.none) { await new Promise(r => setTimeout(r, 700)); return { ok: false, error: 'Nepareizs PIN' }; }
-  const a = String(req.action || ''), W = ['save', 'status', 'del', 'tplSave', 'tplDel', 'sendPdf', 'aiKadastrs', 'aiTelpas', 'acceptLink'];   // AI tērē tokenus — skatītājam nē
+  const a = String(req.action || ''), W = ['save', 'status', 'mlAdd', 'del', 'tplSave', 'tplDel', 'sendPdf', 'aiKadastrs', 'aiTelpas', 'acceptLink'];   // AI tērē tokenus — skatītājam nē
   if (u.viewer && W.indexOf(a) !== -1) return { ok: false, error: 'Jums ir tikai skatīšanās tiesības' };
   const user = { name: u.name, role: u.role, email: u.email };
   try {
@@ -417,6 +419,19 @@ export async function handle(env, req) {
           .map(r => ({ versija: r.versija, laiks: String(r.laiks), lietotajs: r.lietotajs, statuss: r.statuss, bezPVN: Number(r.bez_pvn) || 0, piezime: r.piezime, irDati: !!r.ir })) };
       }
       case 'save': return Object.assign({ ok: true }, await save(env, u, req));
+      case 'mlAdd': {   // apstiprināta budžeta objektu pievieno Mājas lietai (objekts parādās visās lietotnēs); tikai vadība/admins
+        if (!isMgmt(u)) throw new Error('Pievienot Mājas lietai var tikai vadība.');
+        const b = await row(db, req.id); if (!b) throw new Error('Budžets nav atrasts.');
+        if (meta(b).statuss !== 'Apstiprināts') throw new Error('Pievienot var tikai apstiprinātu budžetu.');
+        let d = {}; try { d = JSON.parse(b.dati || '{}'); } catch (e) {}
+        const adr = cleanAddr(String((d.objekts && d.objekts.adrese) || b.adrese || '').trim()); if (!adr) throw new Error('Budžetā nav objekta adreses.');
+        const list = (await master(db)).objects, k = anormU(adr);
+        if (list.some(x => anormU(x.adrese) === k)) return { ok: true, exists: true, adrese: adr };
+        list.unshift({ adrese: adr, vaditajs: '', grupa: 'SH objekti', piekluve: '' });
+        await db.batch(objectsStmts(db, list, await personCanon(db)));
+        await log(db, u.name, 'Mājas lieta', req.id, 'Objekts pievienots: ' + adr);
+        return { ok: true, added: true, adrese: adr };
+      }
       case 'status': return { ok: true, done: await setStatus(env, u, req.id, req.statuss, req.komentars) };
       case 'del': {
         const b = await row(db, req.id); if (!b) throw new Error('Budžets nav atrasts.');
