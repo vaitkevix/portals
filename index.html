@@ -3462,5 +3462,35 @@ SHX.tours.admin = SHX.tours.lietotajs.slice(0, 2).concat([{ sel: '#tiles [data-a
 <script src="sh-addon.js?v=86315068"></script>
 <script src="ver.js?v=1"></script><!-- jauna versija → «Atjaunot» -->
 <script src="https://vaitkevix.cloud/sh/api/apv.js" defer></script><!-- apvienotie objekti → «Apvienots» (no Mājas lietas) -->
+<script>/* Vilkt uz leju = atjaunot portāla kopskatu (pull-to-refresh) */
+(function(){
+  var ind=document.createElement('div');
+  ind.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--surface,#fff);box-shadow:0 4px 16px rgba(16,32,26,.25);display:grid;place-items:center;z-index:200;opacity:0;pointer-events:none;transform:translateY(-60px)';
+  ind.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f6b5c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
+  document.body.appendChild(ind);
+  var y0=null,x0=0,dy=0,TH=90;
+  function blocked(t){var h=document.getElementById('vHome');if(!h||h.hidden||!(typeof S!=='undefined'&&S.me))return true;
+    return !!(document.querySelector('.sheet.open,.modal.open,.sheet-bg.open')||(t&&t.closest&&t.closest('.sheet,textarea,input,select,iframe')));}
+  document.addEventListener('touchstart',function(e){
+    if(e.touches.length!==1||(window.scrollY||document.documentElement.scrollTop)>0||blocked(e.target)){y0=null;return;}
+    y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(y0===null)return;
+    var d=e.touches[0].clientY-y0;
+    if(Math.abs(e.touches[0].clientX-x0)>Math.abs(d)||d<=0){dy=0;ind.style.opacity=0;return;}
+    dy=Math.min(d,140);var k=Math.min(dy/TH,1);
+    ind.style.transition='none';ind.style.opacity=k;ind.style.transform='translateY('+(dy*0.5-60+k*30)+'px) rotate('+(dy*3)+'deg)';
+  },{passive:true});
+  function end(){
+    if(y0===null)return;
+    var go=dy>=TH;y0=null;
+    ind.style.transition='all .25s';ind.style.opacity=go?1:0;ind.style.transform=go?'translateY(16px)':'translateY(-60px)';
+    if(go){try{refresh(false)}catch(e){}setTimeout(function(){ind.style.opacity=0;ind.style.transform='translateY(-60px)'},900);}
+  }
+  document.addEventListener('touchend',end,{passive:true});
+  document.addEventListener('touchcancel',end,{passive:true});
+})();
+</script>
 </body>
 </html>
