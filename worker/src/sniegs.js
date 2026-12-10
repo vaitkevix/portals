@@ -187,6 +187,18 @@ export async function api(request, env, X, fetchWx) {
         st.push(db.prepare("UPDATE sniegs_visit SET brigade = ?, seq = ? WHERE anorm = ? AND statuss = 'plan' AND sakums = ''").bind(br, seq, k));   // aktīvajā izsaukumā arī
       }
       for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
+      {   // maršrutam pievienotā adrese uzreiz nonāk arī aktīvajā izsaukumā (ja šim maršrutam tur jau ir adreses)
+        const cs = ((await db.prepare("SELECT id, datums, veids FROM sniegs_call WHERE statuss IN ('aktivs','gaida') AND datums >= ?").bind(today()).all()).results || []), add = [];
+        for (const c of cs) {
+          const V = (await db.prepare('SELECT anorm, brigade FROM sniegs_visit WHERE izs = ?').bind(c.id).all()).results || [], have = new Set(V.map(r => r.anorm)), brs = new Set(V.map(r => r.brigade || ''));
+          for (const o of list) { const k = anorm(o.adrese || o.anorm), br = String(o.brigade || '').slice(0, 80), act = !(o.aktivs === false || o.aktivs === 0);
+            if (!k || !act || !br || have.has(k) || !brs.has(br)) continue;
+            const ob = await db.prepare('SELECT adrese FROM objects WHERE anorm = ?').bind(k).first(); if (!ob) continue;
+            add.push(db.prepare('INSERT INTO sniegs_visit (id, izs, anorm, adrese, datums, brigade, seq, dati, izveidots) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+              .bind(uid(), c.id, k, ob.adrese, c.datums, br, Math.max(0, Math.min(9999, Math.round(+o.seq || 0))), c.veids === 'kaisisana' ? JSON.stringify({ veidi: ['Kaisīšana'] }) : '{}', nowStr())); }
+        }
+        for (let i = 0; i < add.length; i += 90) await db.batch(add.slice(i, i + 90));
+      }
       for (const o of list.slice(0, 50)) { const w = OLD[anorm(o.adrese || o.anorm)]; if (!w) continue;   // G3
         const ch = [['Izpildītājs', w.brigade, String(o.brigade || '')], ['Aktīvs', w.aktivs ? 'jā' : 'nē', o.aktivs === false || o.aktivs === 0 ? 'nē' : 'jā']].filter(x => String(x[1]) !== String(x[2]));
         if (ch.length) await audit(db, me.name, NAME, w.adrese, ch); }
