@@ -1110,7 +1110,8 @@ async function logout() {
 /* Zāles pļaušanu redz visi portāla cilvēki (skatīšanās); tiesības pl dod labošanu */
 const gRole = (k) => S.me && !S.me.company ? (S.me.perms[k] || (S.me.perms.portal === 'admin' ? 'admin' : '')) : '';
 const plRole = () => gRole('pl');
-const hasApp = (k) => !!(S.me && (S.me.guest ? GUEST.indexOf(k) !== -1 : (S.me.perms[k] || (GRAF.indexOf(k) !== -1 && gRole(k)) || (k === 'ml' && gRole(k)) || (k === 'skait' && S.me.perms.portal === 'admin'))));
+const APP_OFF = ['kais'];   // pagaidām neaktīvās lietotnes (Kaisāmmateriāls): portālā nerāda; atkal ieslēgt = izņemt no saraksta
+const hasApp = (k) => APP_OFF.indexOf(k) === -1 && !!(S.me && (S.me.guest ? GUEST.indexOf(k) !== -1 : (S.me.perms[k] || (GRAF.indexOf(k) !== -1 && gRole(k)) || (k === 'ml' && gRole(k)) || (k === 'skait' && S.me.perms.portal === 'admin'))));
 /* Skatīšanās bez ielogošanās (pārvaldniekiem): tikai lietotnes, kuru saraksti ir publiski redzami */
 let GUEST = (() => { try { const v = JSON.parse(localStorage.getItem('sh_gapps') || 'null'); if (Array.isArray(v)) return v; } catch (e) {} return ['aizv', 'izv', 'kais', 'pl', 'logi', 'sniegs', 'darz', 'stav', 'dl']; })();   // viesim atļautās lietotnes — nosaka admins (Iestatījumi → Skatīšanās režīms); Worker atraida pārējās
 async function guestApps() { try { const r = await api('guest'); GUEST = r.apps || []; localStorage.setItem('sh_gapps', JSON.stringify(GUEST)); $('guestBtn').hidden = !r.on; return r.on; } catch (e) { return true; } }
@@ -1263,7 +1264,7 @@ function home() {
   const NX = [];   // tuvākie darbi (dati) — no tiem saraksts, «Nākamais» kartīte darbiniekam/SIA
   ((D.aizv && D.aizv.next) || []).forEach(j => NX.push({ k: 'aizv', a: j.adrese, d: j.datums, sub: fmtD(j.datums) + ' · ' + (j.tips || L3('Darbs', 'Работа', 'Job')) + (j.brigade ? ' · ' + j.brigade : L3(' · bez brigādes', ' · без бригады', ' · no crew')) }));
   ((D.izv && D.izv.top) || []).forEach(x => NX.push({ k: 'izv', a: x.a, d: '', u: x.u, sub: AN('izv') + (x.u ? L3(' · steidzami', ' · срочно', ' · urgent') : '') + (x.d ? L3(' · līdz ', ' · до ', ' · by ') + x.d : '') }));
-  ((D.kais && D.kais.top) || []).forEach(x => NX.push({ k: 'kais', a: x.a, d: '', sub: AN('kais') + (x.m ? ' · ' + x.m : '') }));
+  ((hasApp('kais') && D.kais && D.kais.top) || []).forEach(x => NX.push({ k: 'kais', a: x.a, d: '', sub: AN('kais') + (x.m ? ' · ' + x.m : '') }));
   GRAF.filter(k => D[k] && hasApp(k)).forEach(k => (D[k].next || []).slice(0, 2).forEach(x => NX.push({ k, a: x.adrese, d: x.datums, u: x.steidzami, sub: fmtD(x.datums) + ' · ' + AN(k) + (x.steidzami ? L3(' · steidzami', ' · срочно', ' · urgent') : '') })));
   const niH = (x) => `<button class="ni" type="button" data-app="${x.k}" data-q="${esc(x.a)}"><i class="ii ${COLOR[x.k] || ''}">${gl(x.k, 18)}</i><div><b>${esc(x.a)}</b><small>${esc(x.sub)}</small></div>${D_CHEV}</button>`;
   const mode = homeMode(), bi = mode === 'mgr' ? -1 : homeNextIdx(NX);
