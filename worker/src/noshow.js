@@ -13,7 +13,7 @@ export const isWorkday = (d) => dow(d) <= 5 && !lvHolidays(+d.slice(0, 4)).has(d
 
 /** Kas līdz `cutoff` (HH:MM) dienā d nav sācis darbu savos objektos. only — objektu anorm kopa (vadītājam). Atgriež [{ phone, vards, sak, objs:[{anorm, adrese, vaditajs, amats}] }] */
 export async function notStarted(db, d, cutoff, only) {
-  const A = await all(db, `SELECT w.phone, w.vards, a.anorm, a.amats FROM dl_assign a JOIN dl_worker w ON w.phone = a.phone WHERE w.aktivs = 1
+  const A = await all(db, `SELECT w.phone, w.vards, a.anorm, a.amats FROM dl_assign a JOIN dl_worker w ON w.phone = a.phone WHERE w.aktivs = 1 AND a.statuss = 'apstiprinats'
     UNION SELECT w.phone, w.vards, w.anorm, w.amats FROM dl_worker w WHERE w.aktivs = 1 AND w.anorm != '' AND NOT EXISTS (SELECT 1 FROM dl_assign x WHERE x.phone = w.phone)`).catch(() => []);
   if (!A.length) return [];
   const O = {}; (await all(db, 'SELECT o.anorm, o.adrese, o.vaditajs FROM objects o JOIN dl_obj d ON d.anorm = o.anorm WHERE d.aktivs = 1').catch(() => [])).forEach(o => O[o.anorm] = o);

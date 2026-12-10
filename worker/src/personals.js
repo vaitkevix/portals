@@ -330,7 +330,10 @@ async function dlObjs(db, objekts) {
   return out;
 }
 async function setAssign(db, phone, list, fallback) {
-  await db.batch([db.prepare('DELETE FROM dl_assign WHERE phone = ?').bind(phone), ...list.map(x => db.prepare('INSERT OR REPLACE INTO dl_assign (phone, anorm, amats) VALUES (?, ?, ?)').bind(phone, x.anorm, x.amats || fallback || 'uzk'))]);
+  const keep = new Set(list.map(x => x.anorm));   // izņemtie → «nestrada» (nedzēš); Personālā apstiprinātie — apstiprināti
+  const old = (await db.prepare("SELECT anorm FROM dl_assign WHERE phone = ? AND statuss != 'nestrada'").bind(phone).all()).results || [];
+  await db.batch([...old.filter(x => !keep.has(x.anorm)).map(x => db.prepare("UPDATE dl_assign SET statuss = 'nestrada', apst_kas = 'Personāls' WHERE phone = ? AND anorm = ?").bind(phone, x.anorm)),
+    ...list.map(x => db.prepare("INSERT INTO dl_assign (phone, anorm, amats, statuss, apst_kas, avots) VALUES (?, ?, ?, 'apstiprinats', 'Personāls', 'personals') ON CONFLICT(phone, anorm) DO UPDATE SET amats = excluded.amats, statuss = 'apstiprinats', apst_kas = 'Personāls'").bind(phone, x.anorm, x.amats || fallback || 'uzk'))]);
 }
 async function dlObj(db, objekts) {
   const first = splitObj(objekts).map(objPair)[0]; if (!first) return { anorm: '', amats: '' };
@@ -765,7 +768,7 @@ async function myEmployees(db, user) {
   (await rowsOf(db, 'hire')).filter(r => r.statuss !== 'Noraidīts' && r.vards && own(r)).forEach(r => add(r.vards, dlPhone(r.tel)));
   for (const t of ['chg', 'vac', 'bonus']) (await rowsOf(db, t)).filter(r => r.darbinieks && own(r)).forEach(r => add(r.darbinieks));
   const O = new Set((await all(db, 'SELECT anorm, vaditajs FROM objects')).filter(o => user.role === 'admin' || isMineV(o.vaditajs, user.name)).map(o => o.anorm));
-  const A = await all(db, 'SELECT phone, anorm FROM dl_assign').catch(() => []);
+  const A = await all(db, "SELECT phone, anorm FROM dl_assign WHERE statuss = 'apstiprinats'").catch(() => []);
   (await all(db, 'SELECT phone, vards, anorm, aktivs FROM dl_worker').catch(() => [])).filter(w => w.aktivs && (O.has(w.anorm) || A.some(a => a.phone === w.phone && O.has(a.anorm)))).forEach(w => add(w.vards, w.phone));
   return M;
 }

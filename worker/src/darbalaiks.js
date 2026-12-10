@@ -6,7 +6,7 @@
 import { personByPin } from './portal.js';
 import { lvHolidays } from './personals.js';
 import { dlInherit, dlSync } from './majaslieta.js';
-import { today, addDays, dow, nowStr, uid, kv, kvSet, CORS, out, assertOpen } from './util.js';
+import { today, addDays, dow, nowStr, uid, kv, kvSet, CORS, out, assertOpen, akey } from './util.js';
 import { notify, managers } from './webpush.js';
 import { absMap, absSave, absList, vkey as absKey, ABS_T, standingDrafts } from './prombutnes.js';
 import { normas } from './objinfo.js';
@@ -23,7 +23,7 @@ const AMS = ['uzk', 'set', 'abi'];
 async function roleAt(db, W, o, S) {
   if (W.amats !== 'abi') return W.amats || 'uzk';
   let r = ['uzk', 'set'].filter(a => a === 'uzk' ? o.vajag_uzk : o.vajag_set); if (!r.length) r = ['uzk', 'set'];
-  if (r.length > 1) { const other = await all(db, "SELECT amats FROM dl_worker WHERE aktivs = 1 AND anorm = ? AND phone != ? AND amats IN ('uzk', 'set')", o.anorm, W.phone);
+  if (r.length > 1) { const other = await all(db, "SELECT amats FROM dl_worker w WHERE aktivs = 1 AND anorm = ? AND phone != ? AND amats IN ('uzk', 'set') AND NOT EXISTS (SELECT 1 FROM dl_assign x WHERE x.phone = w.phone AND x.anorm = w.anorm AND x.statuss != 'apstiprinats')", o.anorm, W.phone);
     const f = r.filter(a => !other.some(x => x.amats === a)); if (f.length) r = f; }
   if (r.length > 1) { const f = r.filter(a => roleState(S, o.anorm, a).statuss === 'nav'); if (f.length) r = f; }
   return r[0];
@@ -206,7 +206,7 @@ export async function welcomeText(db, phone, lang) { return (await welcomeParts(
 /* Visi darbinieka objekti (nekad nenogriež): rindas «kods adrese»; ja >160 zīmēm — vairākas SMS, dalot pa rindām */
 export async function welcomeParts(db, phone, lang) {   // lang 'ru' — krieviski (kirilica, garāka daļa — telefons sūta kā vienu saliktu SMS)
   const w = await workerOf(db, phone); if (!w) return [];
-  const A = await all(db, 'SELECT anorm FROM dl_assign WHERE phone = ?', phone), set = new Set(A.map(x => x.anorm)); if (w.anorm) set.add(w.anorm);
+  const A = await myAnorms(db, phone, w), set = new Set(A);
   const all0 = await objs(db), inh = await dlInherit(db).catch(() => ({})), seen = new Set(), O = [];
   for (const a of set) {   // apvienotā objekta māja → apvienotā objekta kods
     let o = all0.find(x => x.anorm === a); if ((!o || !o.aktivs || !o.kods) && inh[a]) o = all0.find(x => x.aktivs && x.anorm === inh[a].anorm) || o;
@@ -240,13 +240,19 @@ export async function sendWelcome(env, phone, force, lang) {
 
 /* ---------- ienākošā SMS ---------- */
 /* Darbinieka amats konkrētā objektā (dl_assign); vecie ieraksti — galvenais objekts dl_worker.anorm */
-async function assignOf(db, phone, anorm) { const r = await db.prepare('SELECT amats FROM dl_assign WHERE phone = ? AND anorm = ?').bind(phone, anorm).first(); return r ? r.amats : ''; }
+async function assignOf(db, phone, anorm) { const r = await db.prepare("SELECT amats FROM dl_assign WHERE phone = ? AND anorm = ? AND statuss = 'apstiprinats'").bind(phone, anorm).first(); return r ? r.amats : ''; }
+/** Darbinieka objekti, kuros viņš drīkst atzīmēties: apstiprinātās piesaistes + vecais galvenais objekts (dl_worker.anorm), ja tam nav piesaistes rindas */
+async function myAnorms(db, phone, W) {
+  const R = await all(db, 'SELECT anorm, statuss FROM dl_assign WHERE phone = ?', phone), L = R.filter(r => r.statuss === 'apstiprinats').map(r => r.anorm);
+  if (W && W.anorm && !R.some(r => r.anorm === W.anorm)) L.push(W.anorm);
+  return L;
+}
 /** Aktīvie darbinieki objektā ar amatu tajā: [{ phone, vards, amats, aktivs }] */
 async function workersAt(db, anorm, withInactive) {
-  return all(db, `SELECT w.phone, w.vards, COALESCE(a.amats, w.amats) amats, w.aktivs FROM dl_worker w LEFT JOIN dl_assign a ON a.phone = w.phone AND a.anorm = ?
-    WHERE (a.anorm IS NOT NULL OR w.anorm = ?)` + (withInactive ? '' : ' AND w.aktivs = 1') + ' ORDER BY amats, w.vards', anorm, anorm);
+  return all(db, `SELECT w.phone, w.vards, COALESCE(a.amats, w.amats) amats, w.aktivs FROM dl_worker w LEFT JOIN dl_assign a ON a.phone = w.phone AND a.anorm = ? AND a.statuss = 'apstiprinats'
+    WHERE (a.anorm IS NOT NULL OR (w.anorm = ? AND NOT EXISTS (SELECT 1 FROM dl_assign x WHERE x.phone = w.phone AND x.anorm = w.anorm)))` + (withInactive ? '' : ' AND w.aktivs = 1') + ' ORDER BY amats, w.vards', anorm, anorm);
 }
-async function allAssign(db) { return all(db, `SELECT w.phone, a.anorm, a.amats FROM dl_assign a JOIN dl_worker w ON w.phone = a.phone WHERE w.aktivs = 1
+async function allAssign(db) { return all(db, `SELECT w.phone, a.anorm, a.amats FROM dl_assign a JOIN dl_worker w ON w.phone = a.phone WHERE w.aktivs = 1 AND a.statuss = 'apstiprinats'
   UNION SELECT w.phone, w.anorm, w.amats FROM dl_worker w WHERE w.aktivs = 1 AND w.anorm != '' AND NOT EXISTS (SELECT 1 FROM dl_assign x WHERE x.phone = w.phone AND x.anorm = w.anorm)`); }
 const fits = (am, want) => am === want || am === 'abi';
 async function workerOf(db, phone) { return db.prepare('SELECT phone, vards, amats, anorm, aktivs FROM dl_worker WHERE phone = ?').bind(phone).first(); }
@@ -355,7 +361,7 @@ async function mgrOf(db, anorm) {   // objekta vadītājs → { name, phone }
 /* Vai darbinieks drīkst sākt darbu šajā objektā: piesaistīts profilā (dl_worker.anorm / dl_assign, arī apvienotā objekta māja)
  * vai šodien ir Aizvietošanas darbs šajā objektā brigādei, kurā viņš ir. */
 async function mayStart(db, W, phone, anorm, d) {
-  const my = (await all(db, 'SELECT anorm FROM dl_assign WHERE phone = ?', phone)).map(r => r.anorm).concat(W.anorm ? [W.anorm] : []);
+  const my = await myAnorms(db, phone, W);   // tikai apstiprinātās piesaistes (gaida / nestrada — nē)
   if (my.indexOf(anorm) !== -1) return true;
   const inh = await dlInherit(db).catch(() => ({}));
   if (my.some(a => inh[a] && inh[a].anorm === anorm) || (inh[anorm] && my.indexOf(inh[anorm].anorm) !== -1)) return true;
@@ -376,7 +382,7 @@ async function handleSms0(db, phone, text, F, T, ru) {
     if (c.kods) { o = O.find(x => x.aktivs && String(x.kods).toUpperCase() === c.kods) || await up(O.find(x => String(x.kods).toUpperCase() === c.kods)); if (o && !o.aktivs) o = null; if (!o) return { reply: T('kods_nav', { kods: c.kods }), anorm: '' }; }
     else { o = await up(O.find(x => x.anorm === W.anorm) || (W.anorm ? { anorm: W.anorm } : null)); if (o && !o.aktivs) o = null; if (!o) return { reply: T('start_bez'), anorm: '' }; }
     if (!(await mayStart(db, W, phone, o.anorm, d))) {   // 2026-12-07: kods der tikai darbinieka objektiem (profils) vai šodienas aizvietošanas darbam
-      const my = (await all(db, 'SELECT DISTINCT a.anorm FROM dl_assign a WHERE a.phone = ?', phone)).map(r => r.anorm).concat(W.anorm ? [W.anorm] : []);
+      const my = await myAnorms(db, phone, W);
       const mine = O.filter(x => x.aktivs && my.indexOf(x.anorm) !== -1).slice(0, 4).map(x => 'START ' + x.kods + ' - ' + x.adrese);
       return { reply: T('ne_tavs', { kods: c.kods || '', adrese: o.adrese, tavi_kodi: mine.length ? '\n' + mine.join('\n') : '' }), anorm: '' };
     }
@@ -649,7 +655,7 @@ async function tabeleDarb(db, no, lidz, role, me) {
   const days = []; for (let d = no; d <= lidz; d = addDays(d, 1)) days.push({ d, w: dow(d), sv: hol.has(d) });
   let W = await all(db, 'SELECT phone, vards, amats, anorm, aktivs FROM dl_worker ORDER BY vards');
   if (role < 3) { const m = await myPhones(db, me); W = W.filter(w => m.phones.indexOf(w.phone) !== -1); }
-  const O = await objs(db), AS = await all(db, 'SELECT phone, anorm FROM dl_assign'), adr = (a) => (O.find(o => o.anorm === a) || {}).adrese || a;
+  const O = await objs(db), AS = await all(db, "SELECT phone, anorm FROM dl_assign WHERE statuss = 'apstiprinats'"), AR = await all(db, 'SELECT phone, anorm FROM dl_assign'), adr = (a) => (O.find(o => o.anorm === a) || {}).adrese || a;
   const rows = W.map(w => {
     const my = S.filter(s => s.phone === w.phone), k = absKey(w.vards), ab = AB[k] || {}, h = {}, kods = {};
     my.forEach(s => h[s.datums] = (h[s.datums] || 0) + (s.min || 0));
@@ -659,7 +665,7 @@ async function tabeleDarb(db, no, lidz, role, me) {
       if (h[d] || my.some(s => s.datums === d)) return;
       if (sv) kods[d] = 'sv'; else if (wd <= 5 && d <= td && w.aktivs) { kods[d] = 'X'; cnt.X++; }
     });
-    const obA = [...new Set(AS.filter(a => a.phone === w.phone).map(a => a.anorm).concat(w.anorm ? [w.anorm] : []))], ob = obA.map(adr);
+    const obA = [...new Set(AS.filter(a => a.phone === w.phone).map(a => a.anorm).concat(w.anorm && !AR.some(a => a.phone === w.phone && a.anorm === w.anorm) ? [w.anorm] : []))], ob = obA.map(adr);
     const vOf = (a) => ((O.find(o => o.anorm === a) || {}).vaditajs || '').trim(), vm = {};
     obA.forEach(a => { const v = vOf(a); if (v) vm[v] = (vm[v] || 0) + 1e9; });   // piesaistītā objekta vadītājs vienmēr pirmais; aizvietošana citur — «arī» my.forEach(x => { const v = vOf(x.anorm); if (v) vm[v] = (vm[v] || 0) + (x.min || 0) + 1; });
     const vad = Object.keys(vm).filter(v => vm[v] >= 60).sort((a, b) => vm[b] - vm[a] || a.localeCompare(b, 'lv'));   // pirmais — piesaistītā objekta vadītājs, tad pēc nostrādātā
@@ -726,11 +732,209 @@ async function myPhones(db, name) {
   const W = await all(db, 'SELECT phone, anorm, pievienoja FROM dl_worker'), A = await all(db, 'SELECT phone, anorm FROM dl_assign');
   return { objekti: O, phones: [...new Set(W.filter(w => set.has(w.anorm) || isMine(w.pievienoja, name)).map(w => w.phone).concat(A.filter(a => set.has(a.anorm)).map(a => a.phone)))] };
 }
+/* ---------- Darbinieki: piesaistu apstiprināšana (gaida / apstiprinats / nestrada) un Excel imports ----------
+ * Tikai «apstiprinats» dod START, atgādinājumus, tabeli. Vadītājs apstiprina savos objektos, admins — visus. Imports neko nesūta (ne SMS, ne sveicienu). */
+const WK_ST = ['gaida', 'apstiprinats', 'nestrada'];
+async function wkAll(db) {
+  const sel = `w.vards, w.aktivs, w.pievienoja, COALESCE(o.adrese, '') adrese, COALESCE(o.vaditajs, '') vaditajs, CASE WHEN d.aktivs = 1 THEN d.kods ELSE '' END kods`;
+  const A = await all(db, `SELECT a.phone, a.anorm, a.amats, a.statuss, a.apst_kas, a.apst_laiks, a.avots, a.izveidots, ${sel}
+    FROM dl_assign a JOIN dl_worker w ON w.phone = a.phone LEFT JOIN objects o ON o.anorm = a.anorm LEFT JOIN dl_obj d ON d.anorm = a.anorm`);
+  const L = await all(db, `SELECT w.phone, w.anorm, w.amats, 'apstiprinats' statuss, '' apst_kas, '' apst_laiks, 'vecs' avots, '' izveidots, ${sel}
+    FROM dl_worker w LEFT JOIN objects o ON o.anorm = w.anorm LEFT JOIN dl_obj d ON d.anorm = w.anorm WHERE w.anorm != '' AND NOT EXISTS (SELECT 1 FROM dl_assign x WHERE x.phone = w.phone AND x.anorm = w.anorm)`);
+  const N = await all(db, `SELECT w.phone, '' anorm, w.amats, '' statuss, '' apst_kas, '' apst_laiks, '' avots, '' izveidots, w.vards, w.aktivs, w.pievienoja, '' adrese, '' vaditajs, '' kods
+    FROM dl_worker w WHERE w.anorm = '' AND NOT EXISTS (SELECT 1 FROM dl_assign x WHERE x.phone = w.phone)`);
+  return A.concat(L, N);
+}
+const wkMineObj = (r, me) => isMine(r.vaditajs, me.name);
+async function wkCount(db, me, W) {
+  const R = await all(db, "SELECT a.phone, COALESCE(o.vaditajs, '') vaditajs FROM dl_assign a JOIN dl_worker w ON w.phone = a.phone LEFT JOIN objects o ON o.anorm = a.anorm WHERE a.statuss = 'gaida'");
+  return new Set((W >= 3 ? R : R.filter(r => wkMineObj(r, me))).map(r => r.phone)).size;   // darbinieku skaits (ne piesaistu)
+}
+async function wkObjOk(db, me, W, anorm) {   // vai drīkst lemt par šo objektu
+  const o = await db.prepare('SELECT anorm, adrese, vaditajs FROM objects WHERE anorm = ?').bind(anorm).first();
+  if (!o) throw new Error('Objekts nav atrasts Mājas lietā');
+  return { o, mine: W >= 3 || isMine(o.vaditajs, me.name) };
+}
+/* Piesaistes rinda (vecajam galvenajam objektam bez rindas — izveido) un statusa maiņa; dl_worker.anorm / aktivs saskaņo */
+async function wkSet(db, me, phone, anorm, st, extra) {
+  const w = await workerOf(db, phone); if (!w) throw new Error('Darbinieks nav atrasts');
+  const t = nowStr(), r = await db.prepare('SELECT amats, statuss FROM dl_assign WHERE phone = ? AND anorm = ?').bind(phone, anorm).first();
+  const am = extra && AMS.indexOf(extra.amats) !== -1 ? extra.amats : r ? r.amats : (w.anorm === anorm ? (AMS.indexOf(w.amats) !== -1 ? w.amats : 'uzk') : '');
+  if (!am) throw new Error('Piesaiste nav atrasta');
+  await db.prepare(`INSERT INTO dl_assign (phone, anorm, amats, statuss, apst_kas, apst_laiks, avots, izveidots) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(phone, anorm) DO UPDATE SET amats = excluded.amats, statuss = excluded.statuss, apst_kas = excluded.apst_kas, apst_laiks = excluded.apst_laiks`)
+    .bind(phone, anorm, am, st, me.name, t, (extra && extra.avots) || (r ? '' : 'vecs'), t).run();
+  const R = await all(db, 'SELECT anorm, statuss FROM dl_assign WHERE phone = ? ORDER BY anorm', phone), ok = R.filter(x => x.statuss === 'apstiprinats').map(x => x.anorm), live = R.filter(x => x.statuss !== 'nestrada');
+  let na = w.anorm, ak = w.aktivs;
+  if (st === 'apstiprinats') { ak = 1; if (!na || ok.indexOf(na) === -1) na = anorm; }
+  else if (na === anorm) na = ok[0] || '';
+  if (!live.length && !ok.length) ak = 0;   // nevienas dzīvas piesaistes — neaktīvs (kā «unassign»)
+  if (na !== w.anorm || ak !== w.aktivs) await db.prepare('UPDATE dl_worker SET anorm = ?, aktivs = ? WHERE phone = ?').bind(na, ak, phone).run();
+  return { w, prev: r ? r.statuss : 'apstiprinats', amats: am };
+}
+const STL = { gaida: 'Gaida', apstiprinats: 'Apstiprināts', nestrada: 'Nestrādā' };
+/* Importa palīgi: amats no teksta; vārda atslēga (bez reģistra/diakritikas) */
+export function amatsOf(t) {
+  const s = String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const se = /setniek|setniec|dvornik|дворник/.test(s), uz = /apkop|uzkop|уборщ/.test(s) && !/meistar|vaditaj|vadit/.test(s);
+  if (/\babi\b|оба/.test(s) || (se && uz)) return 'abi';
+  return se && !/meistar|vaditaj/.test(s) ? 'set' : uz ? 'uzk' : '';
+}
+export const nameKey = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zа-я0-9 ]/gi, ' ').replace(/\s+/g, ' ').trim();
+/* Adrese → daļas: «A 11 / B 4b», «X 7, 9», «Dumbrāja 18, 18/1» (18/1 = 18 k-1), «19k1» → katra māja atsevišķi (akey) */
+export function addrParts(a) {
+  const out = [];
+  String(a || '').replace(/(\d+[a-zA-Z]?)\s*\/\s*(\d+)(?=\s*(?:,|$|\/))/g, '$1 k-$2').split(/\s*\/\s*/).forEach(seg => { let street = '';
+    seg.split(/\s*,\s*/).forEach(it => { it = it.trim(); if (!it) return;
+      const m = /^(.*?)(\d+\s*[a-zA-Z]?(?:\s*k\s*-?\s*\d+)?)$/i.exec(it); if (!m) { out.push(it); return; }
+      if (m[1].trim()) street = m[1].trim();
+      out.push(street + ' ' + m[2].replace(/\s*k\s*-?\s*(\d+)$/i, ' k-$1').replace(/(\d)\s+([a-zA-Z])$/, '$1$2')); }); });
+  return [...new Set(out.map(akey).filter(Boolean))];
+}
+function lev(a, b) { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[b.length]; }
+/** Adrese → { o } (droši) vai { sug } (ieteikums: drukas kļūda ielā, trūkst «k-N») vai {} */
+export function objMatcher(O) {
+  const full = {}, PS = O.map(o => ({ o, P: addrParts(o.adrese) })), allP = [...new Set(PS.flatMap(x => x.P))];
+  O.forEach(o => { full[akey(o.adrese)] = o; });
+  const bySet = (P) => { if (!P.length) return null; const eq = PS.filter(x => x.P.length === P.length && P.every(p => x.P.includes(p)));
+    if (eq.length === 1) return eq[0].o; if (eq.length > 1) return null;
+    const sup = PS.filter(x => P.every(p => x.P.includes(p))).sort((a, b) => a.P.length - b.P.length);
+    return sup.length && (sup.length === 1 || sup[0].P.length < sup[1].P.length) ? sup[0].o : null; };
+  const split = (k) => { const m = /^(.*?)\s*(\d.*)$/.exec(k); return m ? [m[1], m[2]] : [k, '']; };
+  const near = (p) => { const [st, nr] = split(p);
+    let C = allP.filter(q => { const [s2, n2] = split(q); return n2 === nr && s2 !== st && lev(s2, st) <= (st.length >= 8 ? 2 : 1); });
+    if (!C.length && nr && !/k-/.test(nr)) C = allP.filter(q => q.startsWith(p + ' k-'));
+    return C.length === 1 ? C[0] : null; };
+  return (adr) => { const k = akey(adr); if (full[k]) return { o: full[k] };
+    const P = addrParts(adr), o = bySet(P); if (o) return { o };
+    const P2 = P.map(p => allP.includes(p) ? p : near(p)); if (P2.every(Boolean)) { const s2 = bySet([...new Set(P2)]); if (s2) return { sug: s2 }; }
+    return {}; };
+}
+async function wkImportPlan(db, b) {
+  const WS = (Array.isArray(b.workers) ? b.workers : []).slice(0, 3000), LS = (Array.isArray(b.links) ? b.links : []).slice(0, 5000);
+  const ex = {}; (await all(db, 'SELECT phone, vards, aktivs FROM dl_worker')).forEach(w => ex[w.phone] = w);
+  const workers = [], byName = {}, badName = {}, seen = {};
+  WS.forEach((x, i) => { const vards = String(x.vards || '').trim().replace(/\s+/g, ' ').slice(0, 80), raw = String(x.phone || '').trim(), dg = raw.replace(/\D/g, '');
+    const phone = raw ? normPhone(raw) : '', bad = raw && (!phone || (!/^\s*(\+|00)/.test(raw) && dg.length !== 8 && !(dg.length === 11 && dg.startsWith('371'))));
+    const am = amatsOf(x.amats), r = { i, vards, phone: bad ? '' : phone, amats: am, amatsTxt: String(x.amats || '').slice(0, 60), tab_nr: String(x.tab_nr || '').trim().slice(0, 20), uznemums: String(x.uznemums || '').trim().slice(0, 80) };
+    if (!vards) r.err = 'nav vārda'; else if (!raw) r.err = 'nav tālruņa'; else if (bad) r.err = 'nederīgs tālrunis';
+    else if (x.amats && !am) r.err = 'cits amats';
+    else if (seen[phone]) r.err = 'dublikāts failā';
+    if (!r.err) { seen[phone] = 1; r.jau = !!ex[phone]; }
+    workers.push(r); const k = nameKey(vards); if (k && !r.err) (byName[k] = byName[k] || []).push(phone); else if (k && r.err) badName[k] = r.err; });
+  const okNames = workers.filter(w => !w.err).map(w => [nameKey(w.vards), w]);
+  const O = await all(db, 'SELECT anorm, adrese FROM objects ORDER BY adrese'), match = objMatcher(O);
+  const A = {}; (await all(db, 'SELECT phone, anorm, statuss FROM dl_assign')).forEach(a => A[a.phone + '|' + a.anorm] = a.statuss);
+  (await all(db, "SELECT phone, anorm FROM dl_worker WHERE anorm != ''")).forEach(w => { if (!A[w.phone + '|' + w.anorm]) A[w.phone + '|' + w.anorm] = 'apstiprinats'; });
+  const links = LS.map((x, i) => { const vards = String(x.vards || '').trim().replace(/\s+/g, ' ').slice(0, 80), adrese = String(x.adrese || '').trim().slice(0, 160), am = amatsOf(x.amats);
+    let phone = x.phone ? normPhone(x.phone) : '', nerr = '';
+    let sugV = '', sugP = '';
+    if (!phone) { const k = nameKey(vards), c = [...new Set(byName[k] || [])];   /* tālrunis TIKAI no 1. faila (Horizon) */ if (c.length === 1) phone = c[0];
+      else if (c.length > 1) nerr = 'vairāki ar šo vārdu';
+      else if (badName[k]) nerr = '1. failā: ' + badName[k];
+      else { nerr = 'nav tālruņa'; const kw = k.split(' '), C = okNames.filter(([n]) => { const nw = n.split(' '); return n === kw.slice().reverse().join(' ') || lev(n, k) <= 2 || (kw.length !== nw.length && (kw.every(x => nw.includes(x)) || nw.every(x => kw.includes(x)))); });
+        if (C.length === 1) { nerr = 'vārds atšķiras'; sugV = C[0][1].vards; sugP = C[0][1].phone; } } }
+    const mt = x.anorm ? { o: O.find(z => z.anorm === x.anorm) } : match(adrese), o = mt.o;
+    const r = { i, vards, phone, adrese, amats: am, amatsTxt: String(x.amats || '').slice(0, 60), anorm: o ? o.anorm : '', obj: o ? o.adrese : '', sug: mt.sug ? mt.sug.anorm : '', sugA: mt.sug ? mt.sug.adrese : '' };
+    if (sugV) { r.sugV = sugV; r.sugP = sugP; }
+    if (nerr) r.err = nerr; else if (!am) r.err = 'nezināms amats'; else if (!o) r.err = 'adrese nesakrīt';
+    if (r.phone && r.anorm) r.jau = A[r.phone + '|' + r.anorm] || '';
+    return r; });
+  const okW = workers.filter(w => !w.err), okL = links.filter(l => !l.err);
+  return { workers, links, objekti: O, cnt: { darbinieki: okW.length, jauni: okW.filter(w => !w.jau).length, jauIr: okW.filter(w => w.jau).length, izlaisti: workers.length - okW.length,
+    piesaistes: okL.filter(l => !l.jau).length, jauPiesaistes: okL.filter(l => l.jau).length, nesakrit: links.filter(l => l.err === 'adrese nesakrīt').length, kludas: links.filter(l => l.err && l.err !== 'adrese nesakrīt').length } };
+}
+async function wkApi(db, a, b, me, W) {
+  const ph = normPhone(b.phone), an = String(b.anorm || '');
+  if (a === 'wkCount') return { gaida: await wkCount(db, me, W) };
+  if (a === 'wkList') {
+    let R = await wkAll(db); if (W < 3) R = R.filter(r => r.anorm ? wkMineObj(r, me) : isMine(r.pievienoja, me.name));
+    R.forEach(r => { if (r.anorm && !r.adrese) r.adrese = r.anorm; r.ed = W >= 3 || wkMineObj(r, me); });
+    const cnt = { visi: R.length }; WK_ST.forEach(k => cnt[k] = R.filter(r => r.statuss === k).length); cnt.gaidaDarb = new Set(R.filter(r => r.statuss === 'gaida' && r.anorm).map(r => r.phone)).size;
+    const q = nm(b.q || ''); let L = R; if (WK_ST.indexOf(b.f) !== -1) L = L.filter(r => r.statuss === b.f);
+    if (q) L = L.filter(r => nm(r.vards + ' ' + r.phone + ' ' + r.adrese).includes(q));
+    L.sort((x, y) => (x.statuss === 'gaida' ? 0 : 1) - (y.statuss === 'gaida' ? 0 : 1) || String(x.vards).localeCompare(String(y.vards), 'lv') || String(x.adrese).localeCompare(String(y.adrese), 'lv'));
+    const O = (await all(db, 'SELECT o.anorm, o.adrese, o.vaditajs, CASE WHEN d.aktivs = 1 THEN d.kods ELSE \'\' END kods FROM objects o LEFT JOIN dl_obj d ON d.anorm = o.anorm ORDER BY o.adrese')).map(o => Object.assign(o, { mine: isMine(o.vaditajs, me.name) }));
+    return { rows: L, cnt, objekti: O };
+  }
+  if (a === 'wkApprove' || a === 'wkReject') {
+    if (!ph || !an) throw new Error('Nav datu'); const { o, mine } = await wkObjOk(db, me, W, an); if (!mine) throw new Error('Apstiprināt var tikai savos objektos — šis ir cita vadītāja');
+    const st = a === 'wkApprove' ? 'apstiprinats' : 'nestrada', r = await wkSet(db, me, ph, an, st);
+    await audit(db, me.name, 'Darba laiks', o.adrese, [st === 'apstiprinats' ? 'Piesaiste apstiprināta' : 'Nestrādā šeit', STL[r.prev] || '', (r.w.vards || ph) + ' · ' + AM[r.amats]]).catch(() => 0);
+    return { statuss: st, gaida: await wkCount(db, me, W) };
+  }
+  if (a === 'wkApproveMany') {
+    let L = Array.isArray(b.items) ? b.items.map(x => ({ phone: normPhone(x && x.phone), anorm: String((x && x.anorm) || '') })).filter(x => x.phone && x.anorm) : [];
+    const G = await all(db, "SELECT a.phone, a.anorm, COALESCE(o.vaditajs, '') vaditajs FROM dl_assign a JOIN objects o ON o.anorm = a.anorm WHERE a.statuss = 'gaida'");
+    const okG = G.filter(g => W >= 3 || wkMineObj(g, me));
+    if (b.all) L = okG; else L = L.filter(x => okG.some(g => g.phone === x.phone && g.anorm === x.anorm));
+    if (!L.length) throw new Error('Nav ko apstiprināt');
+    const t = nowStr(); for (let i = 0; i < L.length; i += 50) await db.batch(L.slice(i, i + 50).map(x => db.prepare("UPDATE dl_assign SET statuss = 'apstiprinats', apst_kas = ?, apst_laiks = ? WHERE phone = ? AND anorm = ? AND statuss = 'gaida'").bind(me.name, t, x.phone, x.anorm)));
+    const P = [...new Set(L.map(x => x.phone))];   // darbinieks aktīvs; galvenais objekts — pirmais apstiprinātais
+    for (const p of P) { const w = await workerOf(db, p); if (!w) continue; const ok = (await all(db, "SELECT anorm FROM dl_assign WHERE phone = ? AND statuss = 'apstiprinats' ORDER BY anorm", p)).map(x => x.anorm);
+      const na = w.anorm && ok.indexOf(w.anorm) !== -1 ? w.anorm : (L.find(x => x.phone === p) || {}).anorm || ok[0] || w.anorm;
+      if (!w.aktivs || na !== w.anorm) await db.prepare('UPDATE dl_worker SET aktivs = 1, anorm = ? WHERE phone = ?').bind(na, p).run(); }
+    await audit(db, me.name, 'Darba laiks', 'Darbinieki', ['Apstiprinātas piesaistes', '', String(L.length)]).catch(() => 0);
+    return { apstiprinati: L.length, gaida: await wkCount(db, me, W) };
+  }
+  if (a === 'wkMove') {   // Mainīt objektu ar to pašu amatu: jaunā piesaiste (apstiprināta, ja objekts ir savs), vecā → nestrada
+    const to = String(b.to || ''); if (!ph || !an || !to) throw new Error('Izvēlieties objektu'); if (to === an) throw new Error('Tas pats objekts');
+    const { o, mine } = await wkObjOk(db, me, W, an); if (!mine) throw new Error('Mainīt var tikai savos objektos');
+    const T = await wkObjOk(db, me, W, to), cur = await db.prepare('SELECT amats, statuss FROM dl_assign WHERE phone = ? AND anorm = ?').bind(ph, to).first();
+    if (cur && cur.statuss === 'apstiprinats') throw new Error('Darbinieks jau ir piesaistīts šim objektam');
+    const old = await db.prepare('SELECT amats FROM dl_assign WHERE phone = ? AND anorm = ?').bind(ph, an).first(), w = await workerOf(db, ph);
+    const am = AMS.indexOf(b.amats) !== -1 ? b.amats : old ? old.amats : (w && w.anorm === an ? w.amats : 'uzk');
+    const nst = T.mine ? 'apstiprinats' : 'gaida';
+    await wkSet(db, me, ph, to, nst, { amats: am, avots: 'mainits' });
+    await wkSet(db, me, ph, an, 'nestrada');
+    await audit(db, me.name, 'Darba laiks', o.adrese, ['Mainīts objekts', o.adrese, T.o.adrese + ' · ' + AM[am] + (nst === 'gaida' ? ' (gaida objekta vadītāju)' : '')]).catch(() => 0);
+    return { statuss: nst, gaida: await wkCount(db, me, W) };
+  }
+  if (a === 'wkRole') {
+    const am = AMS.indexOf(b.amats) !== -1 ? b.amats : ''; if (!ph || !an || !am) throw new Error('Izvēlieties amatu');
+    const { o, mine } = await wkObjOk(db, me, W, an); if (!mine) throw new Error('Mainīt var tikai savos objektos');
+    const cur = await db.prepare('SELECT statuss FROM dl_assign WHERE phone = ? AND anorm = ?').bind(ph, an).first(), st = b.approve === false ? (cur ? cur.statuss : 'apstiprinats') : 'apstiprinats';
+    const r = await wkSet(db, me, ph, an, st, { amats: am });
+    await audit(db, me.name, 'Darba laiks', o.adrese, ['Mainīts amats', '', (r.w.vards || ph) + ' · ' + AM[am]]).catch(() => 0);
+    return { statuss: st, gaida: await wkCount(db, me, W) };
+  }
+  if (a === 'wkAdd') {   // «Pievienot objektam»: savā objektā — apstiprināta, cita vadītāja — gaida
+    const am = AMS.indexOf(b.amats) !== -1 ? b.amats : ''; if (!ph || !an || !am) throw new Error('Izvēlieties objektu un amatu');
+    const w = await workerOf(db, ph); if (!w) throw new Error('Darbinieks nav atrasts');
+    const { o, mine } = await wkObjOk(db, me, W, an), cur = await db.prepare('SELECT statuss FROM dl_assign WHERE phone = ? AND anorm = ?').bind(ph, an).first();
+    if ((cur && cur.statuss !== 'nestrada') || (!cur && w.anorm === an)) throw new Error('Darbinieks jau ir piesaistīts šim objektam');
+    const st = mine ? 'apstiprinats' : 'gaida'; await wkSet(db, me, ph, an, st, { amats: am, avots: 'pievienots' });
+    await audit(db, me.name, 'Darba laiks', o.adrese, ['Pievienots objektam', '', (w.vards || ph) + ' · ' + AM[am] + (mine ? '' : ' (gaida)')]).catch(() => 0);
+    return { statuss: st, gaida: await wkCount(db, me, W) };
+  }
+  if (a === 'wkImportPrev') { if (W < 3) throw new Error('Tikai administrators'); return await wkImportPlan(db, b); }
+  if (a === 'wkImport') { if (W < 3) throw new Error('Tikai administrators');
+    const P = await wkImportPlan(db, b), t = nowStr(), st = [], ex = {}; (await all(db, 'SELECT phone, vards, uznemums, tab_nr FROM dl_worker')).forEach(w => ex[w.phone] = w);
+    let jauni = 0, papild = 0, pies = 0;
+    const nmOf = {}; P.workers.filter(w => !w.err).forEach(w => nmOf[w.phone] = w);
+    for (const w of P.workers.filter(x => !x.err)) {
+      const e = ex[w.phone];
+      if (!e) { const L0 = P.links.filter(l => !l.err && l.phone === w.phone), ams = [...new Set(L0.map(l => l.amats))];
+        st.push(db.prepare("INSERT INTO dl_worker (phone, vards, amats, anorm, aktivs, pievienoja, tab_nr, uznemums) VALUES (?, ?, ?, '', 0, ?, ?, ?) ON CONFLICT(phone) DO NOTHING")
+          .bind(w.phone, w.vards, ams.length > 1 ? 'abi' : ams[0] || w.amats || 'uzk', me.name + ' (imports)', w.tab_nr, w.uznemums)); jauni++; ex[w.phone] = { phone: w.phone }; }
+      else if ((!e.vards && w.vards) || (!e.tab_nr && w.tab_nr) || (!e.uznemums && w.uznemums)) {   // esošo papildina tikai tukšos laukos
+        st.push(db.prepare("UPDATE dl_worker SET vards = CASE WHEN vards = '' THEN ? ELSE vards END, tab_nr = CASE WHEN tab_nr = '' THEN ? ELSE tab_nr END, uznemums = CASE WHEN uznemums = '' THEN ? ELSE uznemums END WHERE phone = ?").bind(w.vards, w.tab_nr, w.uznemums, w.phone)); papild++; }
+    }
+    const done = new Set();
+    for (const l of P.links.filter(x => !x.err && !x.jau)) { const k = l.phone + '|' + l.anorm; if (done.has(k)) continue; done.add(k);
+      if (!ex[l.phone]) { if (!l.vards) continue; st.push(db.prepare("INSERT INTO dl_worker (phone, vards, amats, anorm, aktivs, pievienoja) VALUES (?, ?, ?, '', 0, ?) ON CONFLICT(phone) DO NOTHING").bind(l.phone, l.vards, l.amats, me.name + ' (imports)')); ex[l.phone] = { phone: l.phone }; jauni++; }
+      st.push(db.prepare("INSERT INTO dl_assign (phone, anorm, amats, statuss, apst_kas, apst_laiks, avots, izveidots) VALUES (?, ?, ?, 'gaida', '', '', 'imports', ?) ON CONFLICT(phone, anorm) DO NOTHING").bind(l.phone, l.anorm, l.amats, t)); pies++; }
+    for (let i = 0; i < st.length; i += 50) await db.batch(st.slice(i, i + 50));
+    await audit(db, me.name, 'Darba laiks', 'Imports no Excel', ['Darbinieki / piesaistes', '', jauni + ' jauni, ' + papild + ' papildināti, ' + pies + ' piesaistes (gaida)']).catch(() => 0);
+    return { jauni, papildinati: papild, piesaistes: pies, gaida: await wkCount(db, me, W) };
+  }
+  throw new Error('Nezināma darbība');
+}
 async function iestatijumi(db) {
   const all_o = await all(db, `SELECT o.anorm, o.adrese, o.vaditajs, o.grupa, d.kods, d.vajag_uzk, d.vajag_set, d.aktivs FROM objects o LEFT JOIN dl_obj d ON d.anorm = o.anorm ORDER BY o.adrese`);
   const inh = await dlInherit(db).catch(() => ({}));
   return { objekti: all_o.map(o => ({ anorm: o.anorm, adrese: o.adrese, vaditajs: o.vaditajs, grupa: o.grupa, kods: o.kods || '', vajag_uzk: o.kods ? !!o.vajag_uzk : true, vajag_set: o.kods ? !!o.vajag_set : true, aktivs: !!(o.kods && o.aktivs), apv: inh[o.anorm] || null })),
-    darbinieki: await all(db, 'SELECT phone, vards, amats, anorm, aktivs, pievienoja FROM dl_worker ORDER BY vards, phone'), piesaistes: await all(db, 'SELECT phone, anorm, amats FROM dl_assign'), cfg: await cfgOf(db),
+    darbinieki: await all(db, 'SELECT phone, vards, amats, anorm, aktivs, pievienoja FROM dl_worker ORDER BY vards, phone'), piesaistes: await all(db, "SELECT phone, anorm, amats, statuss FROM dl_assign WHERE statuss != 'nestrada'"), cfg: await cfgOf(db),
     ru: (await all(db, "SELECT k FROM kv WHERE k LIKE 'dl:lang:%' AND v = ?", '"ru"')).map(r => r.k.slice(8)) };   // darbinieki, kam SMS atbild krieviski
 }
 export async function api(request, env, X) {
@@ -744,7 +948,7 @@ export async function api(request, env, X) {
     const role = me.perms.dl || (me.perms.portal === 'admin' ? 'admin' : 'skatitajs'), W = ROLE_W[role] || 0;
     const need = (n) => { if (W < n) throw new Error(n >= 3 ? 'Tikai administrators' : 'Vajag pieteicēja vai administratora tiesības'); };
     const d = isD(b.datums) ? b.datums : today();
-    if (a === 'boot') { const r = await boot(db, d, W); r.varteja.iestatita = !!(env.SMS_USER && env.SMS_PASS); return out(Object.assign({ ok: true, me: { name: me.name, role }, today: today() }, r)); }
+    if (a === 'boot') { const r = await boot(db, d, W); r.varteja.iestatita = !!(env.SMS_USER && env.SMS_PASS); if (W >= 2) r.wkGaida = await wkCount(db, me, W).catch(() => 0); return out(Object.assign({ ok: true, me: { name: me.name, role }, today: today() }, r)); }
     if (a === 'objekts') return out(Object.assign({ ok: true }, await objekts(db, String(b.anorm || ''), d, W)));
     if (a === 'tabele') return out(Object.assign({ ok: true }, await tabele(db, b.no, b.lidz, W)));
     if (a === 'tabeleDarb') { need(2); const r = await tabeleDarb(db, b.no, b.lidz, W, me.name);
@@ -803,6 +1007,7 @@ export async function api(request, env, X) {
       const m = { datums: d, vards: String(b.vards || '').slice(0, 80), anorm: b.anorm, amats: am, phone: normPhone(b.phone), avots: 'labots', kas: me.name };
       await addMark(db, Object.assign({}, m, { veids: 'sak', laiks: b.sak })); if (b.beidz) await addMark(db, Object.assign({}, m, { veids: 'beidz', laiks: b.beidz }));
       return out({ ok: true }); }
+    if (/^wk[A-Z]/.test(a || '')) { need(2); return out(Object.assign({ ok: true }, await wkApi(db, a, b, me, W))); }
     if (a === 'iestatijumi') { need(2); const r = await iestatijumi(db), m = await myPhones(db, me.name); return out(Object.assign({ ok: true, mani: m.phones, maniObj: m.objekti }, r)); }
     if (a === 'saveObj') { need(3); const k = String(b.kods || '').trim().toUpperCase();
       if (!b.anorm) throw new Error('Nav objekta');
@@ -817,8 +1022,8 @@ export async function api(request, env, X) {
       await db.batch([db.prepare('DELETE FROM dl_worker WHERE phone = ?').bind(p), db.prepare('DELETE FROM dl_assign WHERE phone = ?').bind(p)]); return out({ ok: true }); }
     if (a === 'unassign') { need(2); const p = normPhone(b.phone), an = String(b.anorm || ''); if (!p || !an) throw new Error('Nav datu');   // noņem darbinieku no objekta; nedzēš
       if (W < 3 && (await myPhones(db, me.name)).phones.indexOf(p) === -1) throw new Error('Šis darbinieks ir cita vadītāja — noņemt var administrators');
-      await db.prepare('DELETE FROM dl_assign WHERE phone = ? AND anorm = ?').bind(p, an).run();
-      const rest = await all(db, 'SELECT anorm FROM dl_assign WHERE phone = ? ORDER BY anorm', p), w0 = await workerOf(db, p);
+      await db.prepare("UPDATE dl_assign SET statuss = 'nestrada', apst_kas = ?, apst_laiks = ? WHERE phone = ? AND anorm = ?").bind(me.name, nowStr(), p, an).run();   // nedzēš — «nestrādā šeit», atjaunojams
+      const rest = await all(db, "SELECT anorm FROM dl_assign WHERE phone = ? AND statuss != 'nestrada' ORDER BY anorm", p), w0 = await workerOf(db, p);
       let ak = 1; if (w0) { const na = w0.anorm === an ? (rest[0] ? rest[0].anorm : '') : w0.anorm; ak = na || rest.length ? w0.aktivs : 0;
         await db.prepare('UPDATE dl_worker SET anorm = ?, aktivs = ? WHERE phone = ?').bind(na, ak, p).run(); }
       return out({ ok: true, neaktivs: !ak }); }
@@ -841,9 +1046,14 @@ export async function api(request, env, X) {
       let chg = null;
       if (Array.isArray(b.objekti)) {   // objekti un amats katrā: [{ anorm, amats }]
         const L = b.objekti.filter(x => x && x.anorm).map(x => ({ anorm: String(x.anorm), amats: AMS.indexOf(x.amats) !== -1 ? x.amats : am }));
-        const was = new Set((await all(db, 'SELECT anorm FROM dl_assign WHERE phone = ?', p)).map(x => x.anorm)), now = new Set(L.map(x => x.anorm));
+        const cur = await all(db, 'SELECT anorm, statuss FROM dl_assign WHERE phone = ?', p), live = cur.filter(x => x.statuss !== 'nestrada');
+        const was = new Set(live.map(x => x.anorm)), now = new Set(L.map(x => x.anorm)), t0 = nowStr();
         chg = { add: L.filter(x => !was.has(x.anorm)).map(x => x.anorm), del: [...was].filter(x => !now.has(x)) };
-        await db.batch([db.prepare('DELETE FROM dl_assign WHERE phone = ?').bind(p), ...L.map(x => db.prepare('INSERT OR REPLACE INTO dl_assign (phone, anorm, amats) VALUES (?, ?, ?)').bind(p, x.anorm, x.amats))]);
+        // izņemtie objekti → «nestrada» (nedzēš); esošajiem maina tikai amatu (statuss paliek); jaunie — apstiprināti (pievieno vadītājs/admins)
+        await db.batch([...chg.del.map(an => db.prepare("UPDATE dl_assign SET statuss = 'nestrada', apst_kas = ?, apst_laiks = ? WHERE phone = ? AND anorm = ?").bind(me.name, t0, p, an)),
+          ...L.map(x => was.has(x.anorm) ? db.prepare('UPDATE dl_assign SET amats = ? WHERE phone = ? AND anorm = ?').bind(x.amats, p, x.anorm)
+            : db.prepare(`INSERT INTO dl_assign (phone, anorm, amats, statuss, apst_kas, apst_laiks, avots, izveidots) VALUES (?, ?, ?, 'apstiprinats', ?, ?, 'forma', ?)
+              ON CONFLICT(phone, anorm) DO UPDATE SET amats = excluded.amats, statuss = 'apstiprinats', apst_kas = excluded.apst_kas, apst_laiks = excluded.apst_laiks`).bind(p, x.anorm, x.amats, me.name, t0, t0))]);
         if (!b.anorm && L.length) b.anorm = L[0].anorm;
       }
       await db.prepare('INSERT INTO dl_worker (phone, vards, amats, anorm, aktivs, pievienoja) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(phone) DO UPDATE SET vards = excluded.vards, amats = excluded.amats, anorm = excluded.anorm, aktivs = excluded.aktivs')
@@ -865,9 +1075,10 @@ export async function api(request, env, X) {
       if (W < 3 && (await myPhones(db, me.name)).phones.indexOf(p) === -1) throw new Error('Šis darbinieks ir cita vadītāja — piesaistīt var administrators');
       const o = (await objs(db)).find(x => x.anorm === an && x.aktivs); if (!o) throw new Error('Objekts nav atrasts');
       const prev = await assignOf(db, p, an), nam = prev && prev !== am ? 'abi' : am, st = [];
-      if (w.anorm && w.anorm !== an && !(await assignOf(db, p, w.anorm)) && !(await db.prepare('SELECT 1 FROM dl_assign WHERE phone = ?').bind(p).first()))   // vecais galvenais objekts nepazūd
+      if (w.anorm && w.anorm !== an && !(await db.prepare('SELECT 1 FROM dl_assign WHERE phone = ?').bind(p).first()))   // vecais galvenais objekts nepazūd
         st.push(db.prepare('INSERT OR REPLACE INTO dl_assign (phone, anorm, amats) VALUES (?, ?, ?)').bind(p, w.anorm, w.amats || 'uzk'));
-      st.push(db.prepare('INSERT OR REPLACE INTO dl_assign (phone, anorm, amats) VALUES (?, ?, ?)').bind(p, an, nam)); await db.batch(st);
+      st.push(db.prepare(`INSERT INTO dl_assign (phone, anorm, amats, statuss, apst_kas, apst_laiks, avots, izveidots) VALUES (?, ?, ?, 'apstiprinats', ?, ?, 'objekts', ?)
+        ON CONFLICT(phone, anorm) DO UPDATE SET amats = excluded.amats, statuss = 'apstiprinats', apst_kas = excluded.apst_kas, apst_laiks = excluded.apst_laiks`).bind(p, an, nam, me.name, nowStr(), nowStr())); await db.batch(st);
       await audit(db, me.name, 'Darba laiks', o.adrese, ['Piesaistīts darbinieks', prev || '', (w.vards || p) + ' · ' + AM[nam]]).catch(() => 0);
       let sms = false;
       if (!prev && !b.noSms && await smsOn(db, 'objekti')) { const job = sendSms(env, [p], 'SH Darba laiks: jauns objekts\n+ ' + o.adrese + (o.kods ? ' - START ' + o.kods : ''), an).catch(e => console.error('dl assign sms', e)); if (X && X.bg) X.bg(job); else await job; sms = true; }

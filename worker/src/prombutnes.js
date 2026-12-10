@@ -74,7 +74,7 @@ async function objectsOf(db, vards, extra) {
   if (!res.size) {
     const W = (await all(db, 'SELECT phone, vards, amats, anorm FROM dl_worker WHERE aktivs = 1').catch(() => [])).filter(w => vkey(w.vards) === k);
     for (const w of W) {
-      const A = await all(db, 'SELECT anorm, amats FROM dl_assign WHERE phone = ?', w.phone).catch(() => []);
+      const A = await all(db, "SELECT anorm, amats FROM dl_assign WHERE phone = ? AND statuss = 'apstiprinats'", w.phone).catch(() => []);
       if (!A.length && w.anorm) A.push({ anorm: w.anorm, amats: w.amats });
       A.forEach(a => add(O.find(o => o.anorm === a.anorm), a.amats === 'set' ? 'Sētnieks' : a.amats === 'abi' ? 'Abi' : 'Uzkopēja'));
     }
