@@ -25,11 +25,11 @@ if (/android/i.test(navigator.userAgent)) document.querySelector('meta[name=view
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="SH Portāls">
 <meta name="author" content="VAITKEVIX, SIA">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=6" media="(prefers-color-scheme: light)">
-<link rel="icon" type="image/svg+xml" href="favicon-dark.svg?v=6" media="(prefers-color-scheme: dark)">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=6">
-<link rel="apple-touch-icon" href="icon.png?v=6">
-<link rel="apple-touch-icon" href="icon-dark.png?v=6" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=7" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" href="favicon-dark.svg?v=7" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=7">
+<link rel="apple-touch-icon" href="icon.png?v=7">
+<link rel="apple-touch-icon" href="icon-dark.png?v=7" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://vaitkevix.cloud/sh/api">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,7 +37,7 @@ if (/android/i.test(navigator.userAgent)) document.querySelector('meta[name=view
 <script>try{var t=localStorage.getItem('sh_theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <script>/* Sākuma ekrāna ikona: iOS to saglabā vienreiz — dod to, kāds režīms ir pievienošanas brīdī (gaišs A / tumšs C). © VAITKEVIX */
 (function(){function set(){var t='';try{t=localStorage.getItem('sh_theme')||''}catch(e){}var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
-[].forEach.call(document.querySelectorAll('link[rel="apple-touch-icon"]'),function(l,i){if(i)l.remove();else l.href=d?'icon-dark.png?v=6':'icon.png?v=6'})}
+[].forEach.call(document.querySelectorAll('link[rel="apple-touch-icon"]'),function(l,i){if(i)l.remove();else l.href=d?'icon-dark.png?v=7':'icon.png?v=7'})}
 set();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',set)}catch(e){}addEventListener('storage',set);window.shIconSet=set})();</script>
 <style>
 :root{--r-base:12px;--r-xs:6px;--r-sm:10px;--r-md:12px;--r-lg:16px;--r-xl:16px;--r-pill:8px}/*SH rādiusi (Figma): kartītes 16, pogas/lauki 12, birkas 8*/
@@ -917,7 +917,7 @@ document.addEventListener('touchmove',function(e){if(e.touches.length>1&&!ok(e))
 <section id="vLogin" class="login" hidden>
   <aside class="lshow" aria-hidden="true"><p class="lk">SELECTUM HOME</p><h1 data-i18n="login.h">Visas darba lietotnes vienuviet</h1><p class="ls" data-i18n="login.ls">Viens PIN · telefonā un datorā · gaišā un tumšā tēma</p><div class="ltiles"><div class="lt c-aizv"><b data-i18n="app.aizv">Aizvietošana</b><small>Papilddarbi</small></div><div class="lt c-izv"><b data-i18n="app.izv">Izvešana</b><small>Lapas · zari · bio</small></div><div class="lt c-kais"><b data-i18n="app.kais">Kaisāmmateriāls</b><small>Sāls · smilts · mix</small></div><div class="lt c-pers"><b data-i18n="app.pers">Personāls</b><small>Pieņemšana · atvaļinājumi</small></div><div class="lt c-budz"><b data-i18n="app.budz">Budžets</b><small>Uzkopšanas tāmes</small></div><div class="lt c-pl"><b data-i18n="app.pl">Zāles pļaušana</b><small>Grafiks · bilde</small></div><div class="lt c-logi"><b data-i18n="app.logi">Logu mazgāšana</b><small>Grafiks · bilde</small></div><div class="lt c-sniegs"><b data-i18n="app.sniegs">Sniega tīrīšana</b><small>Maršruti</small></div><div class="lt c-darz"><b data-i18n="app.darz">Dārzniecība</b><small>Sezonas darbi</small></div><div class="lt c-stav"><b data-i18n="app.stav">Stāvvietas</b><small>Mazgāšana</small></div><div class="lt c-dl"><b data-i18n="app.dl">Darba laiks</b><small>Atzīmes ar SMS</small></div><div class="lt c-ml"><b data-i18n="app.ml">Mājas lieta</b><small>Kadastrs · dokumenti</small></div></div></aside>
   <form class="card lcard" id="loginForm" autocomplete="on">
-    <img class="lgo-l" src="icon.png?v=6" alt=""><img class="lgo-d" src="icon-dark.png?v=6" alt="">
+    <img class="lgo-l" src="icon.png?v=7" alt=""><img class="lgo-d" src="icon-dark.png?v=7" alt="">
     <h2><span class="lsh">SH | </span>Portāls</h2>
     <p class="sub" data-i18n="login.sub">Ienāciet ar savu PIN vai uzņēmuma paroli</p>
     <input type="text" name="username" autocomplete="username" value="SH portāls" hidden>
@@ -935,7 +935,7 @@ document.addEventListener('touchmove',function(e){if(e.touches.length>1&&!ok(e))
 <!-- Sākums -->
 <section id="vHome" hidden>
   <div class="shell">
-    <header class="dtop" id="dtop"><button class="dbr" type="button" id="dBrand"><img class="lgo-l" src="icon.png?v=6" alt=""><img class="lgo-d" src="icon-dark.png?v=6" alt=""><b>Portāls</b></button><nav class="dtabs" id="dTabs"></nav><span class="dsp"></span><span id="dGuest"></span><button class="dbell" type="button" id="dBell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button></header>
+    <header class="dtop" id="dtop"><button class="dbr" type="button" id="dBrand"><img class="lgo-l" src="icon.png?v=7" alt=""><img class="lgo-d" src="icon-dark.png?v=7" alt=""><b>Portāls</b></button><nav class="dtabs" id="dTabs"></nav><span class="dsp"></span><span id="dGuest"></span><button class="dbell" type="button" id="dBell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button></header>
     <main class="board">
       <header class="bhead">
         <div class="hi"><div class="d" id="today"></div><h1 id="hi"></h1></div>
