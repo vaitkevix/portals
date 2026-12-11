@@ -116,6 +116,7 @@ export async function delClient(db, id, who) {
 }
 
 /* Mēneša izpilde klientam (vai visiem): rindas pa darbiem + kopsavilkums pa lietotnēm */
+const hm = (v) => { const m = /(\d{1,2}):(\d{2})\s*$/.exec(String(v || '')); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
 export async function report(db, clientId, ym) {
   if (!/^\d{4}-\d{2}$/.test(ym || '')) throw new Error('Nederīgs mēnesis');
   const c = clientId ? await db.prepare('SELECT * FROM clients WHERE id = ?').bind(clientId).first() : null;
@@ -142,8 +143,8 @@ export async function report(db, clientId, ym) {
   const aizturets = [], held = (app, v) => { const t = CL[app + ':' + v.id]; if (t == null) return false; aizturets.push({ app, datums: v.datums, adrese: v.adrese, teksts: t }); return true; };
   const rows = [], d0 = ym + '-01', d1 = ym + '-31', dEnd = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)).toISOString().slice(0, 10);
   // Aizvietošana — izpildītie darbi
-  for (const j of await all(db, "SELECT id, datums, adrese, anorm, tips, brigade, foto, komentars FROM jobs WHERE statuss = 'izpildīts' AND datums >= ? AND datums <= ?", d0, d1))
-    if (inC(j.anorm || norm(j.adrese), j.adrese)) rows.push({ vid: j.id, pub: j.tips, app: 'aizv', datums: j.datums, adrese: j.adrese, daudz: 1, kas: j.brigade, piez: j.tips + (j.komentars ? ' — ' + j.komentars : ''), foto: j.foto });
+  for (const j of await all(db, "SELECT id, datums, adrese, anorm, tips, apraksts, brigade, foto, komentars, sakts, izpildits FROM jobs WHERE statuss = 'izpildīts' AND datums >= ? AND datums <= ?", d0, d1))
+    if (inC(j.anorm || norm(j.adrese), j.adrese)) rows.push({ vid: j.id, pub: j.tips, app: 'aizv', datums: j.datums, adrese: j.adrese, daudz: 1, kas: j.brigade, piez: j.tips + (j.komentars ? ' — ' + j.komentars : ''), foto: j.foto, no: hm(j.sakts), lidz: hm(j.izpildits), ko: [j.tips, j.apraksts, j.komentars].filter(Boolean).join(' — ') });
   // Zāles pļaušana — m²
   for (const v of await all(db, "SELECT v.id, v.datums, v.adrese, v.anorm, v.izpilditajs, v.foto, v.piezime, p.m2 FROM pl_visit v LEFT JOIN pl_obj p ON p.anorm = v.anorm WHERE v.statuss = 'done' AND v.datums >= ? AND v.datums <= ?", d0, d1))
     if (inC(v.anorm, v.adrese) && !held('pl', v)) rows.push({ vid: v.id, pub: '', app: 'pl', datums: v.datums, adrese: v.adrese, daudz: +v.m2 || 0, kas: v.izpilditajs, piez: v.piezime, foto: v.foto });
@@ -181,7 +182,18 @@ export async function report(db, clientId, ym) {
   const total = r2(Object.values(sum).reduce((a, s) => a + s.summa, 0));
   { const CK = {}; (await all(db, 'SELECT app, visit, punkti FROM chk WHERE laiks >= ?', d0).catch(() => [])).forEach(x => { try { CK[x.app + ':' + x.visit] = JSON.parse(x.punkti); } catch (e) {} });   // G1 kontrolsaraksts aktā
     rows.forEach(r => { const L = r.vid && CK[r.app + ':' + r.vid]; if (L && L.length) r.piez = [r.piez, '✓ kontrolsaraksts ' + L.filter(p => p.ok).length + '/' + L.length].filter(Boolean).join(' · '); delete r.vid; }); }
-  return { aizturets, client: c ? Object.assign({}, c, { cenas: cen }) : null, ym, rows, sum: Object.values(sum), total, pvn: r2(total * 0.21), arPvn: r2(total * 1.21) };
+  // Ikdienas uzkopšana (Darba laiks): datums, no–līdz, kas darīts — bez cenām un vārdiem
+  const dienas = [], AM = { uzk: 'Kāpņu telpu uzkopšana', set: 'Teritorijas sakopšana', abi: 'Uzkopšana un teritorijas sakopšana' };
+  try {
+    const marks = await all(db, "SELECT m.id, m.datums, m.vards, m.veids, m.laiks, m.anorm, m.amats, m.phone, o.adrese FROM dl_mark m LEFT JOIN objects o ON o.anorm = m.anorm WHERE m.datums >= ? AND m.datums <= ? AND m.anorm != '' AND m.veids IN ('sak', 'beidz') ORDER BY m.datums, m.laiks, m.izveidots", d0, d1), open = {};
+    marks.forEach(m => { const k = m.datums + '|' + (m.phone || m.vards) + '|' + m.anorm + '|' + m.amats;
+      if (m.veids === 'sak') { if (open[k]) return; open[k] = { datums: m.datums, adrese: m.adrese || '', anorm: m.anorm, amats: m.amats, no: m.laiks, lidz: '' }; dienas.push(open[k]); }
+      else if (open[k]) { open[k].lidz = m.laiks; delete open[k]; } });
+    for (let i = dienas.length - 1; i >= 0; i--) { const x = dienas[i]; if (!x.adrese || !inC(x.anorm, x.adrese)) dienas.splice(i, 1); }
+    dienas.forEach(x => { x.ko = AM[x.amats] || 'Ikdienas uzkopšana'; delete x.anorm; delete x.amats; });
+    dienas.sort((a, b) => a.datums.localeCompare(b.datums) || a.adrese.localeCompare(b.adrese) || a.no.localeCompare(b.no));
+  } catch (e) { console.error('report dienas', e); }
+  return { dienas, aizturets, client: c ? Object.assign({}, c, { cenas: cen }) : null, ym, rows, sum: Object.values(sum), total, pvn: r2(total * 0.21), arPvn: r2(total * 1.21) };
 }
 
 /* ---------- Līguma PDF (R2 FOTO, atslēga ct-…): augšupielāde base64, kā Mājas lietas dokumentiem ---------- */
