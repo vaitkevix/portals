@@ -20,7 +20,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 .wrap{max-width:980px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
-.brand{font-size:12.5px;font-weight:800;letter-spacing:.08em;color:var(--brand);text-transform:uppercase}
+.brand{font-size:12.5px;font-weight:800;letter-spacing:.08em;color:var(--brand);text-transform:uppercase}.brand img{display:block;height:24px;width:auto}
 h1{margin:4px 0 2px;font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:-.03em;line-height:1.1;overflow-wrap:anywhere}
 .sub{margin:0;color:var(--ink-3);font-weight:700;font-size:14px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 14px}
@@ -101,7 +101,7 @@ document.addEventListener('touchmove',function(e){if(e.touches.length>1&&!ok(e))
 </head>
 <body>
 <main class="wrap">
-  <div class="top"><div class="brand">SELECTUM HOME</div><div class="lang" role="group" aria-label="Valoda / Язык / Language"><button data-l="lv">LV</button><button data-l="ru">RU</button><button data-l="en">EN</button></div></div>
+  <div class="top"><div class="brand"><picture><source srcset="brand/sh-logo-balts.svg" media="(prefers-color-scheme:dark)"><img src="brand/sh-logo.svg" alt="SELECTUM HOME"></picture></div><div class="lang" role="group" aria-label="Valoda / Язык / Language"><button data-l="lv">LV</button><button data-l="ru">RU</button><button data-l="en">EN</button></div></div>
   <h1 id="cl">…</h1>
   <p class="sub" id="sub"></p>
   <div id="out" style="margin-top:18px"><div class="skel"></div></div>

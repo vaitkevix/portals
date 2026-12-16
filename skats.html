@@ -20,7 +20,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 .wrap{max-width:980px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
-.brand{font-size:12.5px;font-weight:800;letter-spacing:.08em;color:var(--brand);text-transform:uppercase}
+.brand{font-size:12.5px;font-weight:800;letter-spacing:.08em;color:var(--brand);text-transform:uppercase}.brand img{display:block;height:24px;width:auto}
 h1{margin:4px 0 2px;font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:-.03em;line-height:1.1;overflow-wrap:anywhere}
 .sub{margin:0;color:var(--ink-3);font-weight:700;font-size:14px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
@@ -91,7 +91,7 @@ document.addEventListener('touchmove',function(e){if(e.touches.length>1&&!ok(e))
 </head>
 <body>
 <main class="wrap">
-  <div class="brand">SELECTUM HOME</div>
+  <div class="brand"><picture><source srcset="brand/sh-logo-balts.svg" media="(prefers-color-scheme:dark)"><img src="brand/sh-logo.svg" alt="SELECTUM HOME"></picture></div>
   <h1 id="cl">…</h1>
   <p class="sub" id="sub"></p>
   <div class="tabs" id="tabs" role="tablist"></div>
@@ -211,7 +211,7 @@ document.addEventListener('touchmove',function(e){if(e.touches.length>1&&!ok(e))
   function printInv(I, F, w) {
     var l = L(), e = esc, row = function (x) { return '<tr><td>' + e(x.name) + '</td><td class="n">' + e(num(x.daudz)) + ' ' + e(x.unit || '') + '</td><td class="n">' + (x.cena ? eur(x.cena) : '') + '</td><td class="n">' + eur(x.summa) + '</td></tr>'; };
     var h = '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8"><title>' + e(l.invT + ' ' + I.nr) + '</title><style>body{font-family:system-ui,sans-serif;color:#17201c;max-width:820px;margin:0 auto;padding:28px}h1{margin:0;font-size:26px}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left;font-size:14px}.n{text-align:right;white-space:nowrap}.g{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}.g div{font-size:13.5px;line-height:1.5}.t td{border:0;padding:4px 8px}.t .b td{font-weight:800;font-size:16px}small{color:#555}@media print{body{padding:0}}</style></head><body>' +
-      '<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><h1>' + e(l.invT) + ' ' + e(I.nr) + '</h1><div>' + e(l.invDate) + ': ' + e(dmy(I.datums)) + ' · ' + e(monName(I.ym)) + '</div></div><div style="font-weight:800;color:#0f6b5c">SELECTUM HOME</div></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><h1>' + e(l.invT) + ' ' + e(I.nr) + '</h1><div>' + e(l.invDate) + ': ' + e(dmy(I.datums)) + ' · ' + e(monName(I.ym)) + '</div></div><img src="https://vaitkevix.cloud/sh/brand/sh-logo.svg" alt="SELECTUM HOME" style="height:26px;width:auto"></div>' +
       '<div class="g"><div><b>' + e(l.invSeller) + '</b><br>' + e(F.nosaukums) + (F.regnr ? '<br>' + e(l.invReg) + ' ' + e(F.regnr) : '') + (F.pvnnr ? '<br>' + e(l.invVatNr) + ' ' + e(F.pvnnr) : '') + (F.adrese ? '<br>' + e(F.adrese) : '') + (F.banka ? '<br>' + e(l.invBank) + ': ' + e(F.banka) : '') + (F.iban ? '<br>IBAN ' + e(F.iban) : '') + (F.swift ? ' · ' + e(F.swift) : '') + '</div>' +
       '<div><b>' + e(l.invPayer) + '</b><br>' + e(I.client.name) + (I.client.regnr ? '<br>' + e(l.invReg) + ' ' + e(I.client.regnr) : '') + (I.client.adrese ? '<br>' + e(I.client.adrese) : '') + (I.client.liguma_nr ? '<br>' + e(l.invContract) + ' ' + e(I.client.liguma_nr) : '') + '</div></div>' +
       '<table><thead><tr><th>' + e(l.invSvc) + '</th><th class="n">' + e(l.invQty) + '</th><th class="n">' + e(l.invPrice) + '</th><th class="n">' + e(l.invTotal) + '</th></tr></thead><tbody>' + I.sum.map(row).join('') + '</tbody></table>' +
