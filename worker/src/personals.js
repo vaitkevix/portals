@@ -537,6 +537,11 @@ async function submitChange(env, user, f) {
     v.alga = a > 0 ? String(Math.round(a * 100) / 100) : ''; v.slodze = SLODZE.indexOf(t('slodze')) >= 0 ? t('slodze') : '';
     const h = parseFloat(t('stundas').replace(',', '.')); v.stundas = h > 0 ? String(h) : '';
     if (v.slodze === 'Nepilna slodze' && !v.stundas) throw new Error('Nepilnai slodzei norādiet stundas nedēļā.');
+    if (f.poObj && f.objekts) {   // alga katram objektam: objekti ar algām, kopā = summa
+      const ob = parseObj(f.objekts, false, true), L = splitObj(ob).map(objPair);
+      if (L.length && L.every(o => o.alga > 0)) { v.objekts = ob; v.amats = objAmati(ob).join(', '); v.alga = String(objAlgaSum(ob)); }
+      else if (L.length) throw new Error('Norādiet algu katram objektam.');
+    }
     if (!v.alga && !v.slodze) throw new Error('Norādiet jauno algu vai slodzi.');
   }
   if (has(2)) {
@@ -592,8 +597,9 @@ async function mailChange(env, d) {
   const S = await settings(env.DB), full = yes(S, 'PILNI_DATI_EPASTA', 'NĒ'), end = d.veids.indexOf(CHG_TYPES[3]) >= 0;
   if (!yes(S, 'MAIL_CHG', 'JĀ')) return '';
   const secs = [{ title: 'DARBINIEKS', rows: [['Vārds, Uzvārds', d.darb], ['Pašlaik', [d.siaBija, splitObj(d.objBija).join('; ')].filter(Boolean).join(' · ')], ['Kas mainās', d.veids.join(', ')], ['Spēkā no', d.speka]] }];
-  if (d.sia || d.objekts) secs.push({ title: 'AMATS / OBJEKTS / SIA', rows: [['Jaunā SIA', d.sia], ['Objekti un amati', splitObj(d.objekts).join('\n')]] });
-  if (d.alga || d.slodze) secs.push({ title: 'ALGA / SLODZE', rows: [['Jaunā alga', d.alga ? eur(+d.alga) : ''], ['Slodze', d.slodze + (d.stundas ? ' · ' + d.stundas + ' h nedēļā' : '')]] });
+  const oAlg = splitObj(d.objekts).map(objPair).filter(o => o.alga > 0);
+  if ((d.sia || d.objekts) && d.veids.indexOf(CHG_TYPES[0]) >= 0) secs.push({ title: 'AMATS / OBJEKTS / SIA', rows: [['Jaunā SIA', d.sia], ['Objekti un amati', splitObj(d.objekts).join('\n')]] });
+  if (d.alga || d.slodze) secs.push({ title: 'ALGA / SLODZE', rows: [...oAlg.map(o => [o.name, eur(o.alga)]), [oAlg.length ? 'Alga kopā' : 'Jaunā alga', d.alga ? eur(+d.alga) : ''], ['Slodze', d.slodze + (d.stundas ? ' · ' + d.stundas + ' h nedēļā' : '')]] });
   if ([d.adrese, d.tel, d.epasts, d.iban, d.banka, d.inval, d.pens].some(Boolean)) secs.push({ title: 'PERSONAS DATI', rows: [['Deklarētā adrese', full ? d.adrese : (d.adrese ? 'mainīta (redzama lietotnē)' : '')],
     ['Telefons', d.tel], ['E-pasts', d.epasts], ['Banka', d.banka], ['IBAN', full ? d.iban : (d.iban ? 'mainīts (redzams lietotnē)' : '')], ['Invaliditāte', d.inval], ['Pensionārs', d.pens]] });
   if (end) secs.push({ title: 'DARBA ATTIECĪBU BEIGAS', rows: [['Pēdējā darba diena', d.beigu_datums], ['Iemesls', d.iemesls]] });
