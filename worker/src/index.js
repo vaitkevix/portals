@@ -917,7 +917,7 @@ async function carryOver(X) {
   let t = h >= 17 ? addDays(d0, 1) : d0; while (off(t)) t = addDays(t, 1);
   const cut = h >= 17 ? d0 : addDays(d0, -1), runKey = d0 + (h >= 17 ? ' vakars' : ' rīts');
   if ((await kvGet(X.db, 'aizvCarry:last')) === runKey) return 0;
-  const rows = (await X.all("SELECT * FROM jobs WHERE datums <= ? AND datums < ? AND datums >= ? AND statuss IN ('jauns', 'piešķirts') AND serija = '' ORDER BY datums, seq", cut, t, addDays(t, -14))).map(jobOut);
+  const rows = (await X.all("SELECT * FROM jobs WHERE datums <= ? AND datums < ? AND datums >= ? AND statuss IN ('jauns', 'piešķirts') AND serija = '' ORDER BY datums, seq", cut, t, addDays(t, -366))).map(jobOut);
   const todayKeys = new Set((await X.all('SELECT anorm, tips FROM jobs WHERE datums = ?', t)).map(r => r.anorm + '|' + r.tips));
   const unitNames = (await X.units(t)).map(x => x.name), st = [], byMgr = {}, moved = [];
   for (const j of rows) {
@@ -941,13 +941,16 @@ async function carryOver(X) {
   return moved.length;
 }
 
-/* Poga «Pārnest neizpildītos»: neatzīmētie darbi no iepriekšējām 14 dienām → izvēlētā diena (šodien vai vēlāk), tikai pēc vadītāja/admina signāla */
+/* Poga «Pārnest neizpildītos»: neatzīmētie citi darbi (ne aizvietošanas) no iepriekšējām dienām (līdz gadam) → izvēlētā diena (šodien vai vēlāk), tikai pēc vadītāja/admina signāla */
 async function carryCands(X, u) {
   const t = today();
-  let rows = (await X.all("SELECT * FROM jobs WHERE datums < ? AND datums >= ? AND statuss IN ('jauns', 'piešķirts', 'nevar izpildīt') ORDER BY datums, seq", t, addDays(t, -14))).map(jobOut);
+  // 2026-12-17: tikai citi darbi (aizvietošanas — ja neatzīmē, tad neatzīmē); citi nepazūd, kamēr nav atzīmēti (agrāk logs bija 14 dienas)
+  let rows = (await X.all("SELECT * FROM jobs WHERE datums < ? AND datums >= ? AND statuss IN ('jauns', 'piešķirts', 'nevar izpildīt') AND prombutne = '' ORDER BY datums, seq", t, addDays(t, -366))).map(jobOut);
   if (u.role === 'vaditajs') { const mine = await mineOf(X, u); rows = rows.filter(mine); }
   rows = rows.filter(j => String(j.izveidots || '').slice(0, 10) <= j.datums);   // ievadīts ar pagātnes datumu — nav «neizpildīts»
-  return rows;
+  const out = [];
+  for (const j of rows) if ((await X.groupOf(j.tips)) !== 'Aizvietošana') out.push(j);
+  return out;
 }
 async function carryDo(X, u, r) {
   if (u.role !== 'admin' && u.role !== 'vaditajs') throw new Error('Nav atļauts');
