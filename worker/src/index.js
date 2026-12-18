@@ -130,6 +130,7 @@ export default {
     J('kaisReg', () => kais.regCron(env));
     J('pers', () => persN.maybeSwitch(env));
     J('persResend', () => persN.resendQueued(env));
+    J('dlSendOnce', () => darbalaiks.sendOnce(env));
     J('persEnd', () => persN.endCron(env));
     J('budz', () => budzN.maybeSwitch(env));
     J('budzRem', () => budzN.remindCron(env));

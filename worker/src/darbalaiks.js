@@ -230,6 +230,13 @@ export async function welcomeParts(db, phone, lang) {   // lang 'ru' — krievis
   return parts;
 }
 /* Vienreizēja izsūtīšana: kv dl:backfill = 'YYYY-MM-DD' → sveiciena SMS tiem, kuru piesaiste apstiprināta šajā dienā un sveiciens vēl nav sūtīts. Pēc darba atslēgu izdzēš. */
+/** Vienreizēja SMS izsūtīšana no admina (kv «dl:sendOnce» = [{ to: [tālruņi], t: teksts, a: anorm }]) — cron nosūta un iztīra; rezultāts kv «dl:sendOnceOut» */
+export async function sendOnce(env) {
+  const db = env.DB, L = await kv(db, 'dl:sendOnce'); if (!Array.isArray(L) || !L.length) return;
+  await kvSet(db, 'dl:sendOnce', []).run();
+  const res = []; for (const x of L.slice(0, 20)) res.push(await sendSms(env, x.to || [], String(x.t || ''), x.a || '').catch(e => 'kļūda ' + e.message));
+  await kvSet(db, 'dl:sendOnceOut', nowStr() + ' · ' + res.join(', ')).run();
+}
 export async function backfillWelcome(env) {
   const db = env.DB, d = await kv(db, 'dl:backfill'); if (!d || !/^\d{4}-\d\d-\d\d$/.test(String(d))) return;
   await db.prepare("DELETE FROM kv WHERE k = 'dl:backfill'").run();   // vispirms izdzēš — lai atkārtots trigeris nesūta divreiz
